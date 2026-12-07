@@ -2,13 +2,13 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **日本語**
 
-[公式サイト](#website) · [Codex プラグイン](#codex-plugins) · [セルフホスト](#self-host)
-
 アイデアや写真、手元の文章から、編集できる SNS 投稿、ビジュアルガイド、プレゼン資料を作成できます。AI で構成案とレイアウトを作るほか、テンプレートや空白のキャンバスからも始められます。テキスト、画像、レイヤーを調整し、画像・PDF・PowerPoint に書き出せます。
 
 **[公式サイトで Muty Design を試す →](https://www.mutyai.com/)**
 
 Muty Design は次の 3 つの方法から選んで使えます。
+
+[公式サイト](#website) · [Codex プラグイン](#codex-plugins) · [セルフホスト](#self-host)
 
 <a name="website"></a>
 
@@ -22,7 +22,7 @@ Muty Design は次の 3 つの方法から選んで使えます。
 | 自分の LLM API キー | モデルプロバイダー設定で自分の LLM API キーを登録します。 |
 | **ローカル AI ターミナル**を接続 | macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。 [Muty Connector をダウンロード](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+[モデル設定を開く](https://www.mutyai.com/?view=settings&tab=providers)
 
 ### 最初のデザインを作る
 
@@ -48,11 +48,11 @@ codex plugin marketplace add .
 codex plugin add muty-design@muty-design
 ```
 
-Codex で新しいチャットを開き、Muty Design にログインして接続を許可します。
+Codex で新しいチャットを開き、Muty Design にログインして接続を許可します。 同じアカウントで公式サイトにログインすると、クラウド上の作品も開けます。
 
 ### macOS 用ローカルプラグイン
 
-Node.js 22.17 以降を使用します。AI を使う場合は Codex CLI にログインしてください。作品は Mac に保存されます。
+Node.js 22.17 以降を使用します。AI を使う場合は Codex CLI にログインしてください。作品と個人テンプレートは Mac に保存されます。
 
 ```sh
 npm ci
@@ -63,8 +63,8 @@ codex plugin add muty-design-local@muty-design
 
 ## 3. Muty Design をセルフホスト
 
-クラウド版は Vercel、または S3 互換ストレージを組み合わせた Docker で運用できます。いずれもマネージド版とセルフホスト版の Supabase に対応しています。 [セルフホストガイド](self-host.ja.md)
+クラウド版は Vercel、または S3 互換ストレージを組み合わせた Docker で運用できます。いずれもマネージド版とセルフホスト版の Supabase に対応しています。 [設定例](../.env.example) · [セルフホストガイド](self-host.ja.md)
 
 ### 開発用ワークスペースをローカルで起動
 
-`npm ci` と `npm run dev` を実行し、ターミナルに表示されたアドレスを開きます。
+`npm ci` と `npm run dev` を実行し、ターミナルに表示されたアドレスを開きます。 ローカルのワークスペースは環境変数ファイルなしで起動できます。

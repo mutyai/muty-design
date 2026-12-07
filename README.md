@@ -2,13 +2,13 @@
 
 **English** · [简体中文](docs/README.zh-CN.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Español](docs/README.es.md) · [日本語](docs/README.ja.md)
 
-[Website](#website) · [Codex plugins](#codex-plugins) · [Self-host](#self-host)
-
 Turn an idea, a few photos, or your own copy into an editable social post, visual guide, or slide deck. Let AI draft the outline and design the pages, pick a template, or start with a blank canvas. Edit text, images, and layouts layer by layer, then export images, PDF, or PowerPoint.
 
 **[Try Muty Design in your browser →](https://www.mutyai.com/)**
 
 Choose any of these three independent ways to use Muty Design.
+
+[Website](#website) · [Codex plugins](#codex-plugins) · [Self-host](#self-host)
 
 <a name="website"></a>
 
@@ -48,20 +48,16 @@ codex plugin marketplace add .
 codex plugin add muty-design@muty-design
 ```
 
-Start a new Codex chat, sign in to Muty Design, and approve the connection. Use **Edit** on a result card to open the canvas. Your cloud designs are also available on the website under the same account.
+Start a new Codex chat, sign in to Muty Design, and approve the connection. Your cloud designs are also available on the website under the same account.
 
 ### Local plugin for macOS
 
-Use Node.js 22.17 or later to install the local plugin’s dependencies.
+Use Node.js 22.17 or later to install the local plugin’s dependencies. Sign in to the Codex CLI before using AI features. Your designs and personal templates are saved on your Mac.
 
 ```sh
 npm ci
 codex plugin add muty-design-local@muty-design
 ```
-
-Sign in to the Codex CLI to use AI features. Start a new chat and ask “Open Muty Design.” Your designs and personal templates are saved on your Mac.
-
-See the [Codex plugin marketplace documentation](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
 
 <a name="self-host"></a>
 
@@ -71,16 +67,4 @@ To host your own cloud workspace, use Vercel or Docker with S3-compatible storag
 
 ### Run the workbench locally for development
 
-Use Node.js 22.17 or later. From the repository root, run `npm ci` and `npm run dev`, then open the local address printed in the terminal. The local workbench can start without an environment file.
-
-## Repository layout
-
-| Path | Purpose |
-| --- | --- |
-| `cloud/`, `api/` | Cloud workbench and API endpoints |
-| `server/`, `web/` | Local workbench, MCP tools, and shared canvas editor |
-| `plugins/muty-design/` | Codex cloud plugin |
-| `native/codex/` | Muty Connector for macOS and Windows |
-| `supabase/migrations/` | Database schema, permissions, and OAuth hook |
-
-Run `npm test` to validate translations and run the test suite.
+From the repository root, run `npm ci` and `npm run dev`, then open the local address printed in the terminal. The local workbench can start without an environment file.

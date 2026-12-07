@@ -2,13 +2,13 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [日本語](README.ja.md)
 
-[Sitio web](#website) · [Complementos de Codex](#codex-plugins) · [Alojamiento propio](#self-host)
-
 Convierte una idea, tus fotos o un texto en una publicación editable, una guía visual o una presentación. Pide a la IA que prepare el esquema y el diseño, elige una plantilla o empieza con un lienzo en blanco. Edita el texto, las imágenes y las capas, y exporta a imagen, PDF o PowerPoint.
 
 **[Probar Muty Design en el sitio oficial →](https://www.mutyai.com/)**
 
 Elige cualquiera de estas tres formas independientes de usar Muty Design.
+
+[Sitio web](#website) · [Complementos de Codex](#codex-plugins) · [Alojamiento propio](#self-host)
 
 <a name="website"></a>
 
@@ -22,7 +22,7 @@ Elige cualquiera de estas tres formas independientes de usar Muty Design.
 | Tu propia clave API de LLM | Añade tu propia clave API de LLM en los ajustes de proveedores. |
 | Conectar un **terminal de IA local** | Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes. [Descargar Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+[Abrir los ajustes de modelos](https://www.mutyai.com/?view=settings&tab=providers)
 
 ### Crea tu primer diseño
 
@@ -48,11 +48,11 @@ codex plugin marketplace add .
 codex plugin add muty-design@muty-design
 ```
 
-Abre una conversación nueva en Codex e inicia sesión en Muty Design.
+Abre una conversación nueva en Codex e inicia sesión en Muty Design. También puedes abrir tus diseños en la nube desde el sitio web con la misma cuenta.
 
 ### Complemento local para macOS
 
-Usa Node.js 22.17 o posterior. Inicia sesión en la CLI de Codex para usar IA. Los diseños se guardan en tu Mac.
+Usa Node.js 22.17 o posterior. Inicia sesión en la CLI de Codex para usar IA. Los diseños y las plantillas personales se guardan en tu Mac.
 
 ```sh
 npm ci
@@ -63,8 +63,8 @@ codex plugin add muty-design-local@muty-design
 
 ## 3. Aloja tu propia instancia de Muty Design
 
-Para desplegar la aplicación en la nube, usa Vercel o Docker con almacenamiento compatible con S3. Ambas opciones admiten Supabase gestionado o autoalojado. [Guía de alojamiento propio](self-host.es.md)
+Para desplegar la aplicación en la nube, usa Vercel o Docker con almacenamiento compatible con S3. Ambas opciones admiten Supabase gestionado o autoalojado. [Ejemplo de configuración](../.env.example) · [Guía de alojamiento propio](self-host.es.md)
 
 ### Ejecuta el entorno de desarrollo localmente
 
-Ejecuta `npm ci` y `npm run dev`, y abre la dirección que imprime la terminal.
+Ejecuta `npm ci` y `npm run dev`, y abre la dirección que imprime la terminal. El entorno local puede iniciarse sin un archivo de variables de entorno.

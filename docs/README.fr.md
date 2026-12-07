@@ -2,13 +2,13 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
-[Site officiel](#website) · [Extensions Codex](#codex-plugins) · [Auto-hébergement](#self-host)
-
 Transformez une idée, vos photos ou un texte en publication sociale, guide visuel ou présentation. Demandez à l’IA de préparer le plan et la mise en page, choisissez un modèle ou partez d’un canevas vierge. Modifiez le texte, les images et les calques, puis exportez en image, PDF ou PowerPoint.
 
 **[Essayer Muty Design sur le site officiel →](https://www.mutyai.com/)**
 
 Choisissez l’une de ces trois façons indépendantes d’utiliser Muty Design.
+
+[Site officiel](#website) · [Extensions Codex](#codex-plugins) · [Auto-hébergement](#self-host)
 
 <a name="website"></a>
 
@@ -22,7 +22,7 @@ Choisissez l’une de ces trois façons indépendantes d’utiliser Muty Design.
 | Votre clé API LLM | Ajoutez votre clé API LLM dans les paramètres des fournisseurs. |
 | Connecter un **terminal IA local** | Installez Muty Connector pour macOS ou Windows et détectez votre CLI Codex, Claude Code ou DeepSeek Harness dans les paramètres. [Télécharger Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+[Ouvrir les paramètres des modèles](https://www.mutyai.com/?view=settings&tab=providers)
 
 ### Créer votre premier projet
 
@@ -48,11 +48,11 @@ codex plugin marketplace add .
 codex plugin add muty-design@muty-design
 ```
 
-Connectez-vous à Muty Design et autorisez la connexion dans une nouvelle conversation Codex.
+Connectez-vous à Muty Design et autorisez la connexion dans une nouvelle conversation Codex. Retrouvez également vos créations cloud sur le site en utilisant le même compte.
 
 ### Extension locale pour macOS
 
-Utilisez Node.js 22.17 ou ultérieur. Connectez-vous à la CLI Codex pour l’IA. Les créations sont enregistrées sur votre Mac.
+Utilisez Node.js 22.17 ou ultérieur. Connectez-vous à la CLI Codex pour l’IA. Les créations et les modèles personnels sont enregistrés sur votre Mac.
 
 ```sh
 npm ci
@@ -63,8 +63,8 @@ codex plugin add muty-design-local@muty-design
 
 ## 3. Auto-héberger Muty Design
 
-Pour déployer l’application cloud, choisissez Vercel ou Docker avec un stockage compatible S3. Les deux options utilisent une instance Supabase gérée ou auto-hébergée. [Guide d’auto-hébergement](self-host.fr.md)
+Pour déployer l’application cloud, choisissez Vercel ou Docker avec un stockage compatible S3. Les deux options utilisent une instance Supabase gérée ou auto-hébergée. [Exemple de configuration](../.env.example) · [Guide d’auto-hébergement](self-host.fr.md)
 
 ### Lancer l’espace de travail en local pour le développement
 
-Exécutez `npm ci` et `npm run dev`, puis ouvrez l’adresse affichée.
+Exécutez `npm ci` et `npm run dev`, puis ouvrez l’adresse affichée. L’espace de travail local peut démarrer sans fichier d’environnement.
