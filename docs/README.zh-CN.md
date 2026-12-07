@@ -6,21 +6,27 @@
 
 **[打开 Muty Design 官网，开始创作 →](https://www.mutyai.com/)**
 
-## 做出第一份作品
+以下是三种独立的使用方式，按需要任选一种。
+
+## 1. 使用官网
+
+### 官网有三种 AI 使用方式
+
+| 官网 AI 方案 | 适合谁、怎么用 |
+| --- | --- |
+| **Muty AI 付费会员** | 使用 Muty AI 付费会员方案，适合没有本机 AI 终端或 LLM API Key 的用户。 |
+| **自带 LLM API Key** | 在设置的「模型供应商」里填写自己的 LLM API Key。 |
+| **通过 Muty Connector 使用本机 AI 终端** | 安装 macOS 或 Windows 版 Muty Connector，在「设置 → 模型供应商 → 本地 AI 终端」检测已安装的 Codex、Claude Code 或 DeepSeek Harness 等命令行工具。 |
+
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+
+### 做出第一份作品
 
 1. 打开官网，描述你想做的内容。比如「做一份三页的周末旅行指南，一页封面，两页配图攻略」。
 2. 查看并修改图文大纲，按需加入自己的照片或选一个参考模板。
 3. 生成设计，在画布上调整文字、图片和版式，然后导出。
 
-## 官网有三种 AI 使用方式
-
-1. 使用 Muty AI 付费会员方案，适合没有本机 AI 终端或 LLM API Key 的用户。
-2. 在设置的「模型供应商」里填写自己的 LLM API Key。
-3. 安装 macOS 或 Windows 版 Muty Connector，在「设置 → 模型供应商 → 本地 AI 终端」检测已安装的 Codex、Claude Code 或 DeepSeek Harness 等命令行工具。
-
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
-
-## 从 GitHub 源码安装 Codex 插件
+## 2. 使用 Codex 插件
 
 先克隆 GitHub 源码并将仓库目录添加到 Codex。接着在同一目录运行你需要的插件安装命令。
 
@@ -47,8 +53,10 @@ npm ci
 codex plugin add muty-design-local@muty-design
 ```
 
-## 本机运行或自行部署
-
-在仓库根目录运行 `npm ci` 和 `npm run dev`，打开终端显示的本机地址。本地工作台无需准备环境变量文件即可启动。
+## 3. 自行部署 Muty Design 的 Web 和后端服务
 
 如果想部署自己的云端工作区，可以选择 Vercel，或用 Docker 搭配 S3 兼容存储。两种方式都支持托管或自建的 Supabase。请从 [配置样例](../.env.example) 和 [自托管指南](self-host.md) 开始。
+
+### 在本机运行开发工作台
+
+在仓库根目录运行 `npm ci` 和 `npm run dev`，打开终端显示的本机地址。本地工作台无需准备环境变量文件即可启动。

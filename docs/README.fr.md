@@ -6,21 +6,27 @@ Transformez une idée, vos photos ou un texte en publication sociale, guide visu
 
 **[Essayer Muty Design sur le site officiel →](https://www.mutyai.com/)**
 
-## Créer votre premier projet
+Choisissez l’une de ces trois façons indépendantes d’utiliser Muty Design.
+
+## 1. Site officiel
+
+### Trois façons d’utiliser l’IA sur le site
+
+| Option IA | Comment démarrer |
+| --- | --- |
+| **Abonnement Muty AI** | Utilisez un abonnement payant Muty AI si vous n’avez ni CLI d’IA ni clé API LLM. |
+| **Votre clé API LLM** | Ajoutez votre clé API LLM dans les paramètres des fournisseurs. |
+| **CLI locale via Muty Connector** | Installez Muty Connector pour macOS ou Windows et détectez votre CLI Codex, Claude Code ou DeepSeek Harness dans les paramètres. |
+
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+
+### Créer votre premier projet
 
 1. Décrivez votre idée sur le site. Par exemple, demandez un guide de week-end de trois pages.
 2. Relisez le plan et ajoutez vos photos ou un modèle de référence.
 3. Générez le design, ajustez les calques et exportez-le.
 
-## Trois façons d’utiliser l’IA sur le site
-
-1. Utilisez un abonnement payant Muty AI si vous n’avez ni CLI d’IA ni clé API LLM.
-2. Ajoutez votre clé API LLM dans les paramètres des fournisseurs.
-3. Installez Muty Connector pour macOS ou Windows et détectez votre CLI Codex, Claude Code ou DeepSeek Harness dans les paramètres.
-
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
-
-## Installer les extensions Codex depuis GitHub
+## 2. Extensions Codex
 
 Clonez le dépôt GitHub et ajoutez-le comme catalogue local. Installez ensuite l’extension de votre choix depuis ce même dossier.
 
@@ -47,6 +53,10 @@ npm ci
 codex plugin add muty-design-local@muty-design
 ```
 
-## Lancer le code ou auto-héberger
+## 3. Auto-héberger Muty Design
 
-Exécutez `npm ci` et `npm run dev`, puis ouvrez l’adresse affichée. Pour déployer l’application cloud, choisissez Vercel ou Docker avec un stockage compatible S3. Les deux options utilisent une instance Supabase gérée ou auto-hébergée. [Guide d’auto-hébergement](self-host.fr.md)
+Pour déployer l’application cloud, choisissez Vercel ou Docker avec un stockage compatible S3. Les deux options utilisent une instance Supabase gérée ou auto-hébergée. [Guide d’auto-hébergement](self-host.fr.md)
+
+### Lancer l’espace de travail en local pour le développement
+
+Exécutez `npm ci` et `npm run dev`, puis ouvrez l’adresse affichée.

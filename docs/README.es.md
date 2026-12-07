@@ -6,21 +6,27 @@ Convierte una idea, tus fotos o un texto en una publicación editable, una guía
 
 **[Probar Muty Design en el sitio oficial →](https://www.mutyai.com/)**
 
-## Crea tu primer diseño
+Elige cualquiera de estas tres formas independientes de usar Muty Design.
+
+## 1. Sitio web oficial
+
+### Tres formas de usar IA en el sitio web
+
+| Opción de IA | Cómo empezar |
+| --- | --- |
+| **Plan de Muty AI** | Usa un plan de pago de Muty AI si no tienes una CLI local de IA ni una clave API de LLM. |
+| **Tu propia clave API de LLM** | Añade tu propia clave API de LLM en los ajustes de proveedores. |
+| **CLI local mediante Muty Connector** | Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes. |
+
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+
+### Crea tu primer diseño
 
 1. Describe tu idea en el sitio web. Por ejemplo, pide una guía de fin de semana de tres páginas.
 2. Revisa el esquema y añade tus fotos o una plantilla de referencia.
 3. Genera el diseño, ajusta las capas y expórtalo.
 
-## Tres formas de usar IA en el sitio web
-
-1. Usa un plan de pago de Muty AI si no tienes una CLI local de IA ni una clave API de LLM.
-2. Añade tu propia clave API de LLM en los ajustes de proveedores.
-3. Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes.
-
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
-
-## Instalar los complementos de Codex desde GitHub
+## 2. Complementos de Codex
 
 Clona el repositorio de GitHub y regístralo como catálogo local. Después instala el complemento que quieras desde la misma carpeta.
 
@@ -47,6 +53,10 @@ npm ci
 codex plugin add muty-design-local@muty-design
 ```
 
-## Ejecutar desde el código o alojar tu instancia
+## 3. Aloja tu propia instancia de Muty Design
 
-Ejecuta `npm ci` y `npm run dev`, y abre la dirección que imprime la terminal. Para desplegar la aplicación en la nube, usa Vercel o Docker con almacenamiento compatible con S3. Ambas opciones admiten Supabase gestionado o autoalojado. [Guía de alojamiento propio](self-host.es.md)
+Para desplegar la aplicación en la nube, usa Vercel o Docker con almacenamiento compatible con S3. Ambas opciones admiten Supabase gestionado o autoalojado. [Guía de alojamiento propio](self-host.es.md)
+
+### Ejecuta el entorno de desarrollo localmente
+
+Ejecuta `npm ci` y `npm run dev`, y abre la dirección que imprime la terminal.

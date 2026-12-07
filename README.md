@@ -6,21 +6,27 @@ Turn an idea, a few photos, or your own copy into an editable social post, visua
 
 **[Try Muty Design in your browser →](https://www.mutyai.com/)**
 
-## Create your first design
+Choose any of these three independent ways to use Muty Design.
+
+## 1. Official website
+
+### Use Muty Design on the website
+
+| AI option | How to get started |
+| --- | --- |
+| **Muty AI membership** | Choose a paid plan with Muty AI if you have no local AI CLI or LLM API key. |
+| **Your own LLM API key** | Add your provider and key in **Settings → Model Providers**. |
+| **Local AI CLI via Muty Connector** | Install Muty Connector on macOS or Windows. In **Settings → Model Providers → Local AI terminals**, detect an installed CLI such as Codex, Claude Code, or DeepSeek Harness. |
+
+[Open model settings](https://www.mutyai.com/?view=settings&tab=providers)
+
+### Create your first design
 
 1. Open the website and describe what you want to make. Try “Create a three-page weekend guide with a cover and two illustrated pages.”
 2. Review and edit the outline. Add your own photos or choose a reference template.
 3. Generate the design, adjust it in the canvas editor, and export it when you're ready.
 
-## Use Muty Design on the website
-
-1. **Muty AI membership.** Choose a paid plan with Muty AI if you have no local AI CLI or LLM API key.
-2. **Your own LLM API key.** Add your provider and key in **Settings → Model Providers**.
-3. **Your local AI CLI.** Install Muty Connector on macOS or Windows. In **Settings → Model Providers → Local AI terminals**, detect an installed CLI such as Codex, Claude Code, or DeepSeek Harness.
-
-[Open model settings](https://www.mutyai.com/?view=settings&tab=providers)
-
-## Install a Codex plugin from GitHub
+## 2. Codex plugins
 
 Clone the GitHub repository and register it as a local marketplace. Then install the plugin you want from the same directory.
 
@@ -51,11 +57,13 @@ Sign in to the Codex CLI to use AI features. Start a new chat and ask “Open Mu
 
 See the [Codex plugin marketplace documentation](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
 
-## Run locally or self-host
-
-Use Node.js 22.17 or later. From the repository root, run `npm ci` and `npm run dev`, then open the local address printed in the terminal. The local workbench can start without an environment file.
+## 3. Self-host Muty Design
 
 To host your own cloud workspace, use Vercel or Docker with S3-compatible storage. Both options support managed or self-hosted Supabase. Start with [`.env.example`](.env.example) and follow the [self-hosting guide](docs/self-host.en.md).
+
+### Run the workbench locally for development
+
+Use Node.js 22.17 or later. From the repository root, run `npm ci` and `npm run dev`, then open the local address printed in the terminal. The local workbench can start without an environment file.
 
 ## Repository layout
 

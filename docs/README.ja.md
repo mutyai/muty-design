@@ -6,21 +6,27 @@
 
 **[公式サイトで Muty Design を試す →](https://www.mutyai.com/)**
 
-## 最初のデザインを作る
+Muty Design は次の 3 つの方法から選んで使えます。
+
+## 1. 公式サイト
+
+### Web 版で AI を使う 3 つの方法
+
+| AI の選択肢 | 利用方法 |
+| --- | --- |
+| **Muty AI の有料プラン** | ローカル AI CLI や LLM API キーがない場合は、Muty AI の有料プランを利用できます。 |
+| **自分の LLM API キー** | モデルプロバイダー設定で自分の LLM API キーを登録します。 |
+| **Muty Connector でローカル AI CLI を利用** | macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。 |
+
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+
+### 最初のデザインを作る
 
 1. 公式サイトでアイデアを入力します。たとえば「週末のお出かけガイドを 3 ページで作って」と入力します。
 2. 構成案を確認し、必要に応じて写真や参考テンプレートを追加します。
 3. デザインを生成し、レイヤーを調整して書き出します。
 
-## Web 版で AI を使う 3 つの方法
-
-1. ローカル AI CLI や LLM API キーがない場合は、Muty AI の有料プランを利用できます。
-2. モデルプロバイダー設定で自分の LLM API キーを登録します。
-3. macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。
-
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
-
-## GitHub から Codex プラグインをインストール
+## 2. Codex プラグイン
 
 GitHub リポジトリをクローンし、ローカルのマーケットプレイスとして登録します。同じディレクトリで必要なプラグインをインストールしてください。
 
@@ -47,6 +53,10 @@ npm ci
 codex plugin add muty-design-local@muty-design
 ```
 
-## ソースからの起動とセルフホスト
+## 3. Muty Design をセルフホスト
 
-`npm ci` と `npm run dev` を実行し、ターミナルに表示されたアドレスを開きます。クラウド版は Vercel、または S3 互換ストレージを組み合わせた Docker で運用できます。いずれもマネージド版とセルフホスト版の Supabase に対応しています。 [セルフホストガイド](self-host.ja.md)
+クラウド版は Vercel、または S3 互換ストレージを組み合わせた Docker で運用できます。いずれもマネージド版とセルフホスト版の Supabase に対応しています。 [セルフホストガイド](self-host.ja.md)
+
+### 開発用ワークスペースをローカルで起動
+
+`npm ci` と `npm run dev` を実行し、ターミナルに表示されたアドレスを開きます。
