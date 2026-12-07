@@ -17,10 +17,10 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://design.example.invalid/design",
-    "supportURL": "https://design.example.invalid/design/support",
-    "privacyPolicyURL": "https://design.example.invalid/design/privacy",
-    "termsOfServiceURL": "https://design.example.invalid/design/terms",
+    "websiteURL": "https://www.mutyai.com/design",
+    "supportURL": "https://www.mutyai.com/design/support",
+    "privacyPolicyURL": "https://www.mutyai.com/design/privacy",
+    "termsOfServiceURL": "https://www.mutyai.com/design/terms",
     "defaultPrompt": [
       "Use Muty Design to create an editable post from this brief:"
     ],

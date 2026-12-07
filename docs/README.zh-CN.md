@@ -12,28 +12,38 @@
 2. 查看并修改图文大纲，按需加入自己的照片或选一个参考模板。
 3. 生成设计，在画布上调整文字、图片和版式，然后导出。
 
-## 选择适合你的使用方式
+## 官网有三种 AI 使用方式
 
-| 使用方式 | 如何开始 |
-| --- | --- |
-| **官方网站** | 在浏览器直接创作。可使用符合条件的会员方案调用 Muty AI，也可连接自己的 API Key 或直接编辑画布。 [打开官网](https://www.mutyai.com/) |
-| **Codex 云端插件** | 在 Codex 插件目录中找到并启用 **Muty Design**，登录并批准连接。在对话里描述设计需求，从结果卡片点击 **编辑**。同一个账号登录官网也能找到这些云端作品。 |
-| **macOS 本地 Codex 插件** | 把作品和个人模板保存在 Mac 上。AI 功能通过已登录的 Codex CLI 使用。安装方法见下文。 |
-| **官网连接本机 AI** | 安装 macOS 或 Windows 版 **Muty Connector**，到 **设置 → 模型供应商 → 本地 AI 终端** 检测已安装的命令行工具，例如 Codex、Claude Code 或 DeepSeek Harness。可用能力取决于所选工具。 [打开模型设置](https://www.mutyai.com/?view=settings&tab=providers) |
+1. 使用 Muty AI 付费会员方案，适合没有本机 AI 终端或 LLM API Key 的用户。
+2. 在设置的「模型供应商」里填写自己的 LLM API Key。
+3. 安装 macOS 或 Windows 版 Muty Connector，在「设置 → 模型供应商 → 本地 AI 终端」检测已安装的 Codex、Claude Code 或 DeepSeek Harness 等命令行工具。
 
-如果 Codex 宿主支持添加 HTTP MCP 服务，也可以连接 [官方 MCP 地址](https://www.mutyai.com/design/api/mcp)。
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
 
-## 安装 macOS 本地插件
+## 从 GitHub 源码安装 Codex 插件
 
-1. 安装 Codex CLI。使用 AI 生成功能前，先登录 Codex。
-2. 使用 Node.js 22.17 或以上版本，在仓库根目录运行以下命令。
+### 云端插件
 
-   ```sh
-   npm ci
-   npm run release -- --source
-   ```
+```sh
+codex plugin marketplace add mutyai/muty-design
+codex plugin add muty-design@muty-design
+```
 
-3. 将 `dist/` 中的 ZIP 解压到固定目录，运行 `Install.command`。在新的 Codex 对话里启用 **Muty Design 桌面版**（`content-studio@muty-design`），然后输入「打开 Muty Design」。
+新建 Codex 对话，登录 Muty Design 并批准连接。官网也可以打开同一账号下的云端作品。
+
+### macOS 客户端插件
+
+使用 Node.js 22.17 或以上版本，克隆源码并安装依赖。使用 AI 功能前先登录 Codex CLI。作品和个人模板保存在 Mac 上。
+
+```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
+npm ci
+codex plugin marketplace add .
+codex plugin add content-studio@muty-design
+```
+
+仓库为私有时，需要 GitHub 访问权限。
 
 ## 本机运行或自行部署
 

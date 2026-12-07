@@ -3,7 +3,7 @@
   "mcpServers": {
     "muty_design": {
       "type": "streamable-http",
-      "url": "https://design.example.invalid/design/api/mcp",
+      "url": "https://www.mutyai.com/design/api/mcp",
       "extensions": {
         "com.openai": {
           "auth": {

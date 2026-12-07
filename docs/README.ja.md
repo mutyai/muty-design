@@ -12,19 +12,38 @@
 2. 構成案を確認し、必要に応じて写真や参考テンプレートを追加します。
 3. デザインを生成し、レイヤーを調整して書き出します。
 
-## Codex 用クラウドプラグイン
+## Web 版で AI を使う 3 つの方法
 
-1. Codex のプラグイン一覧に **Muty Design** が表示される場合は有効にします。HTTP MCP サーバーを追加できる環境では、[公式 MCP エンドポイント](https://www.mutyai.com/design/api/mcp)も利用できます。
-2. Muty Design にログインして接続を許可します。新しいチャットで「Muty Design で近所のガイドを 3 ページ作って。表紙 1 ページと編集できる本文 2 ページで」と頼んでみてください。
-3. チャット内のカードで内容を確認し、**編集**を選びます。同じアカウントで公式サイトにログインすれば、クラウドに保存された作品も開けます。
+1. ローカル AI CLI や LLM API キーがない場合は、Muty AI の有料プランを利用できます。
+2. モデルプロバイダー設定で自分の LLM API キーを登録します。
+3. macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。
 
-## macOS 用ローカルプラグイン
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
 
-1. Codex CLI をインストールします。AI 機能を使う場合は Codex にログインしてください。
-2. リポジトリから作成する場合は、Node.js 22.17 以降で `npm ci` と `npm run release -- --source` を実行します。ZIP は `dist/` に作成されます。
-3. ZIP を固定のフォルダーに展開し、`Install.command` を実行します。新しい Codex チャットで **Muty Design 桌面版** を有効にし、「Muty Design を開いて」と入力するか、作りたいデザインを伝えます。
+## GitHub から Codex プラグインをインストール
 
-ローカルプラグインは作品と個人テンプレートを Mac に保存します。**Muty Connector** は Web 版からローカルの AI ツールを使うためのアプリです。Web 版の**設定 → モデルプロバイダー → ローカル AI ターミナル**で macOS または Windows 版をインストールし、CLI を検出してください。 [公式サイトの設定](https://www.mutyai.com/?view=settings&tab=providers)
+### クラウドプラグイン
+
+```sh
+codex plugin marketplace add mutyai/muty-design
+codex plugin add muty-design@muty-design
+```
+
+Codex で新しいチャットを開き、Muty Design にログインして接続を許可します。
+
+### macOS 用ローカルプラグイン
+
+Node.js 22.17 以降を使用します。AI を使う場合は Codex CLI にログインしてください。作品は Mac に保存されます。
+
+```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
+npm ci
+codex plugin marketplace add .
+codex plugin add content-studio@muty-design
+```
+
+非公開リポジトリには GitHub のアクセス権が必要です。
 
 ## ソースからの起動とセルフホスト
 

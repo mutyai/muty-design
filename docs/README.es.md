@@ -12,19 +12,38 @@ Convierte una idea, tus fotos o un texto en una publicación editable, una guía
 2. Revisa el esquema y añade tus fotos o una plantilla de referencia.
 3. Genera el diseño, ajusta las capas y expórtalo.
 
-## Complemento en la nube para Codex
+## Tres formas de usar IA en el sitio web
 
-1. Activa **Muty Design** si aparece en el catálogo de complementos de tu cliente Codex. Si tu cliente admite servidores MCP HTTP, también puedes usar el [punto de acceso MCP oficial](https://www.mutyai.com/design/api/mcp).
-2. Inicia sesión en Muty Design y autoriza la conexión. Prueba en una conversación nueva «Crea con Muty Design una guía de mi barrio de tres páginas, con una portada y dos páginas editables».
-3. Revisa la vista previa en la conversación y pulsa **Editar**. Con la misma cuenta puedes abrir tus diseños en la nube desde el sitio web.
+1. Usa un plan de pago de Muty AI si no tienes una CLI local de IA ni una clave API de LLM.
+2. Añade tu propia clave API de LLM en los ajustes de proveedores.
+3. Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes.
 
-## Complemento de escritorio local para macOS
+[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
 
-1. Instala la CLI de Codex e inicia sesión en Codex para usar las funciones de IA.
-2. Desde este repositorio, con Node.js 22.17 o posterior, ejecuta `npm ci` y `npm run release -- --source`. Encontrarás el ZIP en `dist/`.
-3. Descomprímelo en una carpeta permanente, ejecuta `Install.command` y activa **Muty Design 桌面版** en una nueva conversación de Codex. Pide que abra Muty Design o describe directamente el diseño.
+## Instalar los complementos de Codex desde GitHub
 
-El complemento local guarda los diseños y las plantillas personales en el Mac. **Muty Connector** permite que el sitio web use herramientas locales de IA. En los ajustes del sitio, abre **Proveedores de modelos → Terminales de IA locales**, instala Connector para macOS o Windows y detecta tu CLI. [Ajustes del sitio oficial](https://www.mutyai.com/?view=settings&tab=providers)
+### Complemento en la nube
+
+```sh
+codex plugin marketplace add mutyai/muty-design
+codex plugin add muty-design@muty-design
+```
+
+Abre una conversación nueva en Codex e inicia sesión en Muty Design.
+
+### Complemento local para macOS
+
+Usa Node.js 22.17 o posterior. Inicia sesión en la CLI de Codex para usar IA. Los diseños se guardan en tu Mac.
+
+```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
+npm ci
+codex plugin marketplace add .
+codex plugin add content-studio@muty-design
+```
+
+Necesitas acceso a GitHub mientras el repositorio sea privado.
 
 ## Ejecutar desde el código o alojar tu instancia
 
