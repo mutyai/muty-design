@@ -28,7 +28,7 @@ Apple Silicon 依赖包预置语音组件；首次听写仍需本人授权麦克
 
 ## 升级和卸载
 
-新版本解压到新目录并再次运行安装脚本；如果旧版在运行，先关闭旧服务再打开新版。卸载运行 `codex plugin remove content-studio@muty-design`（具体参数以本机 `codex plugin remove --help` 为准）。卸载插件不删除作品；是否删除数据目录由用户决定。
+新版本解压到新目录并再次运行安装脚本；如果旧版在运行，先关闭旧服务再打开新版。卸载运行 `codex plugin remove muty-design@muty-design`（具体参数以本机 `codex plugin remove --help` 为准）。卸载插件不删除作品；是否删除数据目录由用户决定。
 
 安装方式依据：https://developers.openai.com/plugins/build/plugins
 

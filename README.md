@@ -26,7 +26,7 @@ Turn an idea, a few photos, or your own copy into an editable social post, visua
 
 ```sh
 codex plugin marketplace add mutyai/muty-design
-codex plugin add muty-design@muty-design
+codex plugin add muty-design-cloud@muty-design
 ```
 
 Start a new Codex chat, sign in to Muty Design, and approve the connection. Use **Edit** on a result card to open the canvas. Your cloud designs are also available on the website under the same account.
@@ -40,16 +40,18 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add content-studio@muty-design
+codex plugin add muty-design@muty-design
 ```
 
 Sign in to the Codex CLI to use AI features. Start a new chat and ask “Open Muty Design.” Your designs and personal templates are saved on your Mac.
 
 For a private repository, authenticate Git over HTTPS or use your authorized GitHub SSH key. The SSH equivalents are `codex plugin marketplace add git@github.com:mutyai/muty-design.git` and `git clone git@github.com:mutyai/muty-design.git`.
 
-To install both plugins, follow the local checkout steps and then run `codex plugin add muty-design@muty-design`. Use one marketplace registration. If it already points to GitHub, run `codex plugin marketplace remove muty-design` before adding the local checkout.
+To install both plugins, follow the local checkout steps and then run `codex plugin add muty-design-cloud@muty-design`. Use one marketplace registration. If it already points to GitHub, run `codex plugin marketplace remove muty-design` before adding the local checkout.
 
 See the [Codex plugin marketplace documentation](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
+
+If you installed the previous cloud plugin, install `muty-design-cloud@muty-design` after refreshing the marketplace. The previous local plugin entry can be removed with `codex plugin remove content-studio@muty-design`.
 
 ## Run locally or self-host
 

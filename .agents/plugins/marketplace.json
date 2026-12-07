@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "content-studio",
+      "name": "muty-design",
       "source": {
         "source": "local",
         "path": "./"
@@ -17,7 +17,7 @@
       "category": "Productivity"
     },
     {
-      "name": "muty-design",
+      "name": "muty-design-cloud",
       "source": {
         "source": "local",
         "path": "./plugins/muty-design"

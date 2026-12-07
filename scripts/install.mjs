@@ -7,5 +7,5 @@ const codex=process.env.CODEX_BIN||'codex';run(codex,['--version']);
 const bundled=await fs.access(path.join(root,'node_modules')).then(()=>true,()=>false);
 if(!bundled)run('npm',['ci','--omit=dev','--registry=https://registry.npmjs.org']);
 run(process.execPath,[path.join(root,'scripts/check-plugin.mjs')]);
-if(!process.argv.includes('--prepare-only')){run(codex,['plugin','marketplace','add',root]);run(codex,['plugin','add','content-studio@muty-design']);}
+if(!process.argv.includes('--prepare-only')){run(codex,['plugin','marketplace','add',root]);run(codex,['plugin','add','muty-design@muty-design']);}
 console.log('Muty Design 安装完成。请在 Codex 新建对话，打开 Muty Design。');

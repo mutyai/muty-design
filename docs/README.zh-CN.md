@@ -26,7 +26,7 @@
 
 ```sh
 codex plugin marketplace add mutyai/muty-design
-codex plugin add muty-design@muty-design
+codex plugin add muty-design-cloud@muty-design
 ```
 
 新建 Codex 对话，登录 Muty Design 并批准连接。官网也可以打开同一账号下的云端作品。
@@ -40,12 +40,14 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add content-studio@muty-design
+codex plugin add muty-design@muty-design
 ```
 
 仓库为私有时，先配置 GitHub HTTPS 认证，或使用已有权限的 SSH 密钥。SSH 方式分别用 `codex plugin marketplace add git@github.com:mutyai/muty-design.git` 和 `git clone git@github.com:mutyai/muty-design.git`。
 
-同时安装两种插件时，走上面的本地源码步骤，再运行 `codex plugin add muty-design@muty-design`。两个插件共用一个市场。如果此前已添加 GitHub 市场，先运行 `codex plugin marketplace remove muty-design`，再添加本地源码目录。
+同时安装两种插件时，走上面的本地源码步骤，再运行 `codex plugin add muty-design-cloud@muty-design`。两个插件共用一个市场。如果此前已添加 GitHub 市场，先运行 `codex plugin marketplace remove muty-design`，再添加本地源码目录。
+
+如果之前安装过云端插件，刷新市场后改装 `muty-design-cloud@muty-design`。旧版客户端插件条目可通过 `codex plugin remove content-studio@muty-design` 卸载，作品仍保存在本机。
 
 ## 本机运行或自行部署
 
