@@ -40,7 +40,7 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design-desktop@muty-design
+codex plugin add muty-design-local@muty-design
 ```
 
 Sign in to the Codex CLI to use AI features. Start a new chat and ask “Open Muty Design.” Your designs and personal templates are saved on your Mac.

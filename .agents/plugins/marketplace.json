@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "muty-design-desktop",
+      "name": "muty-design-local",
       "source": {
         "source": "local",
         "path": "./"

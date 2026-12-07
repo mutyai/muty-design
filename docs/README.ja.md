@@ -40,7 +40,7 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design-desktop@muty-design
+codex plugin add muty-design-local@muty-design
 ```
 
 非公開リポジトリでは Git の HTTPS 認証を設定するか、認可済み SSH キーで `git@github.com:mutyai/muty-design.git` を使用します。

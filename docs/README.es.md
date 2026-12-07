@@ -40,7 +40,7 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design-desktop@muty-design
+codex plugin add muty-design-local@muty-design
 ```
 
 Para un repositorio privado, autentica Git por HTTPS o usa una clave SSH autorizada con `git@github.com:mutyai/muty-design.git`.

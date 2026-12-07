@@ -40,7 +40,7 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design-desktop@muty-design
+codex plugin add muty-design-local@muty-design
 ```
 
 仓库为私有时，先配置 GitHub HTTPS 认证，或使用已有权限的 SSH 密钥。SSH 方式分别用 `codex plugin marketplace add git@github.com:mutyai/muty-design.git` 和 `git clone git@github.com:mutyai/muty-design.git`。
