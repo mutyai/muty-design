@@ -2,21 +2,25 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **日本語**
 
+[公式サイト](#website) · [Codex プラグイン](#codex-plugins) · [セルフホスト](#self-host)
+
 アイデアや写真、手元の文章から、編集できる SNS 投稿、ビジュアルガイド、プレゼン資料を作成できます。AI で構成案とレイアウトを作るほか、テンプレートや空白のキャンバスからも始められます。テキスト、画像、レイヤーを調整し、画像・PDF・PowerPoint に書き出せます。
 
 **[公式サイトで Muty Design を試す →](https://www.mutyai.com/)**
 
 Muty Design は次の 3 つの方法から選んで使えます。
 
+<a name="website"></a>
+
 ## 1. 公式サイト
 
-### Web 版で AI を使う 3 つの方法
+### AI に接続する 3 つの方法
 
 | AI の選択肢 | 利用方法 |
 | --- | --- |
-| **Muty AI の有料プラン** | ローカル AI CLI や LLM API キーがない場合は、Muty AI の有料プランを利用できます。 |
-| **自分の LLM API キー** | モデルプロバイダー設定で自分の LLM API キーを登録します。 |
-| **Muty Connector でローカル AI CLI を利用** | macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。 |
+| **Muty AI の有料プラン**に登録 | ローカル AI CLI や LLM API キーがない場合は、Muty AI の有料プランを利用できます。 [プランをアップグレード](https://www.mutyai.com/?view=membership) |
+| 自分の LLM API キー | モデルプロバイダー設定で自分の LLM API キーを登録します。 |
+| **ローカル AI ターミナル**を接続 | macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。 [Muty Connector をダウンロード](https://www.mutyai.com/?view=settings&tab=providers) |
 
 [Model settings](https://www.mutyai.com/?view=settings&tab=providers)
 
@@ -25,6 +29,8 @@ Muty Design は次の 3 つの方法から選んで使えます。
 1. 公式サイトでアイデアを入力します。たとえば「週末のお出かけガイドを 3 ページで作って」と入力します。
 2. 構成案を確認し、必要に応じて写真や参考テンプレートを追加します。
 3. デザインを生成し、レイヤーを調整して書き出します。
+
+<a name="codex-plugins"></a>
 
 ## 2. Codex プラグイン
 
@@ -52,6 +58,8 @@ Node.js 22.17 以降を使用します。AI を使う場合は Codex CLI にロ�
 npm ci
 codex plugin add muty-design-local@muty-design
 ```
+
+<a name="self-host"></a>
 
 ## 3. Muty Design をセルフホスト
 

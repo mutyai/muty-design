@@ -2,21 +2,25 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [日本語](README.ja.md)
 
+[Sitio web](#website) · [Complementos de Codex](#codex-plugins) · [Alojamiento propio](#self-host)
+
 Convierte una idea, tus fotos o un texto en una publicación editable, una guía visual o una presentación. Pide a la IA que prepare el esquema y el diseño, elige una plantilla o empieza con un lienzo en blanco. Edita el texto, las imágenes y las capas, y exporta a imagen, PDF o PowerPoint.
 
 **[Probar Muty Design en el sitio oficial →](https://www.mutyai.com/)**
 
 Elige cualquiera de estas tres formas independientes de usar Muty Design.
 
+<a name="website"></a>
+
 ## 1. Sitio web oficial
 
-### Tres formas de usar IA en el sitio web
+### Tres formas de conectar IA
 
 | Opción de IA | Cómo empezar |
 | --- | --- |
-| **Plan de Muty AI** | Usa un plan de pago de Muty AI si no tienes una CLI local de IA ni una clave API de LLM. |
-| **Tu propia clave API de LLM** | Añade tu propia clave API de LLM en los ajustes de proveedores. |
-| **CLI local mediante Muty Connector** | Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes. |
+| Contratar un **plan de pago de Muty AI** | Usa un plan de pago de Muty AI si no tienes una CLI local de IA ni una clave API de LLM. [Mejorar el plan](https://www.mutyai.com/?view=membership) |
+| Tu propia clave API de LLM | Añade tu propia clave API de LLM en los ajustes de proveedores. |
+| Conectar un **terminal de IA local** | Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes. [Descargar Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
 [Model settings](https://www.mutyai.com/?view=settings&tab=providers)
 
@@ -25,6 +29,8 @@ Elige cualquiera de estas tres formas independientes de usar Muty Design.
 1. Describe tu idea en el sitio web. Por ejemplo, pide una guía de fin de semana de tres páginas.
 2. Revisa el esquema y añade tus fotos o una plantilla de referencia.
 3. Genera el diseño, ajusta las capas y expórtalo.
+
+<a name="codex-plugins"></a>
 
 ## 2. Complementos de Codex
 
@@ -52,6 +58,8 @@ Usa Node.js 22.17 o posterior. Inicia sesión en la CLI de Codex para usar IA. L
 npm ci
 codex plugin add muty-design-local@muty-design
 ```
+
+<a name="self-host"></a>
 
 ## 3. Aloja tu propia instancia de Muty Design
 

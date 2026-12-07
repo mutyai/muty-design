@@ -2,21 +2,25 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · **Deutsch** · [Español](README.es.md) · [日本語](README.ja.md)
 
+[Website](#website) · [Codex-Plugins](#codex-plugins) · [Selbst hosten](#self-host)
+
 Verwandle eine Idee, eigene Fotos oder einen Text in einen bearbeitbaren Social-Media-Beitrag, einen visuellen Leitfaden oder eine Präsentation. Lass die KI Gliederung und Layout erstellen, wähle eine Vorlage oder beginne mit einer leeren Leinwand. Bearbeite Texte, Bilder und Ebenen und exportiere als Bild, PDF oder PowerPoint.
 
 **[Muty Design auf der offiziellen Website ausprobieren →](https://www.mutyai.com/)**
 
 Wähle eine dieser drei unabhängigen Möglichkeiten, Muty Design zu nutzen.
 
+<a name="website"></a>
+
 ## 1. Offizielle Website
 
-### Drei KI-Optionen auf der Website
+### Drei Möglichkeiten, KI zu verbinden
 
 | KI-Option | So geht’s |
 | --- | --- |
-| **Muty-AI-Abo** | Nutze ein kostenpflichtiges Muty-AI-Abo, wenn du weder eine lokale KI-CLI noch einen LLM-API-Schlüssel hast. |
-| **Eigener LLM-API-Schlüssel** | Hinterlege deinen eigenen LLM-API-Schlüssel in den Anbietereinstellungen. |
-| **Lokale KI-CLI über Muty Connector** | Installiere Muty Connector für macOS oder Windows und erkenne deine Codex-, Claude-Code- oder DeepSeek-Harness-CLI in den Einstellungen. |
+| Ein **kostenpflichtiges Muty-AI-Abo** abschließen | Nutze ein kostenpflichtiges Muty-AI-Abo, wenn du weder eine lokale KI-CLI noch einen LLM-API-Schlüssel hast. [Abo upgraden](https://www.mutyai.com/?view=membership) |
+| Eigener LLM-API-Schlüssel | Hinterlege deinen eigenen LLM-API-Schlüssel in den Anbietereinstellungen. |
+| Ein **lokales KI-Terminal** verbinden | Installiere Muty Connector für macOS oder Windows und erkenne deine Codex-, Claude-Code- oder DeepSeek-Harness-CLI in den Einstellungen. [Muty Connector herunterladen](https://www.mutyai.com/?view=settings&tab=providers) |
 
 [Model settings](https://www.mutyai.com/?view=settings&tab=providers)
 
@@ -25,6 +29,8 @@ Wähle eine dieser drei unabhängigen Möglichkeiten, Muty Design zu nutzen.
 1. Beschreibe deine Idee auf der Website. Probiere zum Beispiel einen dreiseitigen Wochenendführer.
 2. Überarbeite die Gliederung und füge eigene Fotos oder eine Referenzvorlage hinzu.
 3. Erstelle das Design, passe die Ebenen an und exportiere es.
+
+<a name="codex-plugins"></a>
 
 ## 2. Codex-Plugins
 
@@ -52,6 +58,8 @@ Verwende Node.js 22.17 oder neuer. Melde dich für KI bei der Codex CLI an. Entw
 npm ci
 codex plugin add muty-design-local@muty-design
 ```
+
+<a name="self-host"></a>
 
 ## 3. Muty Design selbst hosten
 

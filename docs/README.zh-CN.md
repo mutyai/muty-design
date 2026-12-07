@@ -2,29 +2,35 @@
 
 [English](../README.md) · **简体中文** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
+[官网](#website) · [Codex 插件](#codex-plugins) · [自行部署](#self-host)
+
 把一个想法、几张照片或一段现成文案，做成可编辑的社媒图文、视觉指南或演示文稿。可以让 AI 写大纲、做排版，也可以选用模板或从空白画布开始。文字、图片和版式都能按图层编辑，完成后可导出图片、PDF 或 PowerPoint。
 
 **[打开 Muty Design 官网，开始创作 →](https://www.mutyai.com/)**
 
 以下是三种独立的使用方式，按需要任选一种。
 
+<a name="website"></a>
+
 ## 1. 使用官网
 
-### 官网有三种 AI 使用方式
+### 三种链接 AI 的方式
 
 | 官网 AI 方案 | 适合谁、怎么用 |
 | --- | --- |
-| **Muty AI 付费会员** | 使用 Muty AI 付费会员方案，适合没有本机 AI 终端或 LLM API Key 的用户。 |
-| **自带 LLM API Key** | 在设置的「模型供应商」里填写自己的 LLM API Key。 |
-| **通过 Muty Connector 使用本机 AI 终端** | 安装 macOS 或 Windows 版 Muty Connector，在「设置 → 模型供应商 → 本地 AI 终端」检测已安装的 Codex、Claude Code 或 DeepSeek Harness 等命令行工具。 |
+| 注册**Muty AI 付费会员** | 使用 Muty AI 付费会员方案，适合没有本机 AI 终端或 LLM API Key 的用户。 [升级会员](https://www.mutyai.com/?view=membership) |
+| 用户自有 LLM API Key | 在设置的「模型供应商」里填写自己的 LLM API Key。 |
+| 链接**使用本机 AI 终端** | 安装 macOS 或 Windows 版 Muty Connector，在「设置 → 模型供应商 → 本地 AI 终端」检测已安装的 Codex、Claude Code 或 DeepSeek Harness 等命令行工具。 [下载 Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Model settings](https://www.mutyai.com/?view=settings&tab=providers)
+[打开模型设置](https://www.mutyai.com/?view=settings&tab=providers)
 
 ### 做出第一份作品
 
 1. 打开官网，描述你想做的内容。比如「做一份三页的周末旅行指南，一页封面，两页配图攻略」。
 2. 查看并修改图文大纲，按需加入自己的照片或选一个参考模板。
 3. 生成设计，在画布上调整文字、图片和版式，然后导出。
+
+<a name="codex-plugins"></a>
 
 ## 2. 使用 Codex 插件
 
@@ -52,6 +58,8 @@ codex plugin add muty-design@muty-design
 npm ci
 codex plugin add muty-design-local@muty-design
 ```
+
+<a name="self-host"></a>
 
 ## 3. 自行部署 Muty Design 的 Web 和后端服务
 
