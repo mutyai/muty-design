@@ -45,7 +45,11 @@ codex plugin add content-studio@muty-design
 
 Sign in to the Codex CLI to use AI features. Start a new chat and ask “Open Muty Design.” Your designs and personal templates are saved on your Mac.
 
-GitHub access is required while the repository is private. See the [Codex plugin marketplace documentation](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
+For a private repository, authenticate Git over HTTPS or use your authorized GitHub SSH key. The SSH equivalents are `codex plugin marketplace add git@github.com:mutyai/muty-design.git` and `git clone git@github.com:mutyai/muty-design.git`.
+
+To install both plugins, follow the local checkout steps and then run `codex plugin add muty-design@muty-design`. Use one marketplace registration. If it already points to GitHub, run `codex plugin marketplace remove muty-design` before adding the local checkout.
+
+See the [Codex plugin marketplace documentation](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
 
 ## Run locally or self-host
 

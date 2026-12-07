@@ -43,7 +43,9 @@ codex plugin marketplace add .
 codex plugin add content-studio@muty-design
 ```
 
-Un accès GitHub est requis tant que le dépôt est privé.
+Pour un dépôt privé, authentifiez Git en HTTPS ou utilisez une clé SSH GitHub autorisée avec `git@github.com:mutyai/muty-design.git`.
+
+Pour installer les deux extensions, enregistrez la copie locale puis exécutez `codex plugin add muty-design@muty-design`. Si la source GitHub est déjà enregistrée, retirez-la avec `codex plugin marketplace remove muty-design`.
 
 ## Lancer le code ou auto-héberger
 

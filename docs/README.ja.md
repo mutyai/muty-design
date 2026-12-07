@@ -43,7 +43,9 @@ codex plugin marketplace add .
 codex plugin add content-studio@muty-design
 ```
 
-非公開リポジトリには GitHub のアクセス権が必要です。
+非公開リポジトリでは Git の HTTPS 認証を設定するか、認可済み SSH キーで `git@github.com:mutyai/muty-design.git` を使用します。
+
+両方を使う場合はローカルのソースを登録し、追加で `codex plugin add muty-design@muty-design` を実行します。GitHub を登録済みの場合は先に `codex plugin marketplace remove muty-design` を実行します。
 
 ## ソースからの起動とセルフホスト
 

@@ -43,7 +43,9 @@ codex plugin marketplace add .
 codex plugin add content-studio@muty-design
 ```
 
-仓库为私有时，需要 GitHub 访问权限。
+仓库为私有时，先配置 GitHub HTTPS 认证，或使用已有权限的 SSH 密钥。SSH 方式分别用 `codex plugin marketplace add git@github.com:mutyai/muty-design.git` 和 `git clone git@github.com:mutyai/muty-design.git`。
+
+同时安装两种插件时，走上面的本地源码步骤，再运行 `codex plugin add muty-design@muty-design`。两个插件共用一个市场。如果此前已添加 GitHub 市场，先运行 `codex plugin marketplace remove muty-design`，再添加本地源码目录。
 
 ## 本机运行或自行部署
 
