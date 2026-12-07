@@ -1,0 +1,231 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-cloud.mjs",
+  "outputDirectory": "cloud-dist",
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/blob-upload",
+      "has": [
+        {
+          "type": "query",
+          "key": "vercel-blob-signature"
+        }
+      ],
+      "destination": "https://vercel.com/api/blob/"
+    },
+    {
+      "source": "/design/blob-upload",
+      "has": [
+        {
+          "type": "query",
+          "key": "vercel-blob-signature"
+        }
+      ],
+      "destination": "https://vercel.com/api/blob/"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/api/mcp",
+      "destination": "/api/oauth-resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/design/api/mcp",
+      "destination": "/api/oauth-resource?public=1"
+    },
+    {
+      "source": "/.well-known/openai-apps-challenge",
+      "destination": "/api/openai-apps-challenge"
+    },
+    {
+      "source": "/oauth/consent",
+      "destination": "/"
+    },
+    {
+      "source": "/auth/callback",
+      "destination": "/"
+    },
+    {
+      "source": "/design",
+      "destination": "/"
+    },
+    {
+      "source": "/design/auth/callback",
+      "destination": "/"
+    },
+    {
+      "source": "/design/oauth/consent",
+      "destination": "/"
+    },
+    {
+      "source": "/design/api/mcp",
+      "destination": "/api/mcp?public=1"
+    },
+    {
+      "source": "/design/:path*",
+      "destination": "/:path*"
+    }
+  ],
+  "regions": [
+    "hnd1"
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "work"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "task"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "works|settings"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "checkout_session"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "auth"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/muty-connector-update.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/design/muty-connector-update.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/muty-web-:asset(.*\\.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/((?:studio|embed|membership-client|public-address|site-config|conversation|browser-i18n|locale-runtime|guest|account|motion-export|background-cutout|image-eraser|template-files|dictation|mcp-app|studio-browser|workspace-settings|provider-settings|browser-models|browser-workflow|artwork-plan|canvas-runtime|canvas-fonts|fabric|zip|pdf|powerpoint|muty-logo)\\.(?:js|css|svg|png))",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/(cutout/.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/remote.js": {
+      "maxDuration": 180
+    },
+    "api/mcp.js": {
+      "maxDuration": 180
+    },
+    "api/pptx.py": {
+      "includeFiles": "server/import-template-pptx.py",
+      "excludeFiles": "{cloud-dist/**,node_modules/**}",
+      "maxDuration": 120
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cleanup",
+      "schedule": "0 19 * * *"
+    }
+  ]
+}

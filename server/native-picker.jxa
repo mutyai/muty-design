@@ -1,0 +1,33 @@
+ObjC.import('Cocoa');
+
+function createPicker(kind) {
+  var panel = $.NSOpenPanel.openPanel;
+  panel.canChooseFiles = kind !== 'folder';
+  panel.canChooseDirectories = kind !== 'files';
+  panel.allowsMultipleSelection = true;
+  panel.canCreateDirectories = false;
+  panel.treatsFilePackagesAsDirectories = false;
+  panel.title = kind === 'files' ? '选择素材文件' : kind === 'folder' ? '选择素材文件夹' : '选择文件或文件夹';
+  panel.prompt = '添加';
+  return panel;
+}
+
+function run(argv) {
+  var describe = argv[0] === '--describe';
+  var kind = argv[describe ? 1 : 0] || 'mixed';
+  var panel = createPicker(kind);
+  if (describe) return JSON.stringify({
+    canChooseFiles: Boolean(panel.canChooseFiles),
+    canChooseDirectories: Boolean(panel.canChooseDirectories),
+    allowsMultipleSelection: Boolean(panel.allowsMultipleSelection)
+  });
+  var app = $.NSApplication.sharedApplication;
+  app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+  app.activateIgnoringOtherApps(true);
+  if (Number(panel.runModal) !== Number($.NSModalResponseOK)) return '[]';
+  var paths = [];
+  for (var index = 0; index < Number(panel.URLs.count); index++) {
+    paths.push(ObjC.unwrap(panel.URLs.objectAtIndex(index).path));
+  }
+  return JSON.stringify(paths);
+}

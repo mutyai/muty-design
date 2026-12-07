@@ -1,0 +1,68 @@
+<style>
+#home-first-paint{--rail:232px;--paper:white;--edge:#efedef;--muted:#827b80;display:grid;grid-template-columns:var(--rail) 1fr;min-height:100dvh;background:#fafafa;color:#302b2d;font:16px Inter,-apple-system,"PingFang SC",sans-serif}
+#home-first-paint.dark{--paper:#231f27;--edge:#413746;--muted:#bcb0c0;background:#19171d;color:#f0e9f1;color-scheme:dark}
+#home-first-paint.compact{--rail:56px}
+#home-first-paint aside{background:var(--paper);border-right:1px solid var(--edge);padding:28px 16px;font-size:15px;font-weight:700;white-space:nowrap}
+#home-first-paint aside svg{width:30px;height:32px;vertical-align:middle}
+#home-first-paint.compact aside span{display:none}
+#home-first-paint main{padding:28px 36px;min-width:0}
+#home-first-paint section{max-width:900px;margin:clamp(22px,4.5vh,58px) auto;text-align:center}
+#home-first-paint h1,#home-first-paint b{display:block;margin:0;font-size:clamp(30px,3.7vw,46px);font-weight:650;line-height:1.35;letter-spacing:-1px}
+#home-first-paint b{margin-bottom:2px;color:var(--ink,#ff3158)}
+#home-first-paint p{margin:22px 0 23px;color:var(--muted);font-size:14px;line-height:1.8}
+#home-first-paint strong{color:var(--ink,#ff3158)}
+#home-first-paint label{display:block;box-sizing:border-box;min-height:197px;padding:25px 26px;background:var(--paper);border:1px solid var(--edge);border-radius:24px}
+#home-first-paint textarea{display:block;box-sizing:border-box;width:100%;height:82px;resize:vertical;border:0;background:transparent;color:inherit;font:inherit;line-height:1.6}
+#home-first-paint nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:16px;color:var(--muted);font-size:12px}
+#home-first-paint nav a{color:inherit;text-underline-offset:3px}
+@media(max-width:650px){#home-first-paint,#home-first-paint.compact{display:block}#home-first-paint aside{height:40px;padding:4px 12px;box-sizing:border-box}#home-first-paint main{padding:16px}#home-first-paint h1,#home-first-paint b{font-size:clamp(24px,6.5vw,30px)}}
+</style>
+<div id="home-first-paint">
+  <aside><!-- BRAND_MARK --> <span>Muty Design</span></aside>
+  <main><section><b data-copy="let_inspiration_flow">Let inspiration flow</b><h1 data-copy="great_design_made_easy">Great design made easy</h1>
+    <p><span data-copy="tell_ai_your_idea_and_get">Tell AI your idea and get </span><strong data-copy="a_standout_title_copy_and_cover">a standout title, copy, and cover</strong><span data-copy="punctuation">.</span></p>
+    <label><textarea maxlength="3000" data-label="idea" data-placeholder="what_would_you_like_to_post_try_turn"></textarea></label>
+    <nav aria-label="Muty Design product"><a href="/about" data-copy="about_muty_design">About Muty Design</a><a href="/social-media-post-maker" data-copy="marketing_posts">Marketing posts</a><a href="/canvas-editor" data-copy="canvas_editor">Canvas editor</a><a href="/zh" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  </section></main>
+</div>
+<!-- FIRST_PAINT_SCRIPT -->
+<script>
+{
+  const homePath = location.pathname.replace(/\/$/,'');
+  if ((homePath === '' || homePath === '/design') && !location.search && !location.hash) {
+    const copy = /* HOME_TRANSLATIONS */ {};
+    let language = 'en', appearance = {}, compact = false;
+    try {
+      language = localStorage.getItem('muty-design.language') || language;
+      appearance = JSON.parse(localStorage.getItem('muty-design.appearance')) || {};
+      compact = localStorage.getItem('studio-sidebar-collapsed') === 'true';
+    } catch {}
+    const first = document.querySelector('#home-first-paint');
+    const translate = key => copy[language]?.[key] ?? copy.en[key] ?? key;
+    document.documentElement.lang = language;
+    if (language === 'zh-CN') {
+      const links = first.querySelectorAll('nav a');
+      links[0].href = '/zh';
+      links[1].href = '/zh/social-media-post-maker';
+      links[2].href = '/zh/canvas-editor';
+      links[3].href = '/about';
+      links[3].lang = links[3].hreflang = 'en';
+      links[3].textContent = 'English';
+    }
+    for (const el of first.querySelectorAll('[data-copy]')) el.textContent = translate(el.dataset.copy);
+    const field = first.querySelector('textarea');
+    field.placeholder = translate(field.dataset.placeholder);
+    field.setAttribute('aria-label',translate(field.dataset.label));
+    field.addEventListener('compositionstart',()=>field.dataset.composing='true');
+    field.addEventListener('compositionend',()=>delete field.dataset.composing);
+    first.classList.toggle('compact',compact);
+    const dark=appearance.mode==='dark'||(appearance.mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+    first.classList.toggle('dark',dark);
+    const accents=/* HOME_ACCENTS */ {};
+    const accent=accents[appearance.accent==='jade'?'teal':appearance.accent];
+    if(accent)first.style.setProperty('--ink',accent);
+  } else {
+    document.getElementById('app').replaceChildren(document.querySelector('#startup-spinner').content);
+  }
+}
+</script>

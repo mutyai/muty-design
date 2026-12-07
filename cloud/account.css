@@ -1,0 +1,100 @@
+.account-dialog[hidden],.account-dialog [hidden]{display:none!important}
+.account-dialog{
+  box-sizing:border-box;width:min(430px,calc(100% - 32px));max-height:calc(100dvh - 36px);padding:0;
+  overflow:auto;border:1px solid #efe3e8;border-radius:26px;background:#fff;color:#252027;
+  box-shadow:0 26px 88px #341a3040;font:15px/1.5 system-ui,sans-serif;
+}
+.account-dialog::backdrop{background:#23182155;backdrop-filter:blur(4px)}
+.auth-brandbar{display:flex;align-items:center;justify-content:space-between;padding:24px 28px 0;gap:12px}
+.auth-brandbar .brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:750;color:inherit;text-decoration:none}
+.auth-brandbar img{width:26px;height:26px}
+.account-dialog .auth-close{width:36px;padding:0;border:0;background:#f6f2f4;font-size:21px}
+.auth-content{padding:22px 28px 15px}
+.auth-content .login{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+.account-dialog h1{margin:0 0 7px;font-size:clamp(24px,7vw,30px);line-height:1.16;letter-spacing:-.04em}
+.login-description,#notice{margin:0 0 18px;color:#655964;overflow-wrap:anywhere}
+#notice{color:#a21a43;font-size:13px}#notice:empty{display:none}
+.account-dialog button,.account-dialog input{
+  font:inherit;box-sizing:border-box;min-height:42px;padding:8px 12px;border:1px solid #e7dde3;border-radius:11px;background:#fff;color:inherit
+}
+.account-dialog button{cursor:pointer;font-weight:640}
+.account-dialog button:hover:not(:disabled){border-color:#ff8da7;background:#fff5f7}
+.account-dialog button:disabled{cursor:default;color:#786f77;background:#f6f4f5}
+.account-dialog :focus-visible{outline:2px solid #cd174b;outline-offset:2px}
+.account-dialog .primary{color:white;background:#cf1848;border-color:#cf1848}
+.account-dialog .primary:hover:not(:disabled){background:#b9113e;color:white}
+.account-dialog form,.account-dialog label{display:grid;gap:8px}
+.account-dialog form{gap:12px;margin-top:14px}
+.account-dialog label{font-size:13px;font-weight:620}
+.social-login{display:grid;gap:9px;margin:20px 0 10px}
+.social-login button{min-height:47px;display:flex;align-items:center;justify-content:center;gap:10px}
+.account-dialog .email-entry{width:100%;min-height:47px;display:flex;align-items:center;justify-content:center;gap:10px}
+.account-dialog .auth-back{margin-top:14px;width:100%;border-color:transparent}
+.auth-options,.account-dialog .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.account-dialog .site-links{display:flex;justify-content:center;gap:20px;padding:14px 22px 22px;font-size:12px}
+.account-dialog a{color:#9b2149}
+
+.auth-brandbar .brand{flex-shrink:0}
+.auth-register{margin:10px 0 16px;color:#655964;font-size:13px}
+.account-dialog .auth-register button{border:0;min-height:32px;padding:4px 8px;color:#a21a43}
+.auth-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:#f7f2f4;margin:14px 0}
+.account-dialog .auth-methods button{white-space:normal;border-color:transparent;background:transparent;padding:6px}
+.account-dialog .auth-methods [aria-pressed=true]{color:#9b2149;background:#fff;box-shadow:0 1px 5px #31122918}
+#email-service-status,#signup-service-status{font-size:13px;border-radius:9px;padding:10px 12px;background:#f8f3f5}
+
+.account-dialog{
+  width:min(448px,calc(100% - 28px));border-color:#e8e0e4;border-radius:22px;
+  box-shadow:0 24px 80px #25192236,0 3px 12px #25192212;
+}
+.account-dialog::backdrop{background:#29212c57;backdrop-filter:blur(3px)}
+.auth-brandbar{padding:22px 28px 0}
+.auth-brandbar .brand{min-width:0}
+.account-dialog .auth-close{display:grid;place-items:center;min-height:36px;font-weight:500;color:#665a63}
+.auth-content{padding:24px 28px 16px}
+.account-dialog h1{font-size:clamp(25px,6vw,31px);letter-spacing:-.035em;line-height:1.16;margin-bottom:10px}
+.account-dialog .login-description{margin-bottom:16px;color:#675d65;font-size:14px}
+.social-login{gap:10px;margin:22px 0 10px}
+.account-dialog .social-login button,.account-dialog .email-entry{
+ min-height:48px;border-color:#e6dfe3;font-weight:620;gap:11px
+}
+.account-dialog .email-entry{background:#faf6f8}
+.account-dialog form{gap:15px;margin-top:18px}
+.account-dialog label{gap:6px;color:#403840}
+.account-dialog input{width:100%;min-height:46px;border-color:#dcd2d8;padding-inline:13px;font-size:16px}
+.account-dialog .primary{min-height:46px}
+.account-dialog .auth-back{min-height:36px;margin-top:9px;font-size:13px;color:#791c3b}
+#back-from-email{margin-top:13px}
+.auth-register{margin:4px 0 17px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.auth-methods{margin:0 0 17px;background:#f4eff2;border:1px solid #eee7eb}
+.account-dialog .auth-methods button{font-size:14px}
+.account-dialog .auth-methods [aria-pressed=true]{color:#852444}
+.account-dialog #notice:not(:empty){background:#f9f1f5;border-radius:9px;padding:9px 12px}
+.account-dialog #otp-verify{gap:15px}
+.account-dialog #otp-recipient{margin:0}
+.otp-field{border:0;padding:0;margin:0;min-width:0}
+.otp-field legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:620;color:#403840}
+.otp-digits{display:grid;grid-template-columns:repeat(var(--otp-length,6),minmax(0,1fr));gap:clamp(4px,1.5vw,8px);max-width:330px}
+.account-dialog .otp-digits input{
+  min-width:0;min-height:48px;padding:0;text-align:center;border-radius:8px;background:#fcfafb;
+  font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1;
+}
+.account-dialog .otp-digits input:focus{
+  border-color:#b83960;background:#fff;outline:2px solid #e9bccc;outline-offset:1px
+}
+.otp-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:15px;row-gap:0}
+.account-dialog .otp-actions button{
+  min-height:34px;padding:3px 0;border:0;border-radius:2px;background:transparent;
+  color:#675961;font-size:12px;font-weight:550;white-space:normal
+}
+.account-dialog .otp-actions button:hover:not(:disabled){background:transparent;color:#852444;text-decoration:underline;text-underline-offset:3px}
+.account-dialog .otp-actions button:disabled{color:#8a7d85}
+.otp-actions button+button{position:relative}
+.otp-actions button+button::before{content:'';position:absolute;inset-inline-start:-8px;top:50%;width:2px;height:2px;background:#93858d;border-radius:50%}
+.account-dialog .site-links{margin:0 28px;padding:15px 0 20px;border-top:1px solid #f0eaed;gap:9px 20px}
+.account-dialog .site-links a{text-decoration:none;color:#655961}
+.account-dialog .site-links a:hover{text-decoration:underline}
+@media(max-width:390px){
+ .auth-brandbar{padding-inline:20px}
+ .auth-content{padding-inline:20px}
+ .account-dialog .site-links{margin-inline:20px}
+}

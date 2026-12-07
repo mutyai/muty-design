@@ -1,0 +1,200 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { randomUUID, createHash } from "node:crypto";
+import { dataRoot } from "./paths.js";
+
+const locks = new Map();
+export function projectDir(id) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("无效项目标识");
+  return path.join(dataRoot, "projects", id);
+}
+
+export async function atomicJson(filename, value) {
+  await fs.mkdir(path.dirname(filename), { recursive: true });
+  const temporary = `${filename}.${randomUUID()}.tmp`;
+  await fs.writeFile(temporary, JSON.stringify(value, null, 2), "utf8");
+  await fs.rename(temporary, filename);
+}
+
+export async function loadProject(id) {
+  try {
+    const project = JSON.parse(
+      await fs.readFile(path.join(projectDir(id), "project.json"), "utf8"),
+    );
+    // Older template trial works saved canvas pages without the source fields.
+    for (const slide of project.draft?.slides || []) {
+      if (!slide.canvas) continue;
+      if (!Object.hasOwn(slide, "sourceIds")) slide.sourceIds = [];
+      if (!Object.hasOwn(slide, "imageSourceId")) slide.imageSourceId = null;
+      // The legacy page ID was never used by the editor. Layer IDs stay in the canvas.
+      delete slide.id;
+    }
+    return project;
+  } catch (error) {
+    if (error.code === "ENOENT") throw new Error("项目不存在");
+    throw error;
+  }
+}
+
+export async function writeProject(project) {
+  project.updatedAt = new Date().toISOString();
+  project.revision = (project.revision || 0) + 1;
+  await atomicJson(path.join(projectDir(project.id), "project.json"), project);
+  return project;
+}
+
+export async function withProject(id, callback) {
+  const previous = locks.get(id) || Promise.resolve();
+  const current = previous
+    .catch(() => {})
+    .then(async () => callback(await loadProject(id)));
+  locks.set(id, current);
+  try {
+    return await current;
+  } finally {
+    if (locks.get(id) === current) locks.delete(id);
+  }
+}
+
+export function checkRevision(project, revision) {
+  if (revision !== undefined && project.revision !== revision)
+    throw new Error("项目已更新，请重新打开最新版本再保存");
+}
+
+export async function createProject(imported, name) {
+  const selection = extendSelection(imported.sources);
+  const project = {
+    id: randomUUID(),
+    name: (name?.trim() || imported.packages[0]?.name || imported.sources[0]?.origin?.title || (imported.sources[0]?.origin?.path ? path.basename(imported.sources[0].origin.path).replace(/\.[^.]+$/, "") : imported.sources[0]?.title) || "新的图文项目").slice(0, 120),
+    createdAt: new Date().toISOString(),
+    revision: 0,
+    ...imported,
+    selectedSourceIds: selection,
+    audience: "",
+    brief: "",
+    topic: "",
+    draft: null,
+    job: null,
+    savedVersion: null,
+  };
+  try {
+    await copySourceImages(project.id, project.sources);
+    return await writeProject(project);
+  } catch (error) {
+    await fs.rm(projectDir(project.id), { recursive: true, force: true });
+    throw error;
+  }
+}
+
+export async function copySourceImages(id, sources) {
+  const copied = new Map();
+  for (const source of sources) {
+    const originalImages = [...source.images];
+    source.images = [];
+    if (originalImages.length) source.origin.imagePaths = originalImages;
+    for (const image of originalImages) {
+      if (!copied.has(image)) {
+        const hash = createHash("sha256")
+          .update(image)
+          .digest("hex")
+          .slice(0, 24);
+        const destination = path.join(
+          projectDir(id),
+          "sources",
+          "images",
+          hash + path.extname(image),
+        );
+        await fs.mkdir(path.dirname(destination), { recursive: true });
+        await fs.copyFile(image, destination);
+        copied.set(image, destination);
+      }
+      source.images.push(copied.get(image));
+    }
+  }
+}
+
+export function extendSelection(sources, selected = []) {
+  return [...new Set([...selected, ...sources.filter((source) => !source.archived).map((source) => source.id)])];
+}
+
+export async function appendSources(project, imported) {
+  const known = new Map(project.sources.map((source) => [source.id, source]));
+  const fresh = [], restored = [];
+  for (const source of imported.sources) {
+    if (known.has(source.id)) {
+      const existing = known.get(source.id);
+      if (existing.archived) { existing.archived = false; restored.push(existing); }
+      continue;
+    }
+    const copy = structuredClone(source);
+    known.set(source.id, copy); fresh.push(copy);
+  }
+  await copySourceImages(project.id, fresh);
+  project.sources.push(...fresh);
+  const selection = extendSelection([...fresh, ...restored], project.selectedSourceIds);
+  const warnings = [...(imported.warnings || [])];
+  if (fresh.length + restored.length < imported.sources.length) warnings.push(`已跳过 ${imported.sources.length - fresh.length - restored.length} 条重复素材，原有内容保持不变`);
+  project.selectedSourceIds = selection;
+  project.inputPaths = [...new Set([...(project.inputPaths || []), ...(imported.inputPaths || [])])];
+  project.warnings = [...new Set([...(project.warnings || []), ...warnings])];
+  project.packages = [...(project.packages || []), ...(imported.packages || []).filter((item) => !(project.packages || []).some((old) => old.name === item.name))];
+  project.mode = "mixed";
+  await writeProject(project);
+  return project;
+}
+
+export async function listProjects() {
+  const directory = path.join(dataRoot, "projects");
+  await fs.mkdir(directory, { recursive: true });
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  const projects = [];
+  for (const entry of entries.filter(
+    (item) => item.isDirectory() && /^[a-f0-9-]{36}$/.test(item.name),
+  )) {
+    const item = await loadProject(entry.name);
+    projects.push({
+      id: item.id,
+      name: item.name,
+      mode: item.mode,
+      updatedAt: item.updatedAt,
+      sourceCount: item.sources.filter((source) => !source.archived).length,
+      materialCount: new Set(item.sources.filter((source) => !source.archived).map((source) => source.origin?.url || source.origin?.path || source.id)).size,
+      hasDraft: Boolean(item.draft?.slides?.length),
+      hasOutline: Boolean(item.outline?.pages?.length),
+      pageCount:item.draft?.slides?.length||item.outline?.pages?.length||0,
+      savedVersion: item.savedVersion,
+    });
+  }
+  return projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function recoverJobs() {
+  for (const item of await listProjects()) {
+    await withProject(item.id, async (project) => {
+      if (project.job?.status === "running") {
+        project.job.status = "failed";
+        project.job.error = "服务已重新启动，任务中断。重试会复用已完成的阅读结果";
+        await writeProject(project);
+      }
+      if (["rendering", "opening", "waiting_login", "uploading", "filling"].includes(project.xhsPreparation?.status)) {
+        project.xhsPreparation.status = "failed";
+        project.xhsPreparation.message = "服务已重新启动，准备中断。请先检查 Chrome 中已有稿件再重试";
+        await writeProject(project);
+      }
+    });
+  }
+}
+
+export async function trashProject(id,revision,{permanent=false}={}){
+ return withProject(id,async p=>{checkRevision(p,revision);if(p.job?.status==='running'||['uploading','filling','waiting_login'].includes(p.xhsPreparation?.status))throw Error('项目有任务正在进行，请先停止任务');
+  const ai=path.join(dataRoot,'template-library','ai-jobs');for(const f of await fs.readdir(ai).catch(()=>[])){if(!f.endsWith('.json'))continue;const j=JSON.parse(await fs.readFile(path.join(ai,f),'utf8'));if(j.projectId===id&&j.status==='running')throw Error('请先停止此项目的 AI 模板任务');}
+  if(permanent){await fs.rm(projectDir(id),{recursive:true});return {id,deleted:true};}
+  const dest=path.join(dataRoot,'project-trash',id);await fs.mkdir(path.dirname(dest),{recursive:true});await atomicJson(path.join(projectDir(id),'trash-info.json'),{deletedAt:new Date().toISOString()});await fs.rename(projectDir(id),dest);return {id,trashed:true};
+ });
+}
+export async function listProjectTrash(){
+ const dir=path.join(dataRoot,'project-trash'),items=[];for(const id of await fs.readdir(dir).catch(()=>[])){if(!/^[a-f0-9-]{36}$/.test(id))continue;const p=JSON.parse(await fs.readFile(path.join(dir,id,'project.json'),'utf8'));const info=JSON.parse(await fs.readFile(path.join(dir,id,'trash-info.json'),'utf8'));items.push({id,name:p.name,deletedAt:info.deletedAt});}return items.sort((a,b)=>b.deletedAt.localeCompare(a.deletedAt));
+}
+export async function restoreProject(id){
+ const target=projectDir(id),source=path.join(dataRoot,'project-trash',id);if(await fs.stat(target).then(()=>true,()=>false))throw Error('项目已存在，无需重复恢复');await fs.mkdir(path.dirname(target),{recursive:true});await fs.rename(source,target);await fs.rm(path.join(target,'trash-info.json'),{force:true});return {id,restored:true};
+}

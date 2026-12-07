@@ -1,0 +1,26 @@
+:root{font-family:system-ui,-apple-system,"PingFang SC",sans-serif;color:var(--color-text-primary,#302b30);background:transparent;font-size:14px;color-scheme:light dark}*{box-sizing:border-box}body{margin:0;padding:8px}button,a{font:inherit}button{cursor:pointer;border:1px solid var(--color-border-secondary,#e9e3e6);border-radius:10px;padding:8px 13px;background:var(--color-background-primary,#fff);color:inherit}button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #ff7195;outline-offset:3px}#card{max-width:680px;margin:auto;padding:18px;border:1px solid var(--color-border-secondary,#e9e3e6);border-radius:18px;background:var(--color-background-primary,#fff)}header{display:flex;align-items:flex-start;gap:10px}header div{min-width:0;flex:1}.brand{color:#ff396d;font-weight:800;font-size:20px}h1{margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}.status{margin:4px 0 0;color:var(--color-text-secondary,#776d74);line-height:1.6}.stages{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px;padding:0;list-style:none}.stages li{padding:5px 9px;border-radius:8px;background:var(--color-background-secondary,#f7f4f6);font-size:12px;color:var(--color-text-secondary,#776d74)}.stages [aria-current="step"]{background:#fff0f4;color:#c72050}.stages .done{color:#467652}.page-states{display:flex;flex-wrap:wrap;gap:8px;color:var(--color-text-secondary,#776d74);font-size:12px;margin:12px 0}.page-states span{padding:4px 7px;border:1px solid var(--color-border-secondary,#e9e3e6);border-radius:7px}.preview{margin:16px 0 0;touch-action:pan-y;outline-offset:4px}.preview img{display:block;width:100%;max-height:430px;object-fit:contain;background:var(--color-background-secondary,#f7f4f6);border-radius:10px}.preview>p{padding:20px 0;text-align:center;color:var(--color-text-secondary,#776d74)}.carousel-nav{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:10px}.carousel-nav button{padding:5px 12px}.dots{display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap}.dots button{padding:0;width:8px;height:8px;border:0;border-radius:50%;background:#d9cdd3}.dots [aria-current="true"]{background:#ff396d}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}.edit{background:#ff396d;border-color:#ff396d;color:white;font-weight:600}.error{color:var(--color-text-danger,#b12542);line-height:1.6}.hint{font-size:12px;color:var(--color-text-secondary,#776d74)}a{color:#d72d5a}progress{width:100%;height:5px;accent-color:#ff396d;margin-top:12px}@media(prefers-reduced-motion:no-preference){progress:not([value]){opacity:.7}}@media(max-width:380px){#card{padding:13px}.stages{gap:5px}.stages li{padding:5px 6px}.preview img{max-height:360px}}
+
+.preview{position:relative}.preview-edit{flex-shrink:0;white-space:nowrap;min-height:36px;padding:6px 15px;border:1px solid #d6c6ce;border-radius:999px;background:#fff;color:#593747;box-shadow:0 2px 8px #42233520}.preview-edit:hover,.preview-edit:focus-visible{background:#ffe5ef;border-color:#ce6287;color:#87294e}.actions:empty{display:none}.preview-edit:disabled{cursor:wait}@media(prefers-reduced-motion:no-preference){.preview-edit{transition:background-color .15s,border-color .15s,color .15s}}
+
+.studio-language { margin-inline-start: auto; align-self: start; min-width: 34px; white-space: nowrap; font-size: 12px; }
+.studio-language-field{margin-inline-start:auto;align-self:start}
+.studio-language-menu{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:180px;padding:5px;overflow:auto;background:#fff;color:#3d3339;border:1px solid #ece2e7;border-radius:12px;box-shadow:0 9px 28px #42252f26}
+.studio-language-menu strong{display:block;padding:8px 10px;margin-bottom:3px;border-bottom:1px solid #f2e8ed;font-size:12px}
+.studio-language-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:33px;padding:5px 10px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left}
+.studio-language-menu button span{visibility:hidden}
+.studio-language-menu button[aria-pressed=true] span{visibility:visible}
+.studio-language-menu button:is(:hover,:focus-visible,[aria-pressed=true]){background:#fff0f4;color:#aa3151}
+
+.preview img[hidden] { display: none; }
+.preview>.edit{position:absolute;top:8px;right:8px;z-index:1}
+
+/* Reserve the same image area through loading, decoding and page changes. */
+.preview-stage{position:relative;height:430px;background:var(--color-background-secondary,#f7f4f6);border-radius:10px;overflow:hidden}
+/* Keep the preview hit area separate from the carousel controls. */
+.preview-edit-surface{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:transparent}
+.preview-edit-surface:focus-visible{outline-offset:-4px}
+.preview-edit-surface:disabled{opacity:1}
+/* Size the image against the stage so intrinsic dimensions cannot enlarge it. */
+.preview-edit-surface>img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;padding:6px;background:transparent;border-radius:0}
+.preview-stage>.status{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center}
+@media(max-width:380px){.preview-stage{height:360px}}

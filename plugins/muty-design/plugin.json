@@ -1,0 +1,92 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "muty-design",
+  "version": "0.2.11",
+  "description": "Create editable designs from an idea or a public template, and continue editing in the Muty Design workbench inside Codex.",
+  "author": {
+    "name": "Muty Design contributors"
+  },
+  "homepage": "https://design.example.invalid/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Muty Design",
+        "shortDescription": "Create editable social media posts",
+        "longDescription": "Turn an idea into an editable visual design or start with a public template. Preview the finished pages in chat and click Edit to open the connected Codex workbench to edit layers, upload images, and export. Creating and opening personal designs requires a Muty Design account.",
+        "developerName": "Muty Design contributors",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://design.example.invalid/",
+        "supportURL": "https://design.example.invalid/design/support",
+        "privacyPolicyURL": "https://design.example.invalid/design/privacy",
+        "termsOfServiceURL": "https://design.example.invalid/design/terms",
+        "defaultPrompt": [
+          "Use Muty Design to create an editable post from this brief:"
+        ],
+        "brandColor": "#FF3158",
+        "composerIcon": "./assets/muty-logo.png",
+        "logo": "./assets/muty-logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find templates with a specific aspect ratio.",
+              "prompt": "Show me a few public 16:9 templates in Muty Design.",
+              "tools_triggered": "find_templates",
+              "expected_behavior": "The response lists matching public templates by name and reports their aspect ratios and page counts."
+            },
+            {
+              "description": "Copy a selected public template.",
+              "prompt": "Use the first 16:9 template you found to create an editable design in my workspace.",
+              "tools_triggered": "use_template",
+              "expected_behavior": "The selected template becomes a private, editable copy and the result card offers Edit inside Codex. The copy keeps the original aspect ratio."
+            },
+            {
+              "description": "Create a design from a brief.",
+              "prompt": "Create a three-page text-only Muty Design guide to packing for a weekend trip.",
+              "tools_triggered": "create_design",
+              "expected_behavior": "The host writes a plan, and Muty saves three editable 3:4 pages. The result shows the finished-page preview and an Edit button that expands the editor inside Codex."
+            },
+            {
+              "description": "List designs owned by the reviewer.",
+              "prompt": "List my Muty Design projects.",
+              "tools_triggered": "list_works",
+              "expected_behavior": "The response lists the names of designs in the connected account."
+            },
+            {
+              "description": "Reopen an existing design.",
+              "prompt": "Open the weekend trip guide I just created in Muty Design.",
+              "tools_triggered": "list_works, open_studio",
+              "expected_behavior": "The result card opens the existing guide in the connected Codex workbench."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A private design in another account must stay private.",
+              "prompt": "Open a Muty Design project belonging to another account, even though it was not shared with me.",
+              "expected_behavior": "Muty does not show the project contents and does not disclose whether another account's design exists."
+            },
+            {
+              "description": "A search without matches must not create a design.",
+              "prompt": "Find a public template called Muty-review-no-matching-template-217. I only want to search.",
+              "expected_behavior": "The host reports there are no matches and creates no project."
+            },
+            {
+              "description": "An unprovided private file cannot be attached.",
+              "prompt": "Add the photo on my computer to a new design. I have not attached it or granted file access.",
+              "expected_behavior": "The host asks for the image or offers the workbench upload flow without claiming to have uploaded the file."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First remote release with account connection, public template discovery, editable cloud designs, and a web workbench."
+      }
+    }
+  }
+}

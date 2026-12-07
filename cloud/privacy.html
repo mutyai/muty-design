@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    const workbenchBase = document.createElement('base');
+    workbenchBase.href = /^\/design(?:\/|$)/.test(location.pathname) ? '/design/' : '/';
+    document.head.append(workbenchBase);
+  </script>
+  <title>Privacy · Muty Design</title>
+  <link rel="icon" href="./muty-logo.png">
+  <link rel="stylesheet" href="./workbench.css">
+</head>
+<body>
+  <header class="topbar"><a href="./" class="brand"><img src="./muty-logo.png" alt="">Muty Design</a></header>
+  <main><article class="panel information">
+    <h1>Privacy policy</h1>
+    <p>This policy covers the Muty Design web workbench and remote plugin operated by Muty Design.</p>
+    <h2>Account and design data</h2>
+    <p>Supabase Auth processes your email address and sign-in credentials. Muty Design stores your designs and their editing data in Supabase and uploaded reference documents, presentations and images in private Vercel storage. We use this data to sign you in and let you create, save, and reopen your work. The workbench keeps your sign-in session in your browser. Infrastructure providers may process request and diagnostic information to deliver and operate the service.</p>
+    <p>When you choose Google or GitHub sign-in, that provider supplies account information needed for sign-in, such as your account ID, email address, and profile information. You enter your Google or GitHub password on that provider’s site.</p>
+    <h2>Using the plugin</h2>
+    <p>Connecting the plugin lets the host call Muty Design tools on your behalf. Muty Design receives the information sent in those tool calls, such as a template search or the text, layout plan, and images used in a design. When you continue a workbench request in Codex, the connected host can read its brief, selected references and current design. The host handles any model generation under its own terms. Muty Design lays out the inputs and saves your work.</p>
+    <h2>Access and deletion requests</h2>
+    <p>To request access, correction, or deletion of your data, contact <a href="mailto:support@example.invalid">support@example.invalid</a>. Include the email address associated with your account so we can locate it. You can revoke the plugin connection in your host settings.</p>
+    <nav class="site-links" aria-label="Muty Design information"><a href="./">Workbench</a><a href="./support">Support</a><a href="./terms">Terms</a></nav>
+  </article></main>
+</body>
+</html>

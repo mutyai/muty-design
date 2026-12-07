@@ -1,0 +1,263 @@
+import {cloudLibrary} from './template-cloud.js';
+import {contentPlan,condenseBody} from './template-content.js';
+import {CANVAS_RATIOS,MAX_CANVAS_PAGES,MAX_CANVAS_EDGE,aspectRatioKey,canvasRatio,canvasDimensions,canvasLayoutDistance} from '../web/canvas-limits.js';
+import {distributeBoundText as distribute} from './canvas-text.js';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {randomUUID,createHash} from 'node:crypto';
+import sharp from 'sharp';
+import {dataRoot} from './paths.js';
+import {atomicJson} from './store.js';
+import {canvasTemplates,templateDocument} from './canvas-templates.js';
+import {canvasObjects,canvasAsset,normalizeCanvasDocument} from './canvas-document.js';
+import {uploadBackground} from './design.js';
+import {isDesignSuite,selectSuiteLayout,suiteSlots} from './design-suites.js';
+import {fitTemplateDocuments} from './render-canvas.js';
+import {adaptTemplatePages} from './template-adaptation.js';
+import {repairTemplateTextRegions} from './template-text-regions.js';
+
+export const templateRoot=path.join(dataRoot,'template-library');
+const idPattern=/^[a-zA-Z0-9_-]{1,100}$/;
+const fields=new Set(['title','body','note','kicker','footer','pageNumber','image']);
+let writeQueue=Promise.resolve();
+function locked(fn){const p=writeQueue.catch(()=>{}).then(fn);writeQueue=p;return p;}
+const filename=id=>{if(!idPattern.test(id))throw Error('模板标识无效');return path.join(templateRoot,'entries',id+'.json');};
+const assetFile=id=>{if(!/^[a-f0-9]{64}$/.test(id))throw Error('模板图片标识无效');return path.join(templateRoot,'assets',id+'.png');};
+const tags=value=>(Array.isArray(value)?value:String(value||'').split(/[\s,，]+/)).map(v=>String(v).trim().slice(0,30)).filter(Boolean).slice(0,15);
+function sourceInfo(value){if(value?.provider!=='canva')return undefined;return {provider:'canva',sourceDesignId:String(value.sourceDesignId||'').slice(0,80),sourceTitle:String(value.sourceTitle||'').slice(0,150),method:'official-pptx-export',warnings:(Array.isArray(value.warnings)?value.warnings:[]).slice(0,20).map(w=>String(w).slice(0,300))};}
+async function preferences(){try{return JSON.parse(await fs.readFile(path.join(templateRoot,'preferences.json'),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;return {favorites:[],recent:[]};}}
+export function builtin(item){return {...item,category:item.category||({magazine:'编辑文艺',photostory:'生活记录',journal:'生活记录',knowledge:'知识干货',tech:'知识干货',bold:'醒目海报'})[item.id],origin:'builtin',variantCount:item.suite?item.variants.length:3,variants:item.suite?item.variants:[{id:'cover',name:'封面',kind:'cover'},{id:'content',name:'正文',kind:'content'},{id:'closing',name:'结尾',kind:'summary'}]};}
+function validateLocalEntry(entry) {
+  if (typeof entry?.name !== 'string' || !entry.name.trim() ||
+      !Array.isArray(entry.variants) || !entry.variants.length ||
+      entry.variants.some(variant => !variant?.id || typeof variant.name !== 'string')) {
+    throw Error('模板资料不完整，请重新导入这份模板。');
+  }
+  return entry;
+}
+function summary(entry){const {variants,...meta}=entry;return {...meta,...(meta.originalSize?{originalRatio:aspectRatioKey(meta.originalSize)}:{}),ratio:canvasRatio(variants[0]?.canvas),variantCount:variants.length,variants:variants.map(({id,name,kind})=>({id,name,kind}))};}
+export async function readTemplate(id){
+  if(typeof id==='string'&&id.startsWith('cloud-'))return cloudLibrary.entry(id);
+  const preset=canvasTemplates.find(t=>t.id===id);if(preset)return builtin(preset);
+  try {const entry=JSON.parse(await fs.readFile(filename(id),'utf8'));if(entry?.archived)throw Error('模板已移除');return validateLocalEntry(entry);}
+  catch(e){if(e.code==='ENOENT')throw Error('模板不存在');if(e instanceof SyntaxError)throw Error('模板资料无法读取，请重新导入这份模板。',{cause:e});throw e;}
+}
+export async function listTemplates({query='',tab='recommended',kind='all',category='all',pageCount='all',ratio,refreshCloud=false}={}){
+  if(pageCount!=='all'&&(!/^[1-9]\d*$/.test(String(pageCount))||!Number.isSafeInteger(Number(pageCount))))throw Error('模板页数请输入正整数');
+  const pref=await preferences();let entries=canvasTemplates.map(builtin);
+  let files=[];try{files=await fs.readdir(path.join(templateRoot,'entries'));}catch(e){if(e.code!=='ENOENT')throw e;}
+  for (const file of files.filter(f => /^tpl-[a-f0-9-]{36}\.json$/.test(f))) {
+    try {
+      const entry = await readTemplate(path.basename(file, '.json'));
+      entries.push(summary(entry));
+    } catch (error) {
+      if (error.message !== '模板已移除' && error.message !== '模板不存在') {
+        console.warn('[Muty Design] 无法读取模板条目', file, error);
+      }
+    }
+  }
+  const remote=await cloudLibrary.metadata({refresh:refreshCloud===true&&tab!=='mine'}),localIds=new Set(entries.map(e=>e.id));
+  entries.push(...remote.templates.filter(t=>!localIds.has(t.sourceId)));
+  return {templates:filterTemplates(entries,pref,{query,tab,kind,category,pageCount,ratio}),cloud:{enabled:remote.enabled,offline:remote.offline||false,warning:remote.warning||'',count:remote.templates.length}};
+}
+
+export function filterTemplates(entries,pref,{query='',tab='recommended',kind='all',category='all',pageCount='all',ratio}={}){
+  entries=entries.map(e=>({...e,ratio:e.ratio||'3:4',favorite:pref.favorites.includes(e.id)}));
+  const time=value=>{const n=Date.parse(value);return Number.isFinite(n)?n:0;};
+  if(tab==='mine')entries=entries.filter(e=>!['builtin','cloud'].includes(e.origin));
+  if(tab==='favorites')entries=entries.filter(e=>e.favorite);
+  if(tab==='recent')entries=entries.filter(e=>pref.recent.includes(e.id));
+  if(pageCount!=='all')entries=entries.filter(e=>e.variants.length===Number(pageCount));
+  if(kind!=='all')entries=entries.filter(e=>e.variants.some(v=>v.kind===kind));
+  if(category!=='all')entries=entries.filter(e=>e.category===category);
+  const terms=String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if(terms.length)entries=entries.map(e=>{const words=[e.name,...(Array.isArray(e.tags)?e.tags:[])].filter(v=>typeof v==='string').map(v=>v.toLowerCase()),haystack=[...words,e.description].join(' ').toLowerCase(),queryText=String(query).toLowerCase();return {...e,searchScore:terms.reduce((n,q)=>n+(haystack.includes(q)?5:0),0)+words.filter(w=>w.length>1&&queryText.includes(w)).length*3};}).filter(e=>e.searchScore>0);
+  const ratios=Object.keys(CANVAS_RATIOS);
+  const rank=new Map(ratios.map((key,index)=>[key,index]));
+  const group=item=>rank.get(item.ratio)??ratios.length;
+  const published=item=>time(item.publishedAt)||time(item.createdAt);
+  if(tab==='mine')entries.sort((a,b)=>time(b.createdAt)-time(a.createdAt));
+  else if(tab==='favorites'){
+    const savedOrder=new Map(pref.favorites.map((id,index)=>[id,index]));
+    const favorited=item=>time(pref.favoriteTimes?.[item.id]);
+    entries.sort((a,b)=>favorited(b)-favorited(a)||(favorited(a)?savedOrder.get(b.id)-savedOrder.get(a.id):published(b)-published(a))||a.id.localeCompare(b.id));
+  }else entries.sort((a,b)=>group(a)-group(b)||published(b)-published(a));
+  if(ratio&&tab!=='mine'&&tab!=='favorites'){
+    const target=canvasDimensions(ratio);
+    entries.sort((a,b)=>canvasLayoutDistance(canvasDimensions(a.ratio),target)-canvasLayoutDistance(canvasDimensions(b.ratio),target));
+  }
+  return entries;
+}
+export async function templatePreference({templateId,favorite,recent}) {
+  if(templateId?.startsWith('cloud-')) {
+    if(!(await cloudLibrary.metadata()).templates.some(t=>t.id===templateId))throw Error('公共模板不存在');
+  } else await readTemplate(templateId);
+  return locked(async()=>{
+    const p=await preferences();
+    if(favorite!==undefined) {
+      p.favoriteTimes ||= {};
+      if(favorite && !p.favorites.includes(templateId)) {
+        p.favorites.push(templateId);
+        p.favoriteTimes[templateId]=new Date().toISOString();
+      } else if(!favorite) {
+        p.favorites=p.favorites.filter(id=>id!==templateId);
+        delete p.favoriteTimes[templateId];
+      }
+    }
+    if(recent)p.recent=[templateId,...p.recent.filter(id=>id!==templateId)].slice(0,30);
+    await atomicJson(path.join(templateRoot,'preferences.json'),p);
+    return {favorite:p.favorites.includes(templateId)};
+  });
+}
+function slotsOf(doc,overrides={}){
+  return canvasObjects(doc).flatMap(o=>{
+    const field=Object.hasOwn(overrides,o.id)?(typeof overrides[o.id]==='object'?overrides[o.id].field:overrides[o.id]):o.type==='Image'?(o.role==='background'?'':'image'):o.binding||(['title','body'].includes(o.role)?o.role:'');
+    if(!field||!fields.has(field)||field==='image'&&o.type!=='Image'||field!=='image'&&typeof o.text!=='string')return [];
+    const height=typeof overrides[o.id]==='object'?Number(overrides[o.id].height)||o.height:o.height;if(!Number.isFinite(height)||height<=0||height>MAX_CANVAS_EDGE)throw Error('文字区域可用高度超出范围');
+    return [{objectId:o.id,field,height,width:o.width}];
+  });
+}
+function builtinSlots(canvas,id){if(isDesignSuite(id))return suiteSlots(canvas);const slots=slotsOf(canvas);if(id==='magazine')for(const s of slots){const o=canvasObjects(canvas).find(o=>o.id===s.objectId);if(s.field==='title'){const body=canvasObjects(canvas).find(o=>o.binding==='body');s.height=Math.max(o.height,(body?.top||650)-o.top-38);}if(s.field==='body')s.height=Math.max(o.height,1188-o.top);if(s.field==='note')s.height=96;}return slots;}
+async function templateAssetBytes(id){try{return await fs.readFile(assetFile(id));}catch(e){if(e.code!=='ENOENT')throw e;return cloudLibrary.asset(id);}}
+export async function templateImage(ref){const data=await templateAssetBytes(ref.id);const {width,height}=await sharp(data).metadata();return {dataUrl:'data:image/png;base64,'+data.toString('base64'),width,height};}
+export async function storeTemplateAsset(data){const png=await sharp(data,{limitInputPixels:40_000_000}).rotate().resize(1600,2134,{fit:'inside',withoutEnlargement:true}).png().toBuffer();if(png.length>3*1024*1024)throw Error('模板图片超过 3 MB，请先压缩图片');const id=createHash('sha256').update(png).digest('hex');await fs.mkdir(path.dirname(assetFile(id)),{recursive:true});await fs.writeFile(assetFile(id),png);return id;}
+export async function saveTemplate(project,{name,description='',tags:inputTags=[],scope='page',slideIndex=0,slotMappings={},updateId}={}){
+  if(!String(name||'').trim())throw Error('请填写模板名称');
+  if(!project.draft?.slides[slideIndex])throw Error('请选择有效页面');
+  const slides=scope==='deck'?project.draft.slides:[project.draft.slides[slideIndex]];
+  const variants=[];
+  const assetIds = new Map();
+  for(const [i,slide] of slides.entries()){
+    const canvas=normalizeCanvasDocument(slide.canvas);
+    for (const object of canvasObjects(canvas)) {
+      if (object.type !== 'Image') continue;
+      const key = JSON.stringify(object.assetRef);
+      if (!assetIds.has(key)) {
+        const {dataUrl} = await canvasAsset(project, object.assetRef);
+        assetIds.set(key, await storeTemplateAsset(Buffer.from(dataUrl.split(',')[1], 'base64')));
+      }
+      object.assetRef = {kind:'design', id:assetIds.get(key)};
+    }
+    const slots=slotsOf(canvas,slotMappings);if(!slots.some(s=>s.field==='title'||s.field==='body'))throw Error(`第 ${i+1} 个页面请至少指定一个标题或正文槽位`);
+    variants.push({id:'variant-'+i,name:scope==='deck'?`第 ${i+1} 页 · ${slide.kind==='cover'?'封面':slide.kind==='summary'?'结尾':'正文'}`:'当前页',kind:['cover','summary'].includes(slide.kind)?slide.kind:'content',canvas,slots});
+  }
+  return registerTemplate({id:updateId,name:String(name).trim().slice(0,80),description:String(description).slice(0,250),tags:tags(inputTags),origin:'personal',variants});
+}
+export async function registerTemplate(input){
+  return locked(async()=>{
+    let old;if(input.id){old=await readTemplate(input.id);if(['builtin','cloud'].includes(old.origin))throw Error('公共与内置模板请另存为自己的模板');}
+    const now=new Date().toISOString(),entry={...input,id:old?.id||'tpl-'+randomUUID(),version:(old?.version||0)+1,createdAt:old?.createdAt||now,updatedAt:now};
+    if(!entry.name||!entry.variants?.length||entry.variants.length>MAX_CANVAS_PAGES||new Set(entry.variants.map(v=>v.id)).size!==entry.variants.length)throw Error(`模板需要 1 至 ${MAX_CANVAS_PAGES} 个页面`);
+    for(const v of entry.variants){if(!idPattern.test(v.id))throw Error('模板页面标识无效');v.canvas=normalizeCanvasDocument(v.canvas);const ids=new Set(canvasObjects(v.canvas).map(o=>o.id));if(!Array.isArray(v.slots)||v.slots.some(s=>!ids.has(s.objectId)||!fields.has(s.field)))throw Error('模板槽位无效');}
+    if(old)await atomicJson(path.join(templateRoot,'history',old.id+'-'+old.version+'.json'),old);
+    await atomicJson(filename(entry.id),entry);return summary(entry);
+  });
+}
+export async function updateTemplate({templateId,name,description,tags:inputTags,archived}){
+  return locked(async()=>{const entry=await readTemplate(templateId);if(['builtin','cloud'].includes(entry.origin))throw Error('公共与内置模板请另存为自己的模板后修改');if(name!==undefined){if(!String(name).trim())throw Error('名称不能为空');entry.name=String(name).trim().slice(0,80);}if(description!==undefined)entry.description=String(description).slice(0,250);if(inputTags!==undefined)entry.tags=tags(inputTags);if(archived!==undefined)entry.archived=!!archived;entry.updatedAt=new Date().toISOString();await atomicJson(filename(entry.id),entry);return summary(entry);});
+}
+function boundValues(slide,index,count,project){return {title:slide.title||'',body:slide.body||'',note:slide.note||'',footer:(project.name||'').replace(/\s+/g,' '),kicker:canvasObjects(slide.canvas||{objects:[]}).find(o=>o.binding==='kicker')?.text||'',pageNumber:`${String(index+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`};}
+function chooseVariant(entry,slide,index,count,variantId,slides){
+  if(variantId){if(entry.suite&&variantId==='content')variantId='reading';const found=entry.variants.find(v=>v.id===variantId);if(!found)throw Error('模板页面不存在');return found;}
+  if(entry.suite)return entry.variants.find(v=>v.id===selectSuiteLayout(slide,index,count));
+  const kind=slide.kind==='cover'?'cover':slide.kind==='summary'||count>1&&index===count-1?'summary':'content';
+  const matches=entry.variants.filter(v=>v.kind===kind);if(matches.length){const before=slides.slice(0,index).filter((s,i)=>(s.kind==='cover'?'cover':s.kind==='summary'||count>1&&i===count-1?'summary':'content')===kind).length;return matches[before%matches.length];}return entry.variants.find(v=>v.kind==='content')||entry.variants[0];
+}
+function renewDocument(canvas,slots){const ids=new Map();for(const o of canvasObjects(canvas)){const id=randomUUID();ids.set(o.id,id);o.id=id;}for(const s of slots)s.objectId=ids.get(s.objectId);}
+// Catalogue previews show the master design, without binding any project content.
+export async function templateThumbnail({templateId,variantId}={},overrideEntry){
+  if(!overrideEntry&&templateId?.startsWith('cloud-'))return cloudLibrary.thumbnail(templateId,variantId);
+  const entry=overrideEntry||await readTemplate(templateId);
+  const index=variantId?entry.variants.findIndex(v=>v.id===variantId):0;
+  if(index<0)throw Error('模板页面不存在');
+  const variant=entry.variants[index],assets={};
+  const canvas=entry.origin==='builtin'?templateDocument(entry.id,{
+    kind:variant.kind,variant:variant.id,index,count:entry.variants.length,
+    title:'把灵感写成故事',body:'从一次观察开始，记录值得分享的细节。\n\n整理想法，让每一页都有自己的阅读节奏。',note:'记录 · 思考 · 分享',footer:'灵感笔记',
+  }):structuredClone(variant.canvas);
+  for(const o of canvasObjects(canvas).filter(o=>o.type==='Image')){
+    const key=JSON.stringify(o.assetRef);if(!assets[key])assets[key]=await templateImage(o.assetRef);
+  }
+  return {template:summary(entry),page:{canvas,assets,slots:[],variantId:variant.id,variantName:variant.name,slideIndex:index}};
+}
+export async function prepareTemplate(project,{templateId,slideIndex=0,scope='page',variantId,measure=true,fitMode,loadAssets=true}={},overrideEntry){
+  if(!project.draft?.slides[slideIndex])throw Error('请选择有效页面');
+  const plan=fitMode?contentPlan(project.draft,slideIndex,scope,fitMode):null;
+  const entry=overrideEntry||await readTemplate(templateId),draft=plan?.draft||structuredClone(project.draft),pages=[];
+  const indices=scope==='deck'?draft.slides.map((_,i)=>i):Array.from({length:plan?.count||1},(_,i)=>(plan?.index??slideIndex)+i);
+  let condensedPages=0;
+  for(const index of indices){const slide=draft.slides[index],v=chooseVariant(entry,slide,index,draft.slides.length,scope==='deck'?null:variantId,draft.slides),values=boundValues(slide,index,draft.slides.length,project);
+    if(fitMode==='smart'){const result=condenseBody(slide.body,170);slide.body=result.body;values.body=result.body;if(result.changed)condensedPages++;}
+    let canvas,slots,assets={},textRegionsRepaired=false;
+    if(entry.origin==='builtin'){
+      canvas=templateDocument(entry.id,{...values,kind:v.kind,variant:v.id,index,count:draft.slides.length});slots=builtinSlots(canvas,entry.id);
+    }else{
+      canvas=structuredClone(v.canvas);slots=structuredClone(v.slots);
+      textRegionsRepaired=repairTemplateTextRegions(canvas,slots);
+      for(const field of fields){if(field==='image')continue;const bound=slots.filter(s=>s.field===field),parts=distribute(values[field]||'',bound);bound.forEach((s,i)=>{const o=canvasObjects(canvas).find(o=>o.id===s.objectId);o.text=parts[i];o.styles=[];o.binding=field;if(bound.length>1)o.bindingJoin='concat';else delete o.bindingJoin;if(['title','body'].includes(field))o.role=field;});}
+      // Image slots in old imports include rasterized decorations and background fragments.
+      // Applying a design keeps its own artwork; image replacement is an explicit canvas action.
+      if(loadAssets)for(const o of canvasObjects(canvas).filter(o=>o.type==='Image'))assets[JSON.stringify(o.assetRef)]=await templateImage(o.assetRef);
+    }
+    // Every editable text node must belong to the new work or be cleared, including nested labels.
+    const slotIds=new Set(slots.filter(s=>s.field!=='image').map(s=>s.objectId));
+    for(const o of canvasObjects(canvas))if(typeof o.text==='string'&&!slotIds.has(o.id)){
+      o.text='';o.styles=[];delete o.binding;delete o.bindingJoin;
+    }
+    renewDocument(canvas,slots);canvas.templateId=entry.id;canvas.templateVersion=entry.version;canvas=normalizeCanvasDocument(canvas);
+    if(loadAssets)for(const o of canvasObjects(canvas).filter(o=>o.type==='Image'))assets[JSON.stringify(o.assetRef)]||=await canvasAsset(project,o.assetRef);
+    pages.push({slideIndex:index,sourceKind:v.kind,variantId:v.id,variantName:v.name,canvas,slots,assets,textRegionsRepaired,semantic:!!fitMode});slide.canvas=canvas;
+  }
+  let fitted=measure?await fitTemplateDocuments(pages):pages.map(p=>({...p,warnings:[]}));
+  const needsFlow=measure&&(!!fitMode||fitted.some(p=>{
+    const slide=draft.slides[p.slideIndex],nodes=canvasObjects(p.canvas);
+    return p.textRegionsRepaired||p.warnings.some(w=>w.severity==='error')||['title','body','note'].some(field=>slide[field]&&!p.slots.some(s=>s.field===field))||nodes.some(o=>o.text&&o.binding==='body'&&o.fontSize*o.scaleY<30);
+  }));
+  let adaptation;
+  if(needsFlow){
+    const result=await adaptTemplatePages(pages,indices.map(i=>draft.slides[i]),{maxPages:MAX_CANVAS_PAGES-(draft.slides.length-indices.length)});
+    if(result.error){fitted.forEach(p=>p.warnings=[]);fitted[0].warnings=[{severity:'error',message:result.error}];}
+    else{
+      const original=structuredClone(draft.slides),start=indices[0],expanded=result.pages.map(page=>({...original[page.sourceSlideIndex],body:page.body,kind:page.continuation?'content':original[page.sourceSlideIndex].kind,canvas:page.canvas}));
+      draft.slides.splice(start,indices.length,...expanded);fitted=result.pages.map((p,i)=>({...p,slideIndex:start+i}));
+      adaptation={mode:'dynamic-style',originalPageCount:plan?.originalCount??original.length,pageCount:draft.slides.length,reflowedPages:indices.length,addedPages:expanded.length-indices.length,contentPreserved:!condensedPages,fitMode:fitMode||'full',condensedPages,originalSaved:!!fitMode};
+    }
+  }
+  if(!adaptation)for(const page of fitted)draft.slides[page.slideIndex].canvas=page.canvas;
+  if(fitMode)for(const page of fitted){const slide=draft.slides[page.slideIndex];if(slide.templateContent)slide.templateContent.rendered={title:slide.title,body:slide.body,note:slide.note};}
+  for(const [i,slide]of draft.slides.entries())if(slide.canvas)for(const o of canvasObjects(slide.canvas))if(o.binding==='pageNumber')o.text=`${String(i+1).padStart(2,'0')} / ${String(draft.slides.length).padStart(2,'0')}`;
+  const warnings=[...new Map(fitted.flatMap(p=>p.warnings.map(w=>({...w,slideIndex:p.slideIndex}))).map(w=>[w.slideIndex+':'+w.message,w])).values()];
+  return {template:summary(entry),revision:project.revision,draft,pages:fitted,warnings,adaptation};
+}
+
+export async function materializeTemplate(project,preview,{preserveAssets=false}={}){
+  const assets=new Map();for(const page of preview.pages)for(const [key,image] of Object.entries(page.assets))assets.set(key,image);
+  preview.templateAssetRefs={};
+  if(preserveAssets)for(const [key,image]of assets){const ref=JSON.parse(key);if(ref.kind==='source'||project.designAssets?.some(a=>a.id===ref.id)){preview.templateAssetRefs[key]=ref;continue;}const asset=await uploadBackground(project,{name:'模板撤销配图',data:image.dataUrl.split(',')[1]});preview.templateAssetRefs[key]={kind:'design',id:asset.id};}
+  for(const slide of preview.draft.slides)if(slide.canvas)for(const o of canvasObjects(slide.canvas).filter(o=>o.type==='Image')){
+    if(preview.templateAssetRefs[JSON.stringify(o.assetRef)]){o.assetRef=structuredClone(preview.templateAssetRefs[JSON.stringify(o.assetRef)]);continue;}
+    if(o.assetRef.kind==='source'||project.designAssets?.some(a=>a.id===o.assetRef.id))continue;
+    const image=assets.get(JSON.stringify(o.assetRef));if(!image)throw Error('模板配图丢失，请重新导入模板');
+    const key=JSON.stringify(o.assetRef),asset=await uploadBackground(project,{name:'模板配图',data:image.dataUrl.split(',')[1]});o.assetRef={kind:'design',id:asset.id};preview.templateAssetRefs[key]=structuredClone(o.assetRef);
+  }return preview.draft;
+}
+export async function exportTemplate(templateId){
+  let entry=await readTemplate(templateId);
+  if(entry.origin==='builtin')entry={...entry,variants:entry.variants.map(v=>{const canvas=templateDocument(entry.id,{title:'把灵感变成自己的表达',body:'在这里放入新的内容，保留自己的观察和经验。',kind:v.kind,variant:v.id,note:'每一个元素都可以编辑'});return {...v,canvas,slots:builtinSlots(canvas,entry.id)};})};
+  const assets={};for(const v of entry.variants)for(const o of canvasObjects(v.canvas).filter(o=>o.type==='Image'))assets[o.assetRef.id]||=(await templateAssetBytes(o.assetRef.id)).toString('base64');
+  const bundle={format:'content-studio-template',version:1,template:{name:entry.name,description:entry.description,tags:entry.tags,category:entry.category,provenance:sourceInfo(entry.provenance),originalSize:entry.originalSize,variants:entry.variants},assets};if(Buffer.byteLength(JSON.stringify(bundle))>12*1024*1024)throw Error('模板包超过 12 MB，请压缩图片或拆分套装后导出');return bundle;
+}
+export async function importTemplatePackage(input){
+  if(!input||input.format!=='content-studio-template'||input.version!==1||!input.template||JSON.stringify(input).length>12*1024*1024)throw Error('模板包无效或超过 12 MB');
+  const candidate=structuredClone(input.template);if(!Array.isArray(candidate.variants)||!candidate.variants.length||candidate.variants.length>MAX_CANVAS_PAGES)throw Error(`模板包需要 1 至 ${MAX_CANVAS_PAGES} 个页面`);
+  const pending=new Map();
+  for(const v of candidate.variants){v.canvas=normalizeCanvasDocument(v.canvas);v.id=String(v.id||randomUUID()).slice(0,100);v.name=String(v.name||'模板页面').slice(0,80);v.kind=['cover','summary'].includes(v.kind)?v.kind:'content';
+    for(const o of canvasObjects(v.canvas).filter(o=>o.type==='Image')){if(o.assetRef.kind!=='design')throw Error('模板不能引用原项目素材');const data=input.assets?.[o.assetRef.id];if(typeof data!=='string'||data.length>4*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('模板图片数据缺失或过大');const bytes=Buffer.from(data,'base64');const inputImage=sharp(bytes,{limitInputPixels:40_000_000}),metadata=await inputImage.metadata();if(!['png','jpeg','webp'].includes(metadata.format))throw Error('模板图片只支持 PNG、JPEG 和 WebP');const png=metadata.format==='png'&&metadata.width<=1600&&metadata.height<=2134&&(!metadata.orientation||metadata.orientation===1)?bytes:await inputImage.rotate().resize(1600,2134,{fit:'inside',withoutEnlargement:true}).png().toBuffer();const hash=createHash('sha256').update(png).digest('hex');pending.set(hash,png);o.assetRef={kind:'design',id:hash};}
+    if(!Array.isArray(v.slots)||!v.slots.some(s=>s.field==='title'||s.field==='body'))throw Error('模板需要标题或正文槽位');
+    const nodes=canvasObjects(v.canvas);v.slots=v.slots.map(s=>{const o=nodes.find(o=>o.id===s.objectId);if(!o||!fields.has(s.field)||s.field==='image'&&o.type!=='Image'||s.field!=='image'&&typeof o.text!=='string')throw Error('模板槽位无效');return {objectId:o.id,field:s.field,width:o.width,height:Math.min(v.canvas.height,Math.max(1,Number(s.height)||o.height))};});
+  }
+  for(const [id,bytes] of pending){await fs.mkdir(path.dirname(assetFile(id)),{recursive:true});await fs.writeFile(assetFile(id),bytes);}
+  const originalSize=candidate.originalSize;
+  if(originalSize&&(![originalSize.width,originalSize.height].every(n=>Number.isSafeInteger(n)&&n>0)||![undefined,'emu'].includes(originalSize.unit)))throw Error('模板原始尺寸无效');
+  return registerTemplate({originalSize,name:String(candidate.name||'导入模板').slice(0,80),description:String(candidate.description||'').slice(0,250),tags:tags(candidate.tags),category:['知识干货','编辑文艺','生活记录','醒目海报'].includes(candidate.category)?candidate.category:undefined,provenance:sourceInfo(candidate.provenance),origin:'imported',variants:candidate.variants});
+}

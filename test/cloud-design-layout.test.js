@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { cloudDesignPlan, composeCloudPlan, DesignLayoutError } from '../cloud/design-layout.js';
+import { createFromPlan } from '../cloud/backend.js';
+import { quickDesignFixture } from './quick-design-fixture.js';
+
+function example() {
+  const style = {...quickDesignFixture.style,titleFont:'Georgia',direction:'A field journal with wide margins and quiet captions.'};
+  delete style.motif;
+  const page = {
+    ...quickDesignFixture.pages[1],kicker:'城市观察 / STADTNOTIZEN',footer:'阅读以后，写下一处你还想再去的地方。',
+    title:'上海散步：从街角的一幢大楼走到树影深处\nEin Wochenende in Shanghai',
+    blocks:[
+      {heading:'从街角开始',body:'在十字路口停一下，找一找建筑上不同年代留下的痕迹。'.repeat(3),imageBrief:'street'},
+      {heading:'透过窗户看街区',body:'Wochenendspaziergang durch die Stadt. '.repeat(2),imageBrief:''},
+    ],imageBrief:'skyline',composition:{rows:[{cells:['image']},{cells:['title']},{cells:['block1','block2'],firstShare:.54},{cells:['art1']}],treatment:'edge'},
+  };
+  return { ...quickDesignFixture,style,pages:[page]};
+}
+
+test('cloud creation persists the original brief, page plan and only visible editable layers',async()=>{
+  let inserted;
+  const user={client:{from:()=>({insert:record=>{inserted=record;return {select:()=>({single:async()=>({data:record})})}}})}};
+  const designPlan=example();
+  const result=await createFromPlan(user,{designPlan,prompt:'我想做一套城市观察图文'});
+  assert.equal(inserted.studio.creation.prompt,'我想做一套城市观察图文');
+  assert.deepEqual(inserted.studio.outline.pages[0].composition,designPlan.pages[0].composition);
+  assert.equal(result.unfilledIllustrations.length,2);
+  assert.equal(inserted.document.pages[0].objects.filter(o=>o.type==='Image').length,0);
+  const texts=inserted.document.pages[0].objects.filter(o=>o.type==='Textbox');
+  assert.equal(texts.find(o=>o.binding==='title').text,designPlan.pages[0].title);
+  assert.ok(texts.every(o=>o.top+o.height<=1440));
+});
+
+test('custom compositions validate coverage; old plans retain their illustration ordering',async()=>{
+  const plan=example();
+  plan.pages[0].composition.rows[1].cells=['block2'];
+  await assert.rejects(composeCloudPlan(plan),DesignLayoutError);
+  const legacy=await composeCloudPlan(cloudDesignPlan.parse(quickDesignFixture));
+  assert.deepEqual(legacy.art.map(a=>a.brief),[quickDesignFixture.pages[0].imageBrief,...quickDesignFixture.pages.slice(1).flatMap(p=>p.blocks.map(b=>b.imageBrief))]);
+});
+
+test('real Fabric wrapping fits the allocated regions, colour rules and pictures at different densities',async t=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  t.after(()=>browser.close());
+  const tab=await browser.newPage();
+  await tab.addScriptTag({path:'node_modules/fabric/dist/index.min.js'});
+  for(const [density,treatment,withImages] of [['airy','edge',true],['compact','numbered',false],['balanced','panels',true]]) {
+    const spec=example();spec.style.density=density;
+    spec.pages[0].composition.treatment=treatment;
+    const uploaded=withImages?[{slot:0,width:1400,height:900},{slot:1,width:400,height:800}]:[];
+    const result=await composeCloudPlan(cloudDesignPlan.parse(spec),uploaded);
+    const canvas=result.draft.slides[0].canvas;
+    const bounds=await tab.evaluate(async doc=>{
+      const objects=await window.fabric.util.enlivenObjects(doc.objects);
+      return objects.map(o=>({type:o.type,box:o.getBoundingRect()}));
+    },canvas);
+    const overlap=(a,b)=>a.left<b.left+b.width-.1 && b.left<a.left+a.width-.1 && a.top<b.top+b.height-.1 && b.top<a.top+a.height-.1;
+    const textBoxes=bounds.filter(o=>o.type==='textbox').map(o=>o.box);
+    assert.ok(textBoxes.length>=6);
+    const forbidden=canvas.objects.filter(o=>o.type==='Rect'&&o.opacity===1);
+    forbidden.push(...result.art.filter(a=>a.box).map(a=>a.box));
+    for(const [i,box] of textBoxes.entries()){
+      assert.ok(box.left>=0 && box.top>=0 && box.left+box.width<=1080.1 && box.top+box.height<=1440.1);
+      assert.ok(![...textBoxes.slice(i+1),...forbidden].some(other=>overlap(box,other)),density+' overlaps a text or decorative region');
+    }
+    if(withImages) assert.ok(result.art[0].box.top<canvas.objects.find(o=>o.binding==='title').top);
+  }
+});

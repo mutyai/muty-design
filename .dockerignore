@@ -1,0 +1,14 @@
+.git
+.vercel
+**/.DS_Store
+**/.env
+**/.env.*
+!/.env.example
+**/supabase-upload.env
+**/*.upload-state.json
+node_modules
+dist
+cloud-dist
+test-results
+**/__pycache__
+**/*.log

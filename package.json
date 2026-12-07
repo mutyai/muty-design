@@ -1,0 +1,50 @@
+{
+  "name": "lex-creator",
+  "version": "0.2.0-rc.5",
+  "private": true,
+  "type": "module",
+  "description": "Muty Design — 可编辑 AI 图文设计工作台",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env.local server/index.js",
+    "mcp": "node --env-file-if-exists=.env.local server/mcp.js",
+    "test": "node --test --test-concurrency=2 test/*.test.js",
+    "test:e2e": "node test/e2e.js",
+    "doctor": "node scripts/doctor.mjs",
+    "release": "node scripts/build-release.mjs",
+    "release:remote": "node scripts/build-remote-plugin.mjs",
+    "dev": "CONTENT_STUDIO_PORT=0 node --env-file-if-exists=.env.local server/index.js",
+    "dev:check": "node scripts/check-running-source.mjs",
+    "check:i18n": "node scripts/check-locales.mjs",
+    "pretest": "npm run check:i18n",
+    "cloud:start": "node --env-file-if-exists=.env.local server/cloud-http.js",
+    "cloud:build": "node --env-file-if-exists=.env.local scripts/build-cloud.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1185.0",
+    "@aws-sdk/s3-request-presigner": "3.1185.0",
+    "@mediapipe/tasks-vision": "0.10.32",
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@mozilla/readability": "^0.6.0",
+    "@supabase/supabase-js": "^2.119.2",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "^2.9.0",
+    "fabric": "^7.4.0",
+    "html-to-text": "^10.0.1",
+    "ipaddr.js": "^2.5.0",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.2",
+    "linkedom": "^0.18.15",
+    "playwright": "^1.65.0",
+    "pptxgenjs": "^4.0.1",
+    "sharp": "^0.35.5",
+    "stripe": "^23.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}

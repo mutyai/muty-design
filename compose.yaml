@@ -1,0 +1,12 @@
+services:
+  muty:
+    build: .
+    env_file:
+      - ${MUTY_ENV_FILE:-.env.local}
+    environment:
+      MUTY_RUNTIME: standalone
+      MUTY_HTTP_HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:${MUTY_HTTP_PORT:-3000}:3000"
+    restart: unless-stopped

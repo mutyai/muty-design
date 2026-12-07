@@ -1,0 +1,30 @@
+{
+  "name": "content-studio",
+  "version": "0.2.0-rc.5",
+  "description": "从创作想法到图文大纲、分层可编辑设计及本地导出，通过具名工具完成完整流程。",
+  "author": {
+    "name": "Muty Design contributors"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "Muty Design 桌面版",
+    "shortDescription": "Create editable social media posts",
+    "longDescription": "表达创作想法，按需添加参考资料和模板，生成可编辑大纲与分层设计。作品和个人模板保存在本机。",
+    "developerName": "Muty Design contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "打开Muty Design",
+      "用本地文件和在线资料制作一篇小红书图文"
+    ],
+    "brandColor": "#FF3158",
+    "composerIcon": "./web/muty-logo.png",
+    "logo": "./web/muty-logo.png"
+  }
+}

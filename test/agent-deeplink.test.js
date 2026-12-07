@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';import {launchRenderBrowser} from '../server/runtime-dependencies.js';
+test('正式作品深链保留查询参数，直接显示画布；窄窗口不挤成细列',{timeout:60000},async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'muty-deeplink-')),child=spawn(process.execPath,['server/index.js'],{cwd:process.cwd(),env:{...process.env,CONTENT_STUDIO_HOME:dir,CONTENT_STUDIO_PORT:'0'},stdio:'ignore'});let browser;
+ try{let r;for(let i=0;i<400;i++){try{r=JSON.parse(await fs.readFile(path.join(dir,'runtime.json')));break;}catch{await new Promise(x=>setTimeout(x,50));}}assert.ok(r);const base='http://127.0.0.1:'+r.port;
+ const response=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+r.token},body:JSON.stringify({action:'canvas_new',args:{title:'宇宙探索深链验收'}})});assert.ok(response.ok);const p=(await response.json()).data;
+ browser=await launchRenderBrowser();const page=await browser.newPage({viewport:{width:720,height:850}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/?work='+p.id+'&step=canvas#token='+r.token);await page.locator('.main.editing-stage canvas').first().waitFor({timeout:30000});assert.equal(new URL(page.url()).searchParams.get('work'),p.id);assert.match(await page.locator('.project-title-line').first().innerText(),/宇宙探索深链验收/);assert.deepEqual(errors,[]);
+ await page.goto(base+'/?new=1#token='+r.token);await page.locator('.creation-home').waitFor();const box=await page.locator('.creation-home').boundingBox();assert.ok(box.width>500);assert.ok(box.x+box.width<=721);
+ }finally{await browser?.close();child.kill('SIGTERM');await new Promise(r=>setTimeout(r,300));await fs.rm(dir,{recursive:true,force:true});}
+});

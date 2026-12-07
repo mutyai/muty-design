@@ -1,0 +1,5 @@
+export const quickDesignFixture={title:'MacBook，把灵感带进日常',caption:'把灵感带进日常。',tags:['MacBook'],style:{motif:'notebook',background:'#faf7ef',ink:'#123254',accent:'#f9e572',secondary:'#d6ebaf',muted:'#98aebd',titleFont:'STKaiti',artwork:'水彩手绘，奶油纸面，银色MacBook'},pages:[
+ {kind:'cover',title:'MacBook\n把灵感带进日常',kicker:'灵感生活提案',blocks:[{heading:'',body:'学习 · 工作 · 创作',imageBrief:''}],imageBrief:'银色MacBook、咖啡、笔记本与绿植',footer:'打开屏幕，让想法慢慢成形。',sourceIds:[]},
+ {kind:'content',title:'喜欢它的\n3个理由',kicker:'',blocks:[{heading:'简洁，刚刚好',body:'利落外观，融入你喜欢的桌面。',imageBrief:'银色笔记本与小绿植'},{heading:'专注，慢慢来',body:'写方案、做笔记，把思路一点点理清。',imageBrief:'银色MacBook文档界面'},{heading:'灵感，随手记',body:'从文字到画面，留住突然冒出的想法。',imageBrief:'MacBook与灵感速写'}],imageBrief:'',footer:'',sourceIds:[]},
+ {kind:'summary',title:'让日常\n多一点灵感',kicker:'找到属于你的使用节奏',blocks:[{heading:'学习时光',body:'整理笔记，让知识有迹可循。',imageBrief:'MacBook与摊开的笔记本'},{heading:'工作片刻',body:'梳理思路，把待办逐项完成。',imageBrief:'MacBook与待办清单'},{heading:'创作时刻',body:'记录画面，让点子继续生长。',imageBrief:'MacBook与水彩画纸'}],imageBrief:'',footer:'下一段灵感，从打开 MacBook 开始。',sourceIds:[]},
+]};

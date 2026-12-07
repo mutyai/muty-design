@@ -1,0 +1,5 @@
+// Deterministic layouts for workflow tests; these are not real AI output.
+export function fakeTemplateAIPlan({imageMode='none'}={}){
+  const shape=(type,props)=>({type,name:'设计元素',binding:'',left:80,top:120,width:900,height:40,fill:'#d8e3dc',opacity:1,angle:0,text:'',fontSize:38,fontFamily:'PingFang SC',fontWeight:'normal',lineHeight:1.4,textAlign:'left',radius:1,rounding:0,stroke:'#202925',strokeWidth:0,...props});
+  return {candidates:[{name:'林间留白',description:'同一风格，适配封面、正文与结尾',tags:['家乡','测试'],imageMode,backgroundBrief:imageMode==='scene'?'家乡山水、乡间小路与老屋，温暖自然光，米黄色调，画面中部留白，不含任何文字':'',variants:['cover','content','summary'].map((kind,i)=>({kind,background:'#f6f3ea',backgroundImageOpacity:kind==='cover'?1:.15,objects:[shape('Rect',{name:'编辑色块',left:60,top:100,width:940,height:50,fill:'#cddcbe',opacity:.7}),shape('Textbox',{name:'页面标题',binding:'title',text:'不应替换原帖的家乡标题',left:80,top:200,width:900,height:260,fontSize:kind==='cover'?86:68,fontWeight:'bold',fill:'#253e31'}),shape('Textbox',{name:'页面正文',binding:'body',text:'不应替换原帖的家乡正文',left:90,top:550,width:890,height:760,fontSize:40,fill:'#354e3b'})]}))}]};
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    const workbenchBase = document.createElement('base');
+    workbenchBase.href = /^\/design(?:\/|$)/.test(location.pathname) ? '/design/' : '/';
+    document.head.append(workbenchBase);
+  </script>
+  <title>Support · Muty Design</title>
+  <link rel="icon" href="./muty-logo.png">
+  <link rel="stylesheet" href="./workbench.css">
+</head>
+<body>
+  <header class="topbar"><a href="./" class="brand"><img src="./muty-logo.png" alt="">Muty Design</a></header>
+  <main><article class="panel information">
+    <h1>Support</h1>
+    <p>For account access, connection problems, lost work, or data requests, email <a href="mailto:support@example.invalid">support@example.invalid</a>.</p>
+    <h2>My design link asks me to sign in</h2>
+    <p>Sign in to the workbench using the same Muty Design account you connected to the plugin. The link opens your private copy of the design.</p>
+    <h2>Codex asks me to connect again</h2>
+    <p>Reconnect Muty Design when the host asks. If the problem continues, include the action you tried, the approximate time, and the error message when contacting support. Keep passwords, access tokens, and private files out of the message.</p>
+    <nav class="site-links" aria-label="Muty Design information"><a href="./">Workbench</a><a href="./privacy">Privacy</a><a href="./terms">Terms</a></nav>
+  </article></main>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script id="public-configuration" type="application/json"><!-- PUBLIC_CONFIGURATION --></script>
+  <script>
+    const workbenchBase = document.createElement('base');
+    const servicePath = location.hostname === (/* MUTY_SITE_HOST */ null) || /^\/design(?:\/|$)/.test(location.pathname) ? '/design/' : '/';
+    workbenchBase.href = servicePath;
+    document.head.append(workbenchBase);
+    if (['/', '/design', '/design/'].includes(location.pathname)) {
+      if (!JSON.parse(document.querySelector('#public-configuration').textContent)) {
+        window.mutyPublicConfig = fetch(servicePath+'api/remote');
+        window.mutyPublicConfig.catch(() => {});
+      }
+      for (const file of /* STUDIO_PRELOADS */ []) {
+        const link = document.createElement('link');
+        link.rel = 'modulepreload';
+        link.href = file;
+        document.head.append(link);
+      }
+      const css = document.createElement('link');
+      css.rel = 'preload';
+      css.as = 'style';
+      css.href = './studio.css';
+      document.head.append(css);
+    }
+  </script>
+  <!-- WORKSPACE_SEO -->
+  <script id="studio-configuration" type="application/json"><!-- STUDIO_CONFIGURATION --></script>
+  <!-- STUDIO_BOOT_STYLES -->
+  <style>body { margin: 0; }</style>
+  <link rel="icon" href="./muty-logo.png">
+  <!-- ACCOUNT_STYLES -->
+</head>
+<body>
+  <div id="app"><!-- HOME_FIRST_PAINT --></div>
+  <template id="startup-spinner"><!-- STUDIO_BOOT_MARKUP --></template>
+  <!-- FIRST_PAINT_SCRIPT -->
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="auth-shell" class="account-dialog" aria-label="Muty Design account" data-copy-label="account.muty_design_account" data-nosnippet>
+  <header class="auth-brandbar">
+    <a href="./" class="brand"><img src="./muty-logo.png" alt="">Muty Design</a>
+
+    <button type="button" id="auth-close" class="auth-close" aria-label="Close" data-copy-label="account.close">×</button>
+    <button id="sign-out" type="button" hidden> <span data-copy="account.sign_out">Sign out</span></button>
+  </header>
+  <div class="auth-content">
+    <p id="notice" role="status"></p>
+    <section id="login" class="panel login" hidden>
+      <h1 id="login-title"> <span data-copy="account.sign_in_to_muty_design">Sign in to Muty Design</span></h1>
+      <p id="login-context" class="login-description"> <span data-copy="account.sign_in_to_open_and_save_your_designs">Sign in to open and save your designs.</span></p>
+      <p id="login-status" class="login-description" role="status" hidden></p>
+      <div id="social-login" class="social-login" hidden>
+        <button id="google-login" type="button" hidden><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.3-.1-2.6-.3-3.8H24v7.2h11a9.4 9.4 0 0 1-4.1 6.1l6.4 5c3.8-3.5 6.3-8.7 6.3-14.5z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.4-5l-6.4-5a12 12 0 0 1-17.9-6.3l-6.6 5.1A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M13.1 27.7a12 12 0 0 1 0-7.4l-6.6-5.1a20 20 0 0 0 0 17.6z"/><path fill="#EA4335" d="M24 12c3 0 5.5 1 7.6 3l5.7-5.7A19 19 0 0 0 24 4 20 20 0 0 0 6.5 15.2l6.6 5.1A12 12 0 0 1 24 12z"/></svg><span> <span data-copy="account.continue_with_google">Continue with Google</span></span></button>
+        <button id="github-login" type="button" hidden><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.6c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.17-.89-1.17-.72-.49.06-.48.06-.48.8.06 1.22.82 1.22.82.71 1.22 1.87.87 2.32.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.58.82-2.14-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.14 0 3.07-1.87 3.75-3.66 3.95.29.25.55.74.55 1.48v2.2c0 .22.15.46.55.38A8 8 0 0 0 8 0z"/></svg><span> <span data-copy="account.continue_with_github">Continue with GitHub</span></span></button>
+
+      </div>
+      <button id="email-login" class="email-entry" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+        <span> <span data-copy="account.continue_with_email">Continue with email</span></span>
+      </button>
+
+    </section>
+    <section id="email" class="login" hidden aria-labelledby="email-title">
+      <h1 id="email-title"> <span data-copy="account.sign_in_with_email">Sign in with email</span></h1>
+      <p class="auth-register"><span> <span data-copy="account.no_account_yet">No account yet?</span></span> <button type="button" id="show-signup"> <span data-copy="account.create_account">Create account</span></button></p>
+      <div class="auth-methods" role="group" aria-label="Email sign-in method" data-copy-label="account.email_sign_in_method">
+        <button id="password-mode" type="button" aria-pressed="true" aria-controls="login-form"> <span data-copy="account.password_sign_in">Password sign-in</span></button>
+        <button id="otp-mode" type="button" aria-pressed="false" aria-controls="otp-request"> <span data-copy="account.code_sign_in">Code sign-in</span></button>
+      </div>
+      <p id="email-service-status" class="login-description" hidden> <span data-copy="account.email_registration_and_verification_codes_are_awaiting_email">Email registration and verification codes are awaiting email service setup.</span></p>
+      <form id="login-form">
+        <label> <span data-copy="account.email">Email</span> <input name="email" type="email" autocomplete="username" required></label>
+        <label> <span data-copy="account.password">Password</span> <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary"> <span data-copy="account.sign_in">Sign in</span></button>
+      </form>
+      <button id="show-recovery" class="auth-back" type="button"> <span data-copy="account.forgot_password">Forgot password</span></button>
+      <form id="otp-request" hidden>
+        <label> <span data-copy="account.email">Email</span> <input name="email" type="email" autocomplete="username" required></label>
+        <button class="primary" id="send-otp"> <span data-copy="account.send_code">Send code</span></button>
+      </form>
+      <form id="otp-verify" hidden>
+        <p id="otp-recipient" class="login-description"></p>
+        <fieldset class="otp-field">
+          <legend id="otp-label" data-copy="account.verification_code">Verification code</legend>
+          <div id="otp-digits" class="otp-digits"></div>
+        </fieldset>
+        <button id="verify-otp" type="submit" class="primary" disabled><span data-copy="account.verify_and_sign_in">Verify and sign in</span></button>
+        <div class="otp-actions">
+          <button id="otp-resend" type="button"> <span data-copy="account.resend_code">Resend code</span></button>
+          <button id="otp-change" type="button"> <span data-copy="account.use_another_email">Use another email</span></button>
+        </div>
+      </form>
+      <button type="button" id="back-from-email" class="auth-back"> <span data-copy="account.back_to_sign_in_options">Back to sign-in options</span></button>
+    </section>
+    <section id="signup" class="panel login" hidden>
+      <h1> <span data-copy="account.create_an_account">Create an account</span></h1>
+      <p id="signup-service-status" class="login-description" hidden> <span data-copy="account.email_registration_and_verification_codes_are_awaiting_email">Email registration and verification codes are awaiting email service setup.</span></p>
+      <form id="signup-form">
+        <label> <span data-copy="account.email">Email</span> <input name="email" type="email" autocomplete="email" required></label>
+        <label> <span data-copy="account.password">Password</span> <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <button class="primary" id="send-confirmation"> <span data-copy="account.send_confirmation_email">Send confirmation email</span></button>
+        <button type="button" id="cancel-signup"> <span data-copy="account.back_to_sign_in">Back to sign in</span></button>
+      </form>
+    </section>
+    <section id="recovery" class="panel login" hidden>
+      <h1> <span data-copy="account.reset_your_password">Reset your password</span></h1>
+      <form id="recovery-form">
+        <label> <span data-copy="account.email">Email</span> <input name="email" type="email" autocomplete="email" required></label>
+        <button class="primary"> <span data-copy="account.send_reset_email">Send reset email</span></button>
+        <button type="button" id="cancel-recovery"> <span data-copy="account.back_to_sign_in">Back to sign in</span></button>
+      </form>
+    </section>
+    <section id="new-password" class="panel login" hidden>
+      <h1> <span data-copy="account.choose_a_new_password">Choose a new password</span></h1>
+      <form id="new-password-form">
+        <label> <span data-copy="account.new_password">New password</span> <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <button class="primary"> <span data-copy="account.update_password">Update password</span></button>
+      </form>
+    </section>
+    <section id="consent" class="panel login" hidden>
+      <h1> <span data-copy="account.connect_to_muty_design">Connect to Muty Design</span></h1>
+      <p id="consent-details"></p>
+      <p id="consent-account" class="login-description" hidden></p>
+      <div class="actions">
+        <button id="deny" type="button"> <span data-copy="account.cancel">Cancel</span></button>
+        <button id="approve" class="primary" type="button"> <span data-copy="account.allow_access">Allow access</span></button>
+      </div>
+    </section>
+    <section id="sign-in-return" class="panel login" hidden>
+      <h1> <span data-copy="account.completing_sign_in">Completing sign-in</span></h1>
+      <p id="sign-in-return-error" role="status" hidden> <span data-copy="account.sign_in_didn_t_finish_return_to_muty">Sign-in didn’t finish. Return to Muty Design and try again.</span></p>
+      <a id="sign-in-return-link" href="./" hidden> <span data-copy="account.return_to_sign_in">Return to sign in</span></a>
+    </section>
+  </div>
+  <footer class="site-links"><a href="./support"> <span data-copy="account.support">Support</span></a><a href="./privacy"> <span data-copy="account.privacy">Privacy</span></a><a href="./terms"> <span data-copy="account.terms">Terms</span></a></footer>
+  </dialog>
+  <script src="./supabase.js" defer></script>
+  <script type="module" src="./workbench.js"></script>
+</body>
+</html>

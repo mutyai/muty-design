@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+[ "${3:-/}" = / ] || exit 0
+if [ ! -e "/Applications/Muty Connector.app" ] && ! /usr/sbin/pkgutil --pkg-info com.mutyai.connector.pkg >/dev/null 2>&1; then
+    /usr/bin/touch "$(dirname "$0")/fresh-install"
+fi
