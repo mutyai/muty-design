@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "muty-design",
+      "name": "muty-design-desktop",
       "source": {
         "source": "local",
         "path": "./"
@@ -17,7 +17,7 @@
       "category": "Productivity"
     },
     {
-      "name": "muty-design-cloud",
+      "name": "muty-design",
       "source": {
         "source": "local",
         "path": "./plugins/muty-design"

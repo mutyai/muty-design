@@ -26,7 +26,7 @@ Verwandle eine Idee, eigene Fotos oder einen Text in einen bearbeitbaren Social-
 
 ```sh
 codex plugin marketplace add mutyai/muty-design
-codex plugin add muty-design-cloud@muty-design
+codex plugin add muty-design@muty-design
 ```
 
 Starte einen neuen Codex-Chat und melde dich bei Muty Design an.
@@ -40,12 +40,12 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design@muty-design
+codex plugin add muty-design-desktop@muty-design
 ```
 
 Authentifiziere Git für private Repositories über HTTPS oder nutze einen freigegebenen SSH-Schlüssel mit `git@github.com:mutyai/muty-design.git`.
 
-Für beide Plugins registriere den lokalen Checkout und führe zusätzlich `codex plugin add muty-design-cloud@muty-design` aus. Entferne eine zuvor registrierte GitHub-Quelle zuerst mit `codex plugin marketplace remove muty-design`.
+Für beide Plugins registriere den lokalen Checkout und führe zusätzlich `codex plugin add muty-design@muty-design` aus. Entferne eine zuvor registrierte GitHub-Quelle zuerst mit `codex plugin marketplace remove muty-design`.
 
 ## Aus dem Quellcode starten oder selbst hosten
 

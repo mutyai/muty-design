@@ -26,7 +26,7 @@ Transformez une idée, vos photos ou un texte en publication sociale, guide visu
 
 ```sh
 codex plugin marketplace add mutyai/muty-design
-codex plugin add muty-design-cloud@muty-design
+codex plugin add muty-design@muty-design
 ```
 
 Connectez-vous à Muty Design et autorisez la connexion dans une nouvelle conversation Codex.
@@ -40,12 +40,12 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design@muty-design
+codex plugin add muty-design-desktop@muty-design
 ```
 
 Pour un dépôt privé, authentifiez Git en HTTPS ou utilisez une clé SSH GitHub autorisée avec `git@github.com:mutyai/muty-design.git`.
 
-Pour installer les deux extensions, enregistrez la copie locale puis exécutez `codex plugin add muty-design-cloud@muty-design`. Si la source GitHub est déjà enregistrée, retirez-la avec `codex plugin marketplace remove muty-design`.
+Pour installer les deux extensions, enregistrez la copie locale puis exécutez `codex plugin add muty-design@muty-design`. Si la source GitHub est déjà enregistrée, retirez-la avec `codex plugin marketplace remove muty-design`.
 
 ## Lancer le code ou auto-héberger
 

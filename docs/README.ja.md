@@ -26,7 +26,7 @@
 
 ```sh
 codex plugin marketplace add mutyai/muty-design
-codex plugin add muty-design-cloud@muty-design
+codex plugin add muty-design@muty-design
 ```
 
 Codex で新しいチャットを開き、Muty Design にログインして接続を許可します。
@@ -40,12 +40,12 @@ git clone https://github.com/mutyai/muty-design.git
 cd muty-design
 npm ci
 codex plugin marketplace add .
-codex plugin add muty-design@muty-design
+codex plugin add muty-design-desktop@muty-design
 ```
 
 非公開リポジトリでは Git の HTTPS 認証を設定するか、認可済み SSH キーで `git@github.com:mutyai/muty-design.git` を使用します。
 
-両方を使う場合はローカルのソースを登録し、追加で `codex plugin add muty-design-cloud@muty-design` を実行します。GitHub を登録済みの場合は先に `codex plugin marketplace remove muty-design` を実行します。
+両方を使う場合はローカルのソースを登録し、追加で `codex plugin add muty-design@muty-design` を実行します。GitHub を登録済みの場合は先に `codex plugin marketplace remove muty-design` を実行します。
 
 ## ソースからの起動とセルフホスト
 
