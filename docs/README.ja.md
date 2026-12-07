@@ -22,17 +22,13 @@
 
 ## GitHub から Codex プラグインをインストール
 
-GitHub リポジトリをクローンし、ローカルのマーケットプレイスとして登録します。同じディレクトリで必要なプラグインをインストールしてください。
-
-```sh
-git clone https://github.com/mutyai/muty-design.git
-cd muty-design
-codex plugin marketplace add .
-```
 
 ### クラウドプラグイン
 
+`git --version` が動作することを確認してください。Codex は Git を使ってリポジトリを自動でダウンロードします。
+
 ```sh
+codex plugin marketplace add mutyai/muty-design
 codex plugin add muty-design@muty-design
 ```
 
@@ -43,7 +39,10 @@ Codex で新しいチャットを開き、Muty Design にログインして接�
 Node.js 22.17 以降を使用します。AI を使う場合は Codex CLI にログインしてください。作品は Mac に保存されます。
 
 ```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
 npm ci
+codex plugin marketplace add .
 codex plugin add muty-design-local@muty-design
 ```
 

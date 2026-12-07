@@ -22,17 +22,13 @@ Transformez une idée, vos photos ou un texte en publication sociale, guide visu
 
 ## Installer les extensions Codex depuis GitHub
 
-Clonez le dépôt GitHub et ajoutez-le comme catalogue local. Installez ensuite l’extension de votre choix depuis ce même dossier.
-
-```sh
-git clone https://github.com/mutyai/muty-design.git
-cd muty-design
-codex plugin marketplace add .
-```
 
 ### Extension cloud
 
+Vérifiez que `git --version` fonctionne. Codex utilise Git pour télécharger automatiquement le dépôt.
+
 ```sh
+codex plugin marketplace add mutyai/muty-design
 codex plugin add muty-design@muty-design
 ```
 
@@ -43,7 +39,10 @@ Connectez-vous à Muty Design et autorisez la connexion dans une nouvelle conver
 Utilisez Node.js 22.17 ou ultérieur. Connectez-vous à la CLI Codex pour l’IA. Les créations sont enregistrées sur votre Mac.
 
 ```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
 npm ci
+codex plugin marketplace add .
 codex plugin add muty-design-local@muty-design
 ```
 
