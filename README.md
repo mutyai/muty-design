@@ -22,13 +22,17 @@ Turn an idea, a few photos, or your own copy into an editable social post, visua
 
 ## Install a Codex plugin from GitHub
 
+Clone the GitHub repository and register it as a local marketplace. Then install the plugin you want from the same directory.
+
+```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
+codex plugin marketplace add .
+```
 
 ### Cloud plugin
 
-Make sure `git --version` works. Codex uses Git to download the repository automatically.
-
 ```sh
-codex plugin marketplace add mutyai/muty-design
 codex plugin add muty-design@muty-design
 ```
 
@@ -39,10 +43,7 @@ Start a new Codex chat, sign in to Muty Design, and approve the connection. Use 
 Use Node.js 22.17 or later to install the local plugin’s dependencies.
 
 ```sh
-git clone https://github.com/mutyai/muty-design.git
-cd muty-design
 npm ci
-codex plugin marketplace add .
 codex plugin add muty-design-local@muty-design
 ```
 
