@@ -22,10 +22,17 @@
 
 ## 从 GitHub 源码安装 Codex 插件
 
+先克隆 GitHub 源码并将仓库目录添加到 Codex。接着在同一目录运行你需要的插件安装命令。
+
+```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
+codex plugin marketplace add .
+```
+
 ### 云端插件
 
 ```sh
-codex plugin marketplace add mutyai/muty-design
 codex plugin add muty-design@muty-design
 ```
 
@@ -33,21 +40,12 @@ codex plugin add muty-design@muty-design
 
 ### macOS 客户端插件
 
-使用 Node.js 22.17 或以上版本，克隆源码并安装依赖。使用 AI 功能前先登录 Codex CLI。作品和个人模板保存在 Mac 上。
+使用 Node.js 22.17 或以上版本安装客户端依赖。使用 AI 功能前先登录 Codex CLI。作品和个人模板保存在 Mac 上。
 
 ```sh
-git clone https://github.com/mutyai/muty-design.git
-cd muty-design
 npm ci
-codex plugin marketplace add .
 codex plugin add muty-design-local@muty-design
 ```
-
-仓库为私有时，先配置 GitHub HTTPS 认证，或使用已有权限的 SSH 密钥。SSH 方式分别用 `codex plugin marketplace add git@github.com:mutyai/muty-design.git` 和 `git clone git@github.com:mutyai/muty-design.git`。
-
-同时安装两种插件时，走上面的本地源码步骤，再运行 `codex plugin add muty-design@muty-design`。两个插件共用一个市场。如果此前已添加 GitHub 市场，先运行 `codex plugin marketplace remove muty-design`，再添加本地源码目录。
-
-如果之前安装过旧版，请刷新市场，再按上面的新名称重新安装所需插件。旧版客户端插件条目可通过 `codex plugin remove content-studio@muty-design` 卸载，作品仍保存在本机。
 
 ## 本机运行或自行部署
 

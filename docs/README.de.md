@@ -22,10 +22,17 @@ Verwandle eine Idee, eigene Fotos oder einen Text in einen bearbeitbaren Social-
 
 ## Codex-Plugins von GitHub installieren
 
+Klone das GitHub-Repository und registriere es als lokalen Marktplatz. Installiere anschließend das gewünschte Plugin aus demselben Verzeichnis.
+
+```sh
+git clone https://github.com/mutyai/muty-design.git
+cd muty-design
+codex plugin marketplace add .
+```
+
 ### Cloud-Plugin
 
 ```sh
-codex plugin marketplace add mutyai/muty-design
 codex plugin add muty-design@muty-design
 ```
 
@@ -36,16 +43,9 @@ Starte einen neuen Codex-Chat und melde dich bei Muty Design an.
 Verwende Node.js 22.17 oder neuer. Melde dich für KI bei der Codex CLI an. Entwürfe bleiben auf deinem Mac.
 
 ```sh
-git clone https://github.com/mutyai/muty-design.git
-cd muty-design
 npm ci
-codex plugin marketplace add .
 codex plugin add muty-design-local@muty-design
 ```
-
-Authentifiziere Git für private Repositories über HTTPS oder nutze einen freigegebenen SSH-Schlüssel mit `git@github.com:mutyai/muty-design.git`.
-
-Für beide Plugins registriere den lokalen Checkout und führe zusätzlich `codex plugin add muty-design@muty-design` aus. Entferne eine zuvor registrierte GitHub-Quelle zuerst mit `codex plugin marketplace remove muty-design`.
 
 ## Aus dem Quellcode starten oder selbst hosten
 
