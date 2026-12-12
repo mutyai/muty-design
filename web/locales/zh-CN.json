@@ -1,4 +1,5 @@
 {
+  "codex_model_unavailable": "当前模型和 Codex 默认模型均不可用。请选择账户支持的模型后重试。",
   "completed_page_count": "已完成 {count}/{total} 页",
   "saved_with_missing_artwork": "设计已保存。第 {pages} 页仍缺少配图。",
   "checking_muty_connector": "正在检测 Muty Connector…",

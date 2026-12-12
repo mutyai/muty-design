@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { z } from "zod";
 import { dataRoot } from "./paths.js";
 import { atomicJson } from "./store.js";
-import { generationEnvironment } from "./generation.js";
+import { generationEnvironment, modelRejected, withCodexModelFallback } from "./codex-runner.js";
 import { normalizeUrl } from "./web-materials.js";
 
 const liveSearches = new Map();
@@ -76,36 +76,40 @@ Use only web search and page opening tools. Do not run commands, read local file
   const args = ["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "--json", "-C", runDir,
     "-c", 'web_search="live"', "-c", "features.plugins=false", "-c", "features.apps=false", "-c", "features.shell_tool=false", "-c", "features.multi_agent=false", "-c", "features.hooks=false", "-c", "mcp_servers={}",
     "--output-schema", schemaFile, "--output-last-message", outputFile, "-"];
-  let searched = false;
   const env = await generationEnvironment();
   if (signal?.aborted) throw new Error("material_search_stopped");
-  await new Promise((resolve, reject) => {
-    const child = spawn(process.env.CODEX_BIN || "codex", args, { env, stdio: ["pipe", "pipe", "pipe"], signal });
-    let errors = "", output = "", pending = "", timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); }, 240000);
-    const inspect = (line) => {
-      try {
-        const event = JSON.parse(line), item = event.item;
-        if (event.type === "item.completed" && ["web_search", "web_search_call"].includes(item?.type)) searched = true;
-      } catch {}
-    };
-    child.stdout.on("data", (chunk) => {
-      const text = chunk.toString(); output = (output + text).slice(-6000); pending += text;
-      let end;
-      while ((end = pending.indexOf("\n")) >= 0) { inspect(pending.slice(0, end)); pending = pending.slice(end + 1); }
-      if (pending.length > 1000000) pending = "";
+  return withCodexModelFallback(args,signal,240000,async(command,remaining)=>{
+    let searched = false;
+    await fs.rm(outputFile,{force:true});
+    await new Promise((resolve, reject) => {
+      const child = spawn(process.env.CODEX_BIN || "codex", command, { env, stdio: ["pipe", "pipe", "pipe"], signal });
+      let errors = "", output = "", pending = "", timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); }, remaining);
+      const inspect = (line) => {
+        try {
+          const event = JSON.parse(line), item = event.item;
+          if (event.type === "item.completed" && ["web_search", "web_search_call"].includes(item?.type)) searched = true;
+        } catch {}
+      };
+      child.stdout.on("data", (chunk) => {
+        const text = chunk.toString(); output = (output + text).slice(-6000); pending += text;
+        let end;
+        while ((end = pending.indexOf("\n")) >= 0) { inspect(pending.slice(0, end)); pending = pending.slice(end + 1); }
+        if (pending.length > 1000000) pending = "";
+      });
+      child.stderr.on("data", (chunk) => { errors = (errors + chunk).slice(-6000); });
+      child.once("error", (error) => { clearTimeout(timer); reject(new Error(error.code === "ENOENT" ? "install_and_sign_in_to_codex_cli" : error.name === "AbortError" ? "material_search_stopped" : error.message)); });
+      child.once("close", (code) => {
+        clearTimeout(timer); inspect(pending);
+        if (code === 0) resolve();
+        else if(!timedOut&&!searched&&modelRejected(output||errors))reject(Object.assign(new Error("codex_model_unavailable"),{modelRejected:true}));
+        else reject(new Error(timedOut ? "material_search_timed_out" : signal?.aborted ? "material_search_stopped" : `Online search failed:${(errors || output).slice(-1000)}`));
+      });
+      child.stdin.on("error", () => {}); child.stdin.end(prompt);
     });
-    child.stderr.on("data", (chunk) => { errors = (errors + chunk).slice(-6000); });
-    child.once("error", (error) => { clearTimeout(timer); reject(new Error(error.code === "ENOENT" ? "install_and_sign_in_to_codex_cli" : error.name === "AbortError" ? "material_search_stopped" : error.message)); });
-    child.once("close", (code) => {
-      clearTimeout(timer); inspect(pending);
-      if (code === 0) resolve();
-      else reject(new Error(timedOut ? "material_search_timed_out" : signal?.aborted ? "material_search_stopped" : `Online search failed:${(errors || output).slice(-1000)}`));
-    });
-    child.stdin.on("error", () => {}); child.stdin.end(prompt);
+    if (!searched) throw new Error("material_search_incomplete");
+    return normalizeSearchResults(JSON.parse(await fs.readFile(outputFile, "utf8")));
   });
-  if (!searched) throw new Error("material_search_incomplete");
-  return normalizeSearchResults(JSON.parse(await fs.readFile(outputFile, "utf8")));
 }
 export async function startSearch(args, runner = runSearch) {
   const options = searchOptions(args);

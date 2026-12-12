@@ -27,3 +27,33 @@ const fs=require('node:fs');const p=process.argv[process.argv.indexOf('--output-
   const fast=await runCodexJson({prompt:'output',schema:{type:'object'},runDir:path.join(root,'explicit-fast'),reasoningEffort:'low'});assert.ok(fast.args.includes('model_reasoning_effort="low"'));
  }finally{if(old===undefined)delete process.env.CODEX_BIN;else process.env.CODEX_BIN=old;}
 });
+
+test('ChatGPT model rejection retries once with CLI defaults and keeps task options',async()=>{
+ const executable=path.join(root,'model-codex');
+ await fs.writeFile(executable,`#!/usr/bin/env node
+const fs=require('node:fs');
+const args=process.argv.slice(2),out=args[args.indexOf('--output-last-message')+1];
+fs.appendFileSync('attempts',JSON.stringify(args)+'\\n');
+if(args.includes('--ignore-user-config')&&!out.includes('twice')){
+ fs.writeFileSync(out,'{"ok":true}');
+}else{
+ const message=out.includes('auth')?'Authentication failed':JSON.stringify({error:{code:'model_not_found',message:"The 'test' model is not supported when using Codex with a ChatGPT account."}});
+ console.log(JSON.stringify({type:'error',message}));
+ console.log(JSON.stringify({type:'turn.failed',error:{message}}));
+ process.exitCode=1;
+}
+`,{mode:0o755});
+ const old=process.env.CODEX_BIN;
+ process.env.CODEX_BIN=executable;
+ try{
+  for(const name of ['recover','twice','auth']){
+   const runDir=path.join(root,name);
+   const result=runCodexJson({prompt:'design',schema:{type:'object'},runDir,reasoningEffort:'low'});
+   if(name==='recover')assert.deepEqual(await result,{ok:true});
+   else await assert.rejects(result,name==='auth'?/Authentication failed/:/^Error: codex_model_unavailable$/);
+   const attempts=(await fs.readFile(path.join(runDir,'attempts'),'utf8')).trim().split('\n').map(JSON.parse);
+   assert.equal(attempts.length,name==='auth'?1:2);
+   if(attempts.length===2)assert.deepEqual(attempts[1],['exec','--ignore-user-config',...attempts[0].slice(1)]);
+  }
+ }finally{if(old===undefined)delete process.env.CODEX_BIN;else process.env.CODEX_BIN=old;}
+});

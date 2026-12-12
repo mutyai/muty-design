@@ -41,6 +41,30 @@ export async function generationEnvironment() {
   return env;
 }
 
+// Only an explicit ChatGPT model rejection permits retrying without the
+// user's model settings. Never switch providers on generic API or auth errors.
+export async function withCodexModelFallback(args, signal, timeoutMs, run) {
+  const deadline = Date.now() + timeoutMs;
+  for (const fallback of [false, true]) {
+    signal?.throwIfAborted();
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("codex_model_unavailable");
+    const command = fallback ? ["exec", "--ignore-user-config", ...args.slice(1)] : args;
+    try {
+      return await run(command, remaining, fallback);
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!error.modelRejected) throw error;
+      if (fallback) throw new Error("codex_model_unavailable");
+    }
+  }
+}
+
+export function modelRejected(detail) {
+  return /model is not supported when using Codex with a ChatGPT account/i.test(detail)
+    || (/model_not_in_accessible_catalog/.test(detail) && /ChatGPT account/i.test(detail));
+}
+
 export async function runCodexJson({ prompt, schema, runDir, images = [], signal, label = "Generate content", allowImageGeneration = false, timeoutMs = 240000, reasoningEffort }) {
   signal?.throwIfAborted();
   if (prompt.length > analysisLimits.characters || images.length > analysisLimits.images)
@@ -68,45 +92,53 @@ export async function runCodexJson({ prompt, schema, runDir, images = [], signal
   signal?.throwIfAborted();
   const started=Date.now(), metrics={label,reasoningEffort:reasoningEffort||'configured-default',startedAt:new Date(started).toISOString(),promptCharacters:prompt.length,imageCount:attachments.length,events:[]};
   await fs.writeFile(path.join(runDir,'metrics.json'),JSON.stringify({...metrics,status:'running'}));
-  await new Promise((resolve, reject) => {
-    // Reinstallation can remove the directory inherited by a long-lived server.
-    // Codex reads its initial cwd before processing -C, so start in the run itself.
-    const child = spawn(process.env.CODEX_BIN || "codex", args, { cwd: runDir, stdio: ["pipe", "pipe", "pipe"], env, signal });
-    let errors = "", output = "", timedOut = false, pending='', escalation,outputReady=false,lastMessage,completedAnswer;
-    const stop=()=>{child.kill('SIGTERM');escalation=setTimeout(()=>child.kill('SIGKILL'),2000);escalation.unref();};
-    const timer = setTimeout(() => { timedOut = true; stop(); }, timeoutMs);
-    const aborted=()=>stop();signal?.addEventListener('abort',aborted,{once:true});
-    child.stderr.on("data", (data) => { errors = (errors + data).slice(-6000); });
-    child.stdout.on("data", (data) => {
-      output = (output + data).slice(-6000);pending+=data;
-      const lines=pending.split('\n');pending=lines.pop();
-      for(const line of lines)try{
-        const event=JSON.parse(line);metrics.events.push({ms:Date.now()-started,type:event.type,...(event.item?.type?{itemType:event.item.type}:{}),...(event.usage?{usage:event.usage}:{})});
-        if(event.type==='error'||event.type==='turn.failed'||event.item?.type==='error'){
-          const message=String(event.message||event.error?.message||event.item?.message||event.item?.text||'').replace(/Bearer\s+[^\s]+/gi,'Bearer [redacted]').slice(0,600);
-          metrics.diagnostics||=[];if(metrics.diagnostics.length<20)metrics.diagnostics.push({ms:Date.now()-started,message});
-        }
-        // The CLI otherwise spends several seconds shutting down after a fully
-        // completed turn. Only stop after both completion and a valid answer.
-        if(event.type==='item.completed'&&event.item?.type==='agent_message')lastMessage=event.item.text;
-        if(event.type==='turn.completed'&&!signal?.aborted){
-          try{JSON.parse(lastMessage);completedAnswer=lastMessage;outputReady=true;stop();}
-          catch{void fs.readFile(answerFile,'utf8').then(JSON.parse).then(()=>{if(!signal?.aborted){outputReady=true;stop();}}).catch(()=>{});}
-        }
-      }catch{}
+  return withCodexModelFallback(args, signal, timeoutMs, async (command, remaining, fallback) => {
+    if (fallback) {
+      metrics.modelFallback = true;
+      await fs.rm(answerFile, {force:true});
+    }
+    await new Promise((resolve, reject) => {
+      // Reinstallation can remove the directory inherited by a long-lived server.
+      // Codex reads its initial cwd before processing -C, so start in the run itself.
+      const child = spawn(process.env.CODEX_BIN || "codex", command, { cwd: runDir, stdio: ["pipe", "pipe", "pipe"], env, signal });
+      let errors = "", output = "", timedOut = false, pending='', escalation,outputReady=false,lastMessage,completedAnswer;
+      const stop=()=>{child.kill('SIGTERM');escalation=setTimeout(()=>child.kill('SIGKILL'),2000);escalation.unref();};
+      const timer = setTimeout(() => { timedOut = true; stop(); }, remaining);
+      const aborted=()=>stop();signal?.addEventListener('abort',aborted,{once:true});
+      child.stderr.on("data", (data) => { errors = (errors + data).slice(-6000); });
+      child.stdout.on("data", (data) => {
+        output = (output + data).slice(-6000);pending+=data;
+        const lines=pending.split('\n');pending=lines.pop();
+        for(const line of lines)try{
+          const event=JSON.parse(line);metrics.events.push({ms:Date.now()-started,type:event.type,...(event.item?.type?{itemType:event.item.type}:{}),...(event.usage?{usage:event.usage}:{})});
+          if(event.type==='error'||event.type==='turn.failed'||event.item?.type==='error'){
+            const message=String(event.message||event.error?.message||event.item?.message||event.item?.text||'').replace(/Bearer\s+[^\s]+/gi,'Bearer [redacted]').slice(0,600);
+            metrics.diagnostics||=[];if(metrics.diagnostics.length<20)metrics.diagnostics.push({ms:Date.now()-started,message});
+          }
+          // The CLI otherwise spends several seconds shutting down after a fully
+          // completed turn. Only stop after both completion and a valid answer.
+          if(event.type==='item.completed'&&event.item?.type==='agent_message')lastMessage=event.item.text;
+          if(event.type==='turn.completed'&&!signal?.aborted){
+            try{JSON.parse(lastMessage);completedAnswer=lastMessage;outputReady=true;stop();}
+            catch{void fs.readFile(answerFile,'utf8').then(JSON.parse).then(()=>{if(!signal?.aborted){outputReady=true;stop();}}).catch(()=>{});}
+          }
+        }catch{}
+      });
+      child.once("error", (error) => { clearTimeout(timer); reject(new Error(error.code === "ENOENT" ? "codex_cli_unavailable" : error.name === "AbortError" ? "codex_task_stopped_reading_kept" : error.message)); });
+      child.once("close", async (code) => {
+        clearTimeout(timer);clearTimeout(escalation);signal?.removeEventListener('abort',aborted);
+        if(completedAnswer)try{await fs.writeFile(answerFile,completedAnswer);}catch(error){reject(error);return;}
+        await fs.writeFile(path.join(runDir,'metrics.json'),JSON.stringify({...metrics,status:signal?.aborted?'cancelled':timedOut?'timeout':code===0||outputReady?'completed':'failed',totalMs:Date.now()-started,exitCode:code,completedOutput:outputReady})).catch(()=>{});
+        const events=output.split('\n').flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}});
+        const detail=events.filter(e=>e.type==='error'||e.type==='turn.failed').map(e=>e.message||e.error?.message||'').filter(Boolean).join('; ')||(output||errors);
+        if (code === 0 || outputReady) resolve();
+        else if(!timedOut&&!signal?.aborted&&modelRejected(detail)){
+          reject(Object.assign(new Error('codex_model_unavailable'),{modelRejected:true}));
+        }else reject(new Error(signal?.aborted ? "codex_task_stopped_reading_kept" : timedOut ? `${label} timed out after ${Math.round(timeoutMs / 60000)} minutes. Your original draft was kept. Retry this task.` : `${label} failed: ${detail.slice(-1400)}`));
+      });
+      child.stdin.on("error", () => {}); child.stdin.end(prompt);
     });
-    child.once("error", (error) => { clearTimeout(timer); reject(new Error(error.code === "ENOENT" ? "codex_cli_unavailable" : error.name === "AbortError" ? "codex_task_stopped_reading_kept" : error.message)); });
-    child.once("close", async (code) => {
-      clearTimeout(timer);clearTimeout(escalation);signal?.removeEventListener('abort',aborted);
-      if(completedAnswer)try{await fs.writeFile(answerFile,completedAnswer);}catch(error){reject(error);return;}
-      await fs.writeFile(path.join(runDir,'metrics.json'),JSON.stringify({...metrics,status:signal?.aborted?'cancelled':timedOut?'timeout':code===0||outputReady?'completed':'failed',totalMs:Date.now()-started,exitCode:code,completedOutput:outputReady})).catch(()=>{});
-      const events=output.split('\n').flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}});
-      const detail=events.filter(e=>e.type==='error'||e.type==='turn.failed').map(e=>e.message||e.error?.message||'').filter(Boolean).join('; ')||(output||errors);
-      if (code === 0 || outputReady) resolve();
-      else reject(new Error(signal?.aborted ? "codex_task_stopped_reading_kept" : timedOut ? `${label} timed out after ${Math.round(timeoutMs / 60000)} minutes. Your original draft was kept. Retry this task.` : `${label} failed: ${detail.slice(-1400)}`));
-    });
-    child.stdin.on("error", () => {}); child.stdin.end(prompt);
+    signal?.throwIfAborted();
+    return JSON.parse(await fs.readFile(answerFile, "utf8"));
   });
-  signal?.throwIfAborted();
-  return JSON.parse(await fs.readFile(answerFile, "utf8"));
 }

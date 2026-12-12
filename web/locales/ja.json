@@ -1,4 +1,5 @@
 {
+  "codex_model_unavailable": "設定したモデルと Codex の既定のモデルは利用できません。アカウントで利用可能なモデルを選択して再試行してください。",
   "completed_page_count": "{total} ページ中 {count} ページ完了",
   "saved_with_missing_artwork": "デザインを保存しました。{pages} ページ目の画像がまだありません。",
   "checking_muty_connector": "Muty Connector を確認中…",

@@ -1,4 +1,5 @@
 {
+  "codex_model_unavailable": "Le modèle configuré et le modèle par défaut de Codex sont indisponibles. Sélectionnez un modèle compatible avec votre compte et réessayez.",
   "completed_page_count": "{count} pages terminées sur {total}",
   "saved_with_missing_artwork": "Création enregistrée. Il manque des illustrations aux pages {pages}.",
   "checking_muty_connector": "Vérification de Muty Connector…",
