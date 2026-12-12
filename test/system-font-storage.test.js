@@ -1,5 +1,8 @@
 import test,{after} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
 process.env.CONTENT_STUDIO_HOME=await fs.mkdtemp(path.join(os.tmpdir(),'studio-system-font-'));
+// Test actual rendering with a known cached family, regardless of discovery timing.
+await fs.writeFile(path.join(process.env.CONTENT_STUDIO_HOME,'system-fonts.json'),
+ JSON.stringify({version:1,families:['Times New Roman']}));
 const {action}=await import('../server/service.js');const {canvasObjects}=await import('../server/canvas-document.js');
 after(()=>fs.rm(process.env.CONTENT_STUDIO_HOME,{recursive:true,force:true}));
 test('Installed fonts survive saving, reopening, and PNG export',{timeout:60000},async()=>{
