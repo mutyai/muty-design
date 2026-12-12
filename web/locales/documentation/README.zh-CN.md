@@ -50,7 +50,7 @@ codex plugin add muty-design@muty-design
 
 ### macOS 客户端插件
 
-使用 Node.js 22.17 或以上版本安装客户端依赖。使用 AI 功能前先登录 Codex CLI。作品和个人模板保存在 Mac 上。
+使用 Node.js 22.24.0 或以上版本安装客户端依赖。使用 AI 功能前先登录 Codex CLI。作品和个人模板保存在 Mac 上。
 
 ```sh
 npm ci

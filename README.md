@@ -50,7 +50,7 @@ Start a new Codex chat, sign in to Muty Design, and approve the connection. Your
 
 ### Local plugin for macOS
 
-Use Node.js 22.17 or later to install the local plugin’s dependencies. Sign in to the Codex CLI before using AI features. Your designs and personal templates are saved on your Mac.
+Use Node.js 22.24.0 or later to install the local plugin’s dependencies. Sign in to the Codex CLI before using AI features. Your designs and personal templates are saved on your Mac.
 
 ```sh
 npm ci

@@ -1,7 +1,13 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-usable() { "$1" -e 'process.exit(Number(process.versions.node.split(".")[0])>=22?0:1)' >/dev/null 2>&1; }
+usable() {
+ "$1" -e '
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  const securityBaseline = {22: 24, 24: 24, 26: 15};
+  process.exit(major > 26 || minor >= securityBaseline[major] ? 0 : 1);
+ ' >/dev/null 2>&1
+}
 NODE=""
 if [ -n "${MUTY_NODE_BIN:-}" ] && usable "$MUTY_NODE_BIN"; then NODE=$MUTY_NODE_BIN; fi
 if [ -z "$NODE" ] && command -v node >/dev/null 2>&1 && usable "$(command -v node)"; then NODE=$(command -v node); fi

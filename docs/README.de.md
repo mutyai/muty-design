@@ -50,7 +50,7 @@ Starte einen neuen Codex-Chat und melde dich bei Muty Design an. Deine Cloud-Des
 
 ### Lokales Plugin für macOS
 
-Verwende Node.js 22.17 oder neuer. Melde dich für KI bei der Codex CLI an. Entwürfe und persönliche Vorlagen bleiben auf deinem Mac.
+Verwende Node.js 22.24.0 oder neuer. Melde dich für KI bei der Codex CLI an. Entwürfe und persönliche Vorlagen bleiben auf deinem Mac.
 
 ```sh
 npm ci

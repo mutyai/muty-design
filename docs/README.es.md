@@ -50,7 +50,7 @@ Abre una conversación nueva en Codex e inicia sesión en Muty Design. También 
 
 ### Complemento local para macOS
 
-Usa Node.js 22.17 o posterior. Inicia sesión en la CLI de Codex para usar IA. Los diseños y las plantillas personales se guardan en tu Mac.
+Usa Node.js 22.24.0 o posterior. Inicia sesión en la CLI de Codex para usar IA. Los diseños y las plantillas personales se guardan en tu Mac.
 
 ```sh
 npm ci

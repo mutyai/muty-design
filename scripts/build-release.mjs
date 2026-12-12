@@ -6,7 +6,7 @@ for(const item of whitelist){await fs.mkdir(path.dirname(path.join(out,item)),{r
 if(tag!=='source'){
  const cfg=JSON.parse(await fs.readFile(path.join(root,'config/runtime-downloads.json'),'utf8')),item=cfg.node[process.arch];
  if(process.platform!=='darwin'||!item)throw Error('Runtime packaging is unavailable for this platform');
- const archive=path.join(dist,`.node-${cfg.nodeVersion||'22.23.5'}-${process.arch}.tar.gz`);
+ const archive=path.join(dist,'.'+path.basename(new URL(item.url).pathname));
  const valid=async()=>{try{return createHash('sha256').update(await fs.readFile(archive)).digest('hex')===item.sha256;}catch{return false;}};
  if(!await valid())execFileSync('/usr/bin/curl',['-fL','--connect-timeout','15','--max-time','600','--retry','2',item.url,'-o',archive],{stdio:'inherit'});
  if(!await valid())throw Error('Node.js runtime verification failed');

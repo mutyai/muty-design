@@ -23,7 +23,7 @@ const parserVersions = {
   docx: ["python-docx", [1, 1], 2],
   pptx: ["python-pptx", [1], 2],
   openpyxl: ["openpyxl", [3, 1], 4],
-  PIL: ["Pillow", [10], 14],
+  PIL: ["Pillow", [13], 14],
 };
 export async function findPython(required = []) {
   if (!required.every((m) => modules.includes(m))) throw Error("Invalid document parser component");

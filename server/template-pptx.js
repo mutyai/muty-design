@@ -18,7 +18,7 @@ export async function previewPptxTemplate({data,name='Imported design.pptx'}){
   const importId=randomUUID(),folder=path.join(templateRoot,'pptx-previews');await fs.mkdir(folder,{recursive:true});
   for(const item of await fs.readdir(folder))if(/^[a-f0-9-]{36}\.(json|pptx)$/.test(item)){const candidate=path.join(folder,item),stat=await fs.stat(candidate);if(Date.now()-stat.mtimeMs>24*60*60*1000)await fs.rm(candidate,{force:true});}
   const file=path.join(folder,importId+'.pptx');await fs.writeFile(file,bytes);
-  let result;try{const {stdout}=await execute(await localPython(['pptx']),[path.join(pluginRoot,'server','import-template-pptx.py'),file],{timeout:45000,maxBuffer:40*1024*1024});result=JSON.parse(stdout);if(result.error)throw Error(result.error,{cause:new Error(result.detail||result.error)});}finally{await fs.rm(file,{force:true});}
+  let result;try{const {stdout}=await execute(await localPython(['pptx','PIL']),[path.join(pluginRoot,'server','import-template-pptx.py'),file],{timeout:45000,maxBuffer:40*1024*1024});result=JSON.parse(stdout);if(result.error)throw Error(result.error,{cause:new Error(result.detail||result.error)});}finally{await fs.rm(file,{force:true});}
   const assets={},assetViews={};
   for(const [id,value] of Object.entries(result.assets)){
     const source=Buffer.from(value,'base64'),original=await sharp(source,{limitInputPixels:40_000_000}).metadata();let buffer;

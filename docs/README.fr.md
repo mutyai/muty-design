@@ -50,7 +50,7 @@ Connectez-vous à Muty Design et autorisez la connexion dans une nouvelle conver
 
 ### Extension locale pour macOS
 
-Utilisez Node.js 22.17 ou ultérieur. Connectez-vous à la CLI Codex pour l’IA. Les créations et les modèles personnels sont enregistrés sur votre Mac.
+Utilisez Node.js 22.24.0 ou ultérieur. Connectez-vous à la CLI Codex pour l’IA. Les créations et les modèles personnels sont enregistrés sur votre Mac.
 
 ```sh
 npm ci
