@@ -13,6 +13,8 @@ description: 使用 Muty Design 制作可编辑图文；通过正式工具完成
 
 ## 打开与完整创作
 
+- 默认制作通用的可编辑图文。只有用户明确指定小红书或其他发布平台时才按对应平台制作。不要从中文、题材、竖版比例或参考图推断平台，也不要在回复、任务标题、传入工具的 prompt 或 designPlan 里自行加入平台名称。
+- 作品标题、正文及其他面向读者的文案优先使用用户明确指定的语言；未指定时沿用创作请求的主要语言。传给工具的 prompt 保留原始创作请求的语言，designPlan 按作品语言撰写。保留明确要求原样使用的文案。修改已有作品时保留作品语言，除非用户指定变更。
 - `open_studio(workId?, taskId?, step="auto", newWork=false)` 对话内按当前项目状态展示进度或图片轮播；右侧工作台完成时直达画布。用户明确审大纲时传 `step="outline"`。无参数继续当前/最近作品；没有作品时展示作品列表，不退回空白输入框。只有用户明确开始全新创作才传 `newWork=true`。对话预览与右侧工作台必须定位到同一作品，但不重复展示完整编辑界面。
 - `open_studio()` 在对话内展示进度/图片预览卡，返回的工作台地址仅供点击「编辑」时打开。默认不要调用宿主打开浏览器面板工具；只有用户明确要求进入编辑、大纲、导出或打开工作台时才打开右侧对应页面。不要为了打开页面先尝试鼠标自动化，也不要启动额外 Chrome。
 - 用户要求“帮我做一篇图文”且未要求先审大纲：调用 `create_design(prompt, pageCount, templateId?, attachments?, urls?, export?)`。立即返回 taskId。使用 `get_creation_task(taskId)` 查看阶段和真实进度，按 pollAfterMs 间隔查询，直到 completed/failed/cancelled/interrupted。
@@ -24,7 +26,7 @@ description: 使用 Muty Design 制作可编辑图文；通过正式工具完成
 - 失败如实报告错误。`retry_creation_task(taskId)` 在原作品继续，复用已完成资料、大纲及缓存。`cancel_creation_task(taskId)` 停止整条流程，保留完成内容。
 - 不把工具不可用解释为需要读源码。若找不到上述工具，明确报告插件工具连接失败，建议重新启用插件或刷新宿主工具连接；不要悄悄改走内部代码。手工编程不是此技能的正常后备流程。
 
-例：`create_design({prompt:"制作宇宙探索小红书图文，深空紫蓝科技风，文字独立可编辑，封面配独立宇宙插画，科普表述谨慎准确",pageCount:3,export:true})` → `get_creation_task` → `open_studio(workId)`。
+例：`create_design({prompt:"制作一套可编辑的宇宙探索图文，深空紫蓝科技风，文字独立可编辑，封面配独立宇宙插画，科普表述谨慎准确",pageCount:3,export:true})` → `get_creation_task` → `open_studio(workId)`。
 
 ## 需要审稿或精细调整
 

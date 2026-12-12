@@ -34,6 +34,22 @@ test('三页共享一次内容规划和一次素材生成，引用图片传至�
  await renderCanvasPages(p,result.draft.slides,outputs,{resolveAsset:ref=>Promise.resolve(result.pages.flatMap(p=>Object.entries(p.assets)).find(([key])=>key===JSON.stringify(ref))[1])});
  for(const output of outputs){const {data}=await sharp(output).removeAlpha().raw().toBuffer({resolveWithObject:true});let red=0;for(let i=0;i<data.length;i+=3)if(data[i]>180&&data[i+1]<110&&data[i+2]<100)red++;assert.ok(red>20000,'export must show actual artwork pixels');const ring=await sharp(output).extract({left:125,top:20,width:60,height:60}).removeAlpha().raw().toBuffer();let blue=0;for(let i=0;i<ring.length;i+=3)if(ring[i]<200&&ring[i+2]>ring[i]+15)blue++;assert.ok(blue>100,'each exported page must retain the shared notebook rings');}
 });
+test('quick planning keeps the original language and platform requirements in the model request',async()=>{
+ for(const request of ['Create an editable travel guide for Xishuangbanna.', '请做一篇小红书旅行图文，标题和正文使用英文。']){
+  const project=await fixture();
+  project.creation.prompt=request;
+  const inspected=new Error('Model request inspected');
+  await assert.rejects(renderQuickDesign(project,undefined,{runner:async ({prompt})=>{
+   const [instructions,input]=prompt.split('\n');
+   assert.match(instructions,/默认制作通用的可编辑图文/);
+   assert.match(instructions,/仅在用户明确指定发布平台时/);
+   assert.match(instructions,/优先使用用户明确指定的作品语言；未指定时使用创作请求的主要语言/);
+   assert.doesNotMatch(instructions,/小红书/);
+   assert.equal(JSON.parse(input).request,request);
+   throw inspected;
+  }}),error=>error===inspected);
+ }
+});
 test('Agent Loop 可直接提供内容计划，内部不再启动文案模型；页数与来源仍严格校验',{timeout:60000},async()=>{
  const p=await fixture();let images=0;const result=await renderQuickDesign(p,undefined,{designPlan:plan,runner:async()=>{throw Error('不应调用文案模型');},imageGenerator:async()=>{images++;return {image:{data:(await sheet()).toString('base64')}};}});assert.equal(result.metrics.planCalls,0);assert.equal(images,1);
  const invalid=structuredClone(plan);invalid.pages[0].sourceIds=['unknown'];await assert.rejects(renderQuickDesign(p,undefined,{designPlan:invalid}),/不存在/);

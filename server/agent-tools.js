@@ -8,7 +8,7 @@ const id = z.string().uuid(),
 const prompt = z.string().trim().min(1).max(3000),
   pages = z.number().int().min(1).max(15).default(3);
 const creation = {
-  prompt,
+  prompt: prompt.describe("忠实传入用户的创作要求，保留原始请求的主要语言及明确指定的作品语言和平台。未指定平台时默认制作通用可编辑图文。"),
   pageCount: pages,
   templateId: z.string().max(150).default(""),
   attachments: z.array(id).max(100).default([]),
@@ -74,7 +74,7 @@ export const agentTools = [
     name: "create_design",
     title: "从想法制作完整设计",
     description:
-      "直接制作分层可编辑设计。Agent Loop优先传designPlan和artworkMode=agent：不启动内部文案或生图Agent；get_creation_task出现awaiting-assets时，当前Agent直接调用原生生图，再用provide_design_artwork交回实际文件。没有原生生图能力时用internal。只传内容与风格，不传画布JSON；程序排版文字图形，素材独立可编辑。立即返回taskId，完成后open_studio显示成品。先审大纲用create_work和generate_outline。不会上传或发布。",
+      "直接制作分层可编辑图文。未指定平台时不要预设小红书等平台。designPlan 中的标题、正文和其他面向读者的文字优先使用用户指定的作品语言；未指定时沿用创作请求的主要语言。Agent Loop优先传designPlan和artworkMode=agent：不启动内部文案或生图Agent；get_creation_task出现awaiting-assets时，当前Agent直接调用原生生图，再用provide_design_artwork交回实际文件。没有原生生图能力时用internal。只传内容与风格，不传画布JSON；程序排版文字图形，素材独立可编辑。立即返回taskId，完成后open_studio显示成品。先审大纲用create_work和generate_outline。不会上传或发布。",
     inputSchema: {
       ...creation,
       urls: z.array(z.string().url()).max(10).default([]),
