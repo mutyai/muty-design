@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {once} from 'node:events';
-import {mkdtemp,readFile,readdir,copyFile,mkdir,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,copyFile,cp,mkdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -13,6 +13,7 @@ test('authorize once, discover installed terminals, route prompts and revoke per
   const windows=process.platform==='win32';
   const suffix=windows?'.exe':'';
   const connector=path.join(dir,'muty-connector'+suffix);
+  const connectorSource=path.join(dir,'native','codex');
   const compile=promisify(execFile);
   const source=fileURLToPath(new URL('../native/codex/',import.meta.url));
   const port=process.env.MUTY_CONNECTOR_TEST_PORT||49321;
@@ -20,13 +21,14 @@ test('authorize once, discover installed terminals, route prompts and revoke per
   let child;
   const stop=async()=>{if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}};
   try{
-    await mkdir(path.join(dir,'src'));await mkdir(path.join(dir,'bin'));await mkdir(path.join(dir,'home'));
+    await mkdir(connectorSource,{recursive:true});await mkdir(path.join(dir,'bin'));await mkdir(path.join(dir,'home'));
+    await cp(fileURLToPath(new URL('../web/locales/connector/',import.meta.url)),path.join(dir,'web','locales','connector'),{recursive:true});
     for(const file of await readdir(source)){
       if(!file.endsWith('.go')&&!['go.mod','go.sum','VERSION'].includes(file))continue;
       const text=(await readFile(path.join(source,file),'utf8'))
         .replace('127.0.0.1:49321','127.0.0.1:'+port)
         .replace('const terminalGenerationTimeout = 5 * time.Minute','const terminalGenerationTimeout = 2 * time.Second');
-      await writeFile(path.join(dir,'src',file),text);
+      await writeFile(path.join(connectorSource,file),text);
     }
     const fixture=path.join(dir,'fixture.go');
     await writeFile(fixture,`package main
@@ -58,7 +60,7 @@ func main(){
 `);
     const go=process.env.MUTY_GO_BINARY||'go';
     await compile(go,['build','-o',path.join(dir,'fixture'+suffix),fixture]);
-    await compile(go,['build','-o',connector,'.'],{cwd:path.join(dir,'src')});
+    await compile(go,['build','-o',connector,'.'],{cwd:connectorSource});
     for(const name of ['codex','claude','gemini','cursor-agent','opencode','qwen','copilot','droid','pi','dsh','codebuddy'])await copyFile(path.join(dir,'fixture'+suffix),path.join(dir,'bin',name+suffix));
     const env={...process.env,HOME:path.join(dir,'home'),USERPROFILE:path.join(dir,'home'),XDG_CONFIG_HOME:path.join(dir,'home'),APPDATA:path.join(dir,'home')};
     const pathKey=Object.keys(env).find(key=>key.toUpperCase()==='PATH')||'PATH';env[pathKey]=path.join(dir,'bin');
