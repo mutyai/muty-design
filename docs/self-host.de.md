@@ -1,6 +1,6 @@
 # Muty Design selbst hosten
 
-[English](self-host.en.md) · [简体中文](self-host.md) · [Français](self-host.fr.md) · **Deutsch** · [Español](self-host.es.md) · [日本語](self-host.ja.md)
+[English](self-host.en.md) · [Simplified Chinese](../web/locales/documentation/self-host.zh-CN.md) · [Français](self-host.fr.md) · **Deutsch** · [Español](self-host.es.md) · [Japanese](../web/locales/documentation/self-host.ja.md)
 
 [Zurück zur README](README.de.md)
 Docker Compose mit einem privaten S3-kompatiblen Speicher und einer selbst gehosteten Supabase-Instanz wird ebenfalls unterstützt. Die Beispieldatei erklärt die Umgebungsvariablen; die [Docker-Anleitung auf Englisch](self-host.en.md#run-the-cloud-workspace-with-docker) enthält die Startbefehle und Proxy-Einstellungen.

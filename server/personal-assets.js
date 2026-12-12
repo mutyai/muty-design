@@ -13,12 +13,20 @@ let cloudCatalog, loadingCatalog;
 const remoteFiles=new Map();
 async function download(relative,maxBytes){
   const response=await fetch(new URL(relative,cloudRoot),{redirect:'error',signal:AbortSignal.timeout(18000)});
-  if(!response.ok)throw Error('云端素材读取失败（HTTP '+response.status+'）');
-  if(Number(response.headers.get('content-length'))>maxBytes)throw Error('云端素材超过大小限制');
+  if(!response.ok)throw Error(`Could not read the cloud asset (HTTP ${response.status}).`);
+  if(Number(response.headers.get('content-length'))>maxBytes)throw Error('cloud_asset_too_large');
   const bytes=Buffer.from(await response.arrayBuffer());
-  if(bytes.length>maxBytes)throw Error('云端素材超过大小限制');
+  if(bytes.length>maxBytes)throw Error('cloud_asset_too_large');
   return bytes;
 }
+// Version 1 catalogues and older clients use translated category names.
+const legacyCategories=new Map([
+  ['\u63d2\u753b', 'illustrations'],
+  ['\u56fe\u7247', 'photos'],
+  ['\u52a8\u6548', 'motion'],
+  ['\u5f62\u72b6', 'shape'],
+]);
+const categoryId=category=>legacyCategories.get(category)??category;
 async function catalog(){
   if(!useLocalAssets){
     if(cloudCatalog?.expires>Date.now())return cloudCatalog.items;
@@ -26,7 +34,7 @@ async function catalog(){
       const data=JSON.parse(await download('catalog.json',10*1024*1024));
       if(data.version!==1||!Array.isArray(data.items)||data.items.some(item=>
         !item||!item.files?.original||!item.files?.still||!item.files?.thumbnail||
-        (item.category==='动效'&&!item.files.motion)))throw Error('云端素材清单格式无效');
+        (categoryId(item.category)==='motion'&&!item.files.motion)))throw Error('invalid_cloud_asset_catalog');
       cloudCatalog={items:data.items,expires:Date.now()+60_000};
       return data.items;
     })().finally(()=>{loadingCatalog=null;});
@@ -40,12 +48,12 @@ async function assetBytes(item,kind,localName){
   const ref=item.files[kind];
   if(!ref||!/^objects\/[0-9a-f]{64}\.(png|webp|jpg|svg)$/.test(ref.path)||
     !/^[0-9a-f]{64}$/.test(ref.sha256)||!Number.isSafeInteger(ref.bytes)||ref.bytes<1||ref.bytes>50_000_000)
-    throw Error('云端素材文件索引无效');
+    throw Error('invalid_cloud_asset_file_index');
   if(!remoteFiles.has(ref.path)){
     const task=(async()=>{
       const bytes=await download(ref.path,ref.bytes);
       if(bytes.length!==ref.bytes||createHash('sha256').update(bytes).digest('hex')!==ref.sha256)
-        throw Error('云端素材文件校验失败');
+        throw Error('cloud_asset_integrity_check_failed');
       return bytes;
     })().finally(()=>remoteFiles.delete(ref.path));
     remoteFiles.set(ref.path,task);
@@ -56,15 +64,15 @@ export async function listPersonalAssets({category,query='',offset=0}){
   const terms=String(query).toLowerCase().slice(0,150).trim().split(/\s+/).filter(Boolean);
   const matches=(await catalog()).filter(item=>{
     const searchable=[item.displayName,item.name,item.author,item.tags,item.category].join(' ').toLowerCase();
-    return item.category===category&&terms.every(term=>searchable.includes(term));
+    return categoryId(item.category)===categoryId(category)&&terms.every(term=>searchable.includes(term));
   });
   const start=Math.max(0,Number.isSafeInteger(offset)?offset:0);
   return {items:matches.slice(start,start+24).map(({files,...item})=>item),total:matches.length};
 }
 async function personalAsset(id){
-  if(!/^[0-9a-f]{64}$/.test(id||''))throw Error('无效的素材编号');
+  if(!/^[0-9a-f]{64}$/.test(id||''))throw Error('invalid_personal_asset_id');
   const item=(await catalog()).find(entry=>entry.id===id);
-  if(!item)throw Error('素材已下架');
+  if(!item)throw Error('personal_asset_unavailable');
   return item;
 }
 export async function publicAssetLinks(id) {
@@ -78,11 +86,11 @@ export async function publicAssetLinks(id) {
 }
 export async function personalAssetPreview(id){
   const item=await personalAsset(id);
-  const webp=item.category==='动效'&&item.previewFormat==='webp';
-  const svg=item.category==='动效'&&!webp;
+  const webp=categoryId(item.category)==='motion'&&item.previewFormat==='webp';
+  const svg=categoryId(item.category)==='motion'&&!webp;
   const extension=webp?'.webp':svg?'.svg':'.thumb.png';
   const contentType=webp?'image/webp':svg?'image/svg+xml':'image/png';
-  const bytes=await assetBytes(item,item.category==='动效'?'original':'thumbnail',id+extension);
+  const bytes=await assetBytes(item,categoryId(item.category)==='motion'?'original':'thumbnail',id+extension);
   return {dataUrl:'data:'+contentType+';base64,'+bytes.toString('base64')};
 }
 const conversions=new Map();
@@ -108,11 +116,11 @@ export async function importPersonalAsset(project,id){
   const item=await personalAsset(id);
   const [bytes,cloudMotion]=await Promise.all([
     assetBytes(item,'still',id+'.png'),
-    item.files&&item.category==='动效'?assetBytes(item,'motion',id+'.webp'):null,
+    item.files&&categoryId(item.category)==='motion'?assetBytes(item,'motion',id+'.webp'):null,
   ]);
   const asset=await uploadBackground(project,{name:item.name,data:bytes.toString('base64')});
   const {width,height}=await sharp(bytes).metadata();
-  if(item.category==='动效'&&!asset.animated){
+  if(categoryId(item.category)==='motion'&&!asset.animated){
     const motion=cloudMotion||(item.previewFormat==='webp'
       ? await assetBytes(item,'motion',id+'.webp')
       : await preparePersonalMotion(id,width,height));

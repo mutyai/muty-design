@@ -1,7 +1,7 @@
 import {t} from './browser-i18n.js';
 
-const localUnavailable='当前宿主无法使用本地语音识别，请使用系统听写输入。';
-const localLanguageUnavailable='当前语言的本地语音包尚未就绪，请使用系统听写输入。';
+const localUnavailable='local_speech_recognition_is_unavailable_in_this_host';
+const localLanguageUnavailable='the_local_speech_pack_for_this_language_is';
 const unavailable=(message,code)=>Object.assign(Error(t(message)),{code});
 const languages={zh:'zh-CN',en:'en-US',fr:'fr-FR',de:'de-DE',es:'es-ES',ja:'ja-JP'};
 
@@ -24,7 +24,7 @@ export function dictation({browserService=false}={}) {
       const recognizer=Recognition && new Recognition();
       if (!recognizer||(!browserService&&!('processLocally' in recognizer))) throw unavailable('Use your keyboard’s dictation on this browser. On-device speech recognition is unavailable.','speech-api-unavailable');
       const policy=document.permissionsPolicy||document.featurePolicy;
-      if(policy?.allowsFeature?.('microphone')===false)throw unavailable('当前宿主未开放插件麦克风权限，请使用系统听写输入。','microphone-policy-blocked');
+      if(policy?.allowsFeature?.('microphone')===false)throw unavailable('this_host_has_not_enabled_microphone_access_for','microphone-policy-blocked');
       if('processLocally' in recognizer)recognizer.processLocally=!browserService;
       recognizer.continuous=true;recognizer.interimResults=true;
       recognizer.lang=languages[document.documentElement.lang]||document.documentElement.lang||'zh-CN';

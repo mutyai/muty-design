@@ -1,0 +1,218 @@
+{
+  "catalog": {
+    "browser": {
+      "name": "灵感窗口",
+      "category": "知识干货",
+      "description": "模拟浏览器 · 搜索框 · 层叠窗口",
+      "tags": [
+        "UI",
+        "学习",
+        "工具",
+        "效率"
+      ]
+    },
+    "cornell": {
+      "name": "康奈尔笔记",
+      "category": "知识干货",
+      "description": "笔记分栏 · 重点标记 · 方格底纸",
+      "tags": [
+        "笔记",
+        "学习",
+        "复盘",
+        "教育"
+      ]
+    },
+    "comparison": {
+      "name": "左右对照",
+      "category": "知识干货",
+      "description": "双栏对照 · VS 标记 · 清晰分区",
+      "tags": [
+        "对比",
+        "测评",
+        "选择",
+        "分析"
+      ]
+    },
+    "roadmap": {
+      "name": "路线手册",
+      "category": "知识干货",
+      "description": "节点路线 · 编号索引 · 阅读路径",
+      "tags": [
+        "路线",
+        "步骤",
+        "攻略",
+        "旅行"
+      ]
+    },
+    "chalk": {
+      "name": "黑板课堂",
+      "category": "知识干货",
+      "description": "粉笔框线 · 板书留白 · 彩色注解",
+      "tags": [
+        "课堂",
+        "教程",
+        "教育",
+        "知识"
+      ]
+    },
+    "blueprint": {
+      "name": "蓝图档案",
+      "category": "知识干货",
+      "description": "工程标尺 · 档案标签 · 技术图纸",
+      "tags": [
+        "蓝图",
+        "科技",
+        "研发",
+        "方法"
+      ]
+    },
+    "swiss": {
+      "name": "瑞士网格",
+      "category": "编辑文艺",
+      "description": "红黑网格 · 非对称排版 · 巨型序号",
+      "tags": [
+        "极简",
+        "网格",
+        "观点",
+        "设计"
+      ]
+    },
+    "newspaper": {
+      "name": "周末报纸",
+      "category": "编辑文艺",
+      "description": "报刊栏头 · 双栏阅读 · 复古印刷",
+      "tags": [
+        "报纸",
+        "复古",
+        "阅读",
+        "评论"
+      ]
+    },
+    "ink": {
+      "name": "东方留白",
+      "category": "编辑文艺",
+      "description": "朱砂印记 · 水墨远山 · 宋体留白",
+      "tags": [
+        "中国风",
+        "中式",
+        "诗词",
+        "文化"
+      ]
+    },
+    "poetry": {
+      "name": "诗意书页",
+      "category": "编辑文艺",
+      "description": "竖向书脊 · 大号引文 · 安静纸色",
+      "tags": [
+        "金句",
+        "诗歌",
+        "文艺",
+        "书单"
+      ]
+    },
+    "cream": {
+      "name": "奶油日常",
+      "category": "生活记录",
+      "description": "柔和拱形 · 奶油粉绿 · 生活手札",
+      "tags": [
+        "奶油",
+        "生活",
+        "温柔",
+        "家居"
+      ]
+    },
+    "polaroid": {
+      "name": "胶片来信",
+      "category": "生活记录",
+      "description": "拍立得画框 · 胶片孔 · 日期印记",
+      "tags": [
+        "胶片",
+        "摄影",
+        "旅行",
+        "Plog"
+      ]
+    },
+    "moodboard": {
+      "name": "灵感拼图",
+      "category": "生活记录",
+      "description": "大小拼图 · 色彩样本 · 视觉档案",
+      "tags": [
+        "拼贴",
+        "拼图",
+        "Plog",
+        "家居"
+      ]
+    },
+    "botanical": {
+      "name": "植物手记",
+      "category": "生活记录",
+      "description": "植物线描 · 细线画框 · 自然绿意",
+      "tags": [
+        "植物",
+        "养生",
+        "自然",
+        "生活"
+      ]
+    },
+    "receipt": {
+      "name": "生活小票",
+      "category": "生活记录",
+      "description": "票据锯齿 · 条码 · 日常清单",
+      "tags": [
+        "小票",
+        "清单",
+        "咖啡",
+        "美食"
+      ]
+    },
+    "pop": {
+      "name": "泡泡宣言",
+      "category": "醒目海报",
+      "description": "粉红棋盘 · 气泡描边 · 俏皮大字",
+      "tags": [
+        "粉色",
+        "可爱",
+        "活动",
+        "大字"
+      ]
+    },
+    "sale": {
+      "name": "热烈开场",
+      "category": "醒目海报",
+      "description": "红白票券 · 爆炸星 · 强烈节奏",
+      "tags": [
+        "活动",
+        "促销",
+        "海报",
+        "双十一"
+      ]
+    },
+    "neon": {
+      "name": "夜色电台",
+      "category": "醒目海报",
+      "description": "深色舞台 · 霓虹线条 · 节目单",
+      "tags": [
+        "夜色",
+        "音乐",
+        "潮流",
+        "海报"
+      ]
+    }
+  },
+  "labels": {
+    "defaultTitle": "给生活一个新的视角",
+    "defaultBody": "记录观察，整理经验。\n把值得分享的想法留在这一页。",
+    "browserSearch": "⌕  把问题写下来",
+    "cornellCoverNotes": "关键词\n\n观察\n\n方法",
+    "cornellRecap": "把收获写在这里，让下一次行动更明确。",
+    "cornellQuestions": "NOTES\n\n问题\n\n线索",
+    "compareKeep": "保留",
+    "compareObservationA": "观察 A",
+    "compareAction": "行动",
+    "compareObservationB": "观察 B",
+    "compareClosing": "做出适合自己的选择",
+    "inkSeal": "记",
+    "poetrySpine": "一页 / 一种心情",
+    "botanicalClosing": "把日子种成喜欢的样子"
+  }
+}

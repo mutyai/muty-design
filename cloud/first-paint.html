@@ -22,7 +22,7 @@
   <main><section><b data-copy="let_inspiration_flow">Let inspiration flow</b><h1 data-copy="great_design_made_easy">Great design made easy</h1>
     <p><span data-copy="tell_ai_your_idea_and_get">Tell AI your idea and get </span><strong data-copy="a_standout_title_copy_and_cover">a standout title, copy, and cover</strong><span data-copy="punctuation">.</span></p>
     <label><textarea maxlength="3000" data-label="idea" data-placeholder="what_would_you_like_to_post_try_turn"></textarea></label>
-    <nav aria-label="Muty Design product"><a href="/about" data-copy="about_muty_design">About Muty Design</a><a href="/social-media-post-maker" data-copy="marketing_posts">Marketing posts</a><a href="/canvas-editor" data-copy="canvas_editor">Canvas editor</a><a href="/zh" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+    <nav aria-label="Muty Design product"><a href="/about" data-copy="about_muty_design">About Muty Design</a><a href="/social-media-post-maker" data-copy="marketing_posts">Marketing posts</a><a href="/canvas-editor" data-copy="canvas_editor">Canvas editor</a><a href="/zh" lang="zh-CN" hreflang="zh-CN" data-language-name="simplified_chinese_language">Simplified Chinese</a></nav>
   </section></main>
 </div>
 <!-- FIRST_PAINT_SCRIPT -->
@@ -40,6 +40,8 @@
     const first = document.querySelector('#home-first-paint');
     const translate = key => copy[language]?.[key] ?? copy.en[key] ?? key;
     document.documentElement.lang = language;
+    const languageLink = first.querySelector('[data-language-name]');
+    languageLink.textContent = copy['zh-CN']?.[languageLink.dataset.languageName] ?? languageLink.textContent;
     if (language === 'zh-CN') {
       const links = first.querySelectorAll('nav a');
       links[0].href = '/zh';

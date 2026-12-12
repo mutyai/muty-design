@@ -1,6 +1,6 @@
 # Muty Design
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md) · [日本語](README.ja.md)
+[English](../README.md) · [Simplified Chinese](../web/locales/documentation/README.zh-CN.md) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md) · [Japanese](../web/locales/documentation/README.ja.md)
 
 Transformez une idée, vos photos ou un texte en publication sociale, guide visuel ou présentation. Demandez à l’IA de préparer le plan et la mise en page, choisissez un modèle ou partez d’un canevas vierge. Modifiez le texte, les images et les calques, puis exportez en image, PDF ou PowerPoint.
 

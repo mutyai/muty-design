@@ -28,7 +28,7 @@ function layers(objects, parent, locked) {
 }
 export function listLayers(project, page) {
   const canvas = project.draft?.slides[page]?.canvas;
-  if (!canvas) throw Error('请选择已有画布页');
+  if (!canvas) throw Error('select_an_existing_canvas_page');
   return { revision:project.revision, page, background:canvas.background, layers:layers(canvas.objects,null,false) };
 }
 function locate(objects, id, locked = false) {
@@ -42,20 +42,20 @@ export function applyLayerEdits(draft, input) {
   const edits = editSchema.parse(input), next = structuredClone(draft);
   for (const edit of edits) {
     const canvas = next?.slides[edit.page]?.canvas;
-    if (!canvas) throw Error('请选择已有画布页');
+    if (!canvas) throw Error('select_an_existing_canvas_page');
     if (edit.op === 'background') canvas.background = edit.color;
     else if (edit.op === 'panel') {
       const index = canvas.objects.findIndex(o => o.id === edit.before);
-      if (index < 0) throw Error('请选择卡片上方的顶层元素');
-      canvas.objects.splice(index,0,{ type:'Rect',id:randomUUID(),name:'卡片底板',
+      if (index < 0) throw Error('select_top_level_element_above_card');
+      canvas.objects.splice(index,0,{ type:'Rect',id:randomUUID(),name:'canvas_card_background',
         left:edit.left,top:edit.top,width:edit.width,height:edit.height,
         fill:edit.fill,rx:edit.radius,ry:edit.radius });
     } else {
       const target = locate(canvas.objects,edit.id);
-      if (!target || target.locked) throw Error('元素不存在或已锁定');
+      if (!target || target.locked) throw Error('element_missing_or_locked');
       const props = edit.properties;
       if (('text' in props || 'fontSize' in props) && typeof target.object.text !== 'string')
-        throw Error('请选择文字元素');
+        throw Error('select_a_text_element');
       if ('text' in props && props.text !== target.object.text) target.object.styles = [];
       Object.assign(target.object,props);
     }

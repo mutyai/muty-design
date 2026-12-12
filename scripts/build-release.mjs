@@ -11,7 +11,8 @@ if(tag!=='source'){
  if(!await valid())execFileSync('/usr/bin/curl',['-fL','--connect-timeout','15','--max-time','600','--retry','2',item.url,'-o',archive],{stdio:'inherit'});
  if(!await valid())throw Error('Node.js runtime verification failed');
  const runtime=path.join(out,'runtime/node');await fs.mkdir(runtime,{recursive:true});execFileSync('/usr/bin/tar',['-xzf',archive,'--strip-components=1','-C',runtime]);
- await fs.cp(path.join(root,'node_modules'),path.join(out,'node_modules'),{recursive:true,filter:p=>!p.endsWith('.DS_Store')});
+ // Preserve relative npm bin links so the archive runs outside the source checkout.
+ await fs.cp(path.join(root,'node_modules'),path.join(out,'node_modules'),{recursive:true,verbatimSymlinks:true,filter:p=>!p.endsWith('.DS_Store')});
  if(process.platform==='darwin'){const {prepareVoiceHelper}=await import('../server/voice-input.js');const {bundle}=await prepareVoiceHelper();const folder=path.join(out,'native',`darwin-${process.arch}`);await fs.mkdir(folder,{recursive:true});await fs.cp(bundle,path.join(folder,'Muty Design Voice.app'),{recursive:true});}
 }
 const manifest={product:'Muty Design',version:pkg.version,target:tag,createdAt:new Date().toISOString(),files:{}};

@@ -148,7 +148,7 @@ function ratioFrame(ratio) {
 }
 
 function ratioPicker(id, attributes, ratio) {
-  return optionPicker(id,attributes,"画布比例",ratio,Object.keys(CANVAS_RATIOS),value=>value,ratioFrame,true);
+  return optionPicker(id,attributes,"canvas_ratio",ratio,Object.keys(CANVAS_RATIOS),value=>value,ratioFrame,true);
 }
 
 function optionPicker(id,attributes,title,selected,values,format,icon,channelGuide=false,customPages=false) {

@@ -17,7 +17,7 @@ export async function adaptTemplatePages(pages,slides,{maxPages=MAX_CANVAS_PAGES
   const output=await tab.evaluate(async({pages,slides,maxPages})=>{
    const result=[];let sequence=0;
    const fresh=()=>`flow-${sequence++}`;
-   const dimensions=(o,value)=>{const{type,styles,...options}=o;const t=new fabric.Textbox(o.binding==='body'?value.trim():value,{...options,splitByGrapheme:true,styles:{},objectCaching:false});const last=t.textLines.length-1,orphan=t.textLines.some((line,i)=>t._styleMap?.[i]?.offset>0&&(/^[，。！？、；：）》】〉」』]/.test(line.trim())||(i===last||t._styleMap?.[i+1]?.line!==t._styleMap?.[i]?.line)&&[...line.trim()].length<3));const r={height:t.height,orphan};t.dispose();return r;};
+   const dimensions=(o,value)=>{const{type,styles,...options}=o;const t=new fabric.Textbox(o.binding==='body'?value.trim():value,{...options,splitByGrapheme:true,styles:{},objectCaching:false});const last=t.textLines.length-1,orphan=t.textLines.some((line,i)=>t._styleMap?.[i]?.offset>0&&(/^[\uff0c\u3002\uff01\uff1f\u3001\uff1b\uff1a\uff09\u300b\u3011\u3009\u300d\u300f]/.test(line.trim())||(i===last||t._styleMap?.[i+1]?.line!==t._styleMap?.[i]?.line)&&[...line.trim()].length<3));const r={height:t.height,orphan};t.dispose();return r;};
    const metrics=(o,value)=>dimensions(o,value).height;
    const rect=o=>({x:o.left,y:o.top,w:o.width*o.scaleX,h:o.height*o.scaleY});
    const overlapX=(a,b)=>a.x<b.x+b.w-4&&a.x+a.w>b.x+4;
@@ -126,7 +126,7 @@ export async function adaptTemplatePages(pages,slides,{maxPages=MAX_CANVAS_PAGES
       if(x+w>1000)continue;let bottom=1310;for(const a of obstacles){if(a.x>=x+w||a.x+a.w<=x)continue;if(a.y<=y&&a.y+a.h>y){bottom=y;break;}if(a.y>y)bottom=Math.min(bottom,a.y-24);}
       const h=bottom-y;if(h>=100&&(!best||w*h>best.w*best.h))best={x,y,w,h};
      }
-     if(!best)return {error:'此模板的图案占满了页面，暂时无法在保留原设计的同时放入正文。原稿保持不变。'};
+     if(!best)return {error:'template_art_fills_page'};
      const sample=frames.find(o=>o.binding==='title')||objects.find(o=>typeof o.text==='string');const o={type:'Textbox',id:fresh(),originX:'left',originY:'top',left:best.x,top:best.y,width:best.w,height:best.h,scaleX:1,scaleY:1,angle:0,fill:sample?.fill||'#222222',fontFamily:sample?.fontFamily||'PingFang SC',fontSize:38,lineHeight:1.35,text:'',styles:[],binding:'body',role:'body'};objects.push(o);frames.push(o);
     }
     const ordered=field=>frames.filter(o=>o.binding===field).sort((a,b)=>a.top-b.top||a.left-b.left);
@@ -164,7 +164,7 @@ export async function adaptTemplatePages(pages,slides,{maxPages=MAX_CANVAS_PAGES
       const o=targets[i],min=(field==='title'?40:field==='body'?32:16)/o.scaleY,limit=prefix(o,rest,min),units=[...rest];let end=limit;
       if(i<targets.length-1){
        const share=Math.ceil(units.length/(targets.length-i));end=Math.min(limit,share);let distance=Infinity;
-       const choices=field==='title'?[/[：:]/,/[，、]/]:[/\n/,/[。！？；]/,/[，、]/];
+       const choices=field==='title'?[/[\uff1a:]/,/[\uff0c\u3001]/]:[/\n/,/[\u3002\uff01\uff1f\uff1b]/,/[\uff0c\u3001]/];
        for(const separator of choices){for(let n=1;n<=limit;n++)if(separator.test(units[n-1])&&units.slice(0,n).join('').trim()&&Math.abs(n-share)<distance){end=n;distance=Math.abs(n-share);}if(distance<Infinity)break;}
 
       }else if(limit<units.length){
@@ -173,7 +173,7 @@ export async function adaptTemplatePages(pages,slides,{maxPages=MAX_CANVAS_PAGES
        const balance=field==='body'&&targets.length===1&&units.length-limit<Math.max(40,limit*.28);
        const desired=balance?Math.ceil(units.length/2):limit;
        end=Math.min(limit,desired);
-       for(const separator of [/\n/,/[。！？；]/,/[，、]/]){
+       for(const separator of [/\n/,/[\u3002\uff01\uff1f\uff1b]/,/[\uff0c\u3001]/]){
         const choices=[];for(let n=Math.max(1,Math.floor(desired*.55));n<=limit;n++)if(separator.test(units[n-1]))choices.push(n);
         if(choices.length){end=choices.sort((a,b)=>Math.abs(a-desired)-Math.abs(b-desired))[0];break;}
        }
@@ -183,12 +183,12 @@ export async function adaptTemplatePages(pages,slides,{maxPages=MAX_CANVAS_PAGES
     let remaining=slide.body||'',continuation=0;
     do{
      const scene=clone(objects),titleLeft=fill(scene,'title',slide.title||''),noteLeft=fill(scene,'note',slide.note||'');
-     if(titleLeft||noteLeft)return {error:'标题或附注超过原构图的安全空间，原稿保持不变。'};
+     if(titleLeft||noteLeft)return {error:'template_title_or_note_does_not_fit'};
      const previous=remaining;remaining=fill(scene,'body',remaining);const taken=previous.slice(0,previous.length-remaining.length);
-     if(previous&&!taken)return {error:'模板正文区域过小，暂时无法在保留原构图的同时完成排版。原稿保持不变。'};
+     if(previous&&!taken)return {error:'template_original_body_area_too_small'};
      if(!scene.some(o=>o.binding==='pageNumber'))scene.push({type:'Textbox',id:fresh(),text:'',binding:'pageNumber',left:70,top:1420,width:130,height:18,fontSize:12,fontFamily:'PingFang SC',fill:'#555555',textAlign:'right'});
-     result.push({...source,canvas:{...source.canvas,objects:[...scene.filter(o=>typeof o.text!=='string'),...scene.filter(o=>typeof o.text==='string').sort((a,b)=>a.top-b.top||a.left-b.left)],layoutId:'dynamic-original'},sourceSlideIndex:source.slideIndex,continuation,body:taken,warnings:[],variantName:continuation?'原构图 · 续页':'原构图 · 动态适配'});continuation++;
-     if(result.length>maxPages)return {error:`保留原设计与完整内容需要超过 ${maxPages} 页，当前作品最多 ${maxPages} 页。原稿保持不变。`};
+     result.push({...source,canvas:{...source.canvas,objects:[...scene.filter(o=>typeof o.text!=='string'),...scene.filter(o=>typeof o.text==='string').sort((a,b)=>a.top-b.top||a.left-b.left)],layoutId:'dynamic-original'},sourceSlideIndex:source.slideIndex,continuation,body:taken,warnings:[],variantName:continuation?'Original layout · continuation':'Original layout · fitted'});continuation++;
+     if(result.length>maxPages)return {error:'template_adaptation_page_limit',messageValues:{max:maxPages}};
     }while(remaining);
    }
    return {pages:result};

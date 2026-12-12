@@ -1,3 +1,9 @@
+function studioLayerName(name) {
+  if (!name) return studioText("element");
+  return ["hand_drawn_highlighter", "hand_drawn_notebook_border", "binder_ring", "translucent_tape", "canvas_card_background", "page_title"].includes(name)
+    ? studioText(name) : name;
+}
+
 // Canvas interactions share commands across the contextual toolbar, menus and keyboard.
 class CanvasTools {
   static icon(name) {
@@ -262,7 +268,7 @@ class CanvasTools {
     if(kind==='page-settings')html=`<label class="cs-page-color">${studioHtml("background")}<input type="color" data-property="background" aria-label="${studioHtml("canvas_background")}" value="${this.color(this.canvas.backgroundColor,'#f8f5ed')}"></label>`;
     if(kind==='motion'){
       const field=(name,label,value)=>`<label>${studioHtml(label)}<input data-cs="${name}" type="number" min="0" max="10" step=".1" value="${value}"></label>`;
-      html=`<p class="cs-help">${studioHtml("applies_to_motion_previews_and_webp_exports")}</p><div class="cs-grid">${field('motion-start','出现（秒）',(o.motionStartMs??0)/1000)}${field('motion-end','消失（秒）',(o.motionEndMs??5000)/1000)}</div><div class="row cs-motion-actions">${this.button('motion-apply',studioHtml("apply_2"),'class="primary"')}${this.button('motion-preview',studioHtml("preview_motion"))}${o.motionEndMs?this.button('motion-clear',studioHtml("clear_timing")):''}</div>`;
+      html=`<p class="cs-help">${studioHtml("applies_to_motion_previews_and_webp_exports")}</p><div class="cs-grid">${field('motion-start','show_at_s',(o.motionStartMs??0)/1000)}${field('motion-end','hide_at_s',(o.motionEndMs??5000)/1000)}</div><div class="row cs-motion-actions">${this.button('motion-apply',studioHtml("apply_2"),'class="primary"')}${this.button('motion-preview',studioHtml("preview_motion"))}${o.motionEndMs?this.button('motion-clear',studioHtml("clear_timing")):''}</div>`;
       this.motionTarget=o.id;
     }
     if(kind==='flip'){
@@ -494,7 +500,7 @@ class CanvasTools {
       const label=document.createElement('p');label.className='cs-menu-label';label.textContent=studioText("layers_at_this_point");menu.append(label);
       for(const layer of candidates){
         const option=document.createElement('button');
-        option.type='button';option.textContent=(layer.text||layer.name||studioText("element")).replace(/\s+/g,' ').slice(0,60);
+        option.type='button';option.textContent=(layer.text||studioLayerName(layer.name)).replace(/\s+/g,' ').slice(0,60);
         option.title=option.textContent;
         option.onpointerenter=()=>this.previewSelection(layer);
         option.onpointerleave=()=>this.previewSelection(null);
@@ -740,7 +746,7 @@ class CanvasTools {
     const selected=this.objects,activeBounds=this.active?.getBoundingRect();
     const overlaps=o=>{if(this.layerFilter!=='overlap'||!activeBounds)return true;const r=o.getBoundingRect();return r.left<activeBounds.left+activeBounds.width&&r.left+r.width>activeBounds.left&&r.top<activeBounds.top+activeBounds.height&&r.top+r.height>activeBounds.top;};
     const rows=(nodes,depth=0)=>nodes.slice().reverse().filter(overlaps).map(o=>{
-      const group=o instanceof fabric.Group,open=this.expanded.has(o.id),label=(o.text||o.name||studioText("element")).replace(/\s+/g,' '),thumb=o instanceof fabric.FabricImage?`<img src="${o.getSrc(true)}" alt="">`:o.text?'<span>T</span>':`<span style="background:${this.color(o.fill,'#e7d6b5')}">${group?'▦':'◇'}</span>`;
+      const group=o instanceof fabric.Group,open=this.expanded.has(o.id),label=(o.text||studioLayerName(o.name)).replace(/\s+/g,' '),thumb=o instanceof fabric.FabricImage?`<img src="${o.getSrc(true)}" alt="">`:o.text?'<span>T</span>':`<span style="background:${this.color(o.fill,'#e7d6b5')}">${group?'▦':'◇'}</span>`;
       return `<div class="cs-layer ${selected.includes(o)?'active':''}" data-layer-id="${o.id}" draggable="true" style="--depth:${depth}" role="treeitem" aria-selected="${selected.includes(o)}" ${group?`aria-expanded="${open}"`:''}><button data-expand="${o.id}" ${group?'':'disabled'} aria-label="${studioHtml(open?"collapse_layer":"expand_layer")}">${group?(open?'⌄':'›'):'·'}</button><button data-select="${o.id}" aria-label="${o instanceof fabric.Group?'▦':o.text?'T':o instanceof fabric.FabricImage?'▧':'◯'}  ${this.esc(label)}" title="${this.esc(label)}">${thumb}<span class="cs-layer-label">${this.esc(label)}</span></button><button data-visible="${o.id}" aria-label="${studioHtml("toggle_visibility")}">${o.visible?'◉':'○'}</button><button data-lock="${o.id}" aria-label="${studioHtml("toggle_lock")}">${o.locked||o.layoutLocked?'▣':'◇'}</button></div>${group&&open?`<div role="group">${rows(o.getObjects(),depth+1)}</div>`:''}`;
     }).join('');
     root.setAttribute('role','tree');root.innerHTML=rows(this.canvas.getObjects());
@@ -814,13 +820,13 @@ class CanvasTools {
   async assets() {
     this.assetObserver?.disconnect();
     this.el('asset-more').hidden=true;
-    const category=this.assetCategory||'项目图片';
+    const category=this.assetCategory||'project';
     const tabs=this.el('asset-category');
     if(!tabs.children.length){
-      for(const value of ['项目图片','插画','图片','动效','形状']){
+      for(const value of ['project','illustrations','photos','motion','shape']){
         const button=document.createElement('button');
         button.type='button';button.dataset.category=value;
-        button.textContent=studioText(value==='项目图片'?"project":value==='图片'?"photos":value);
+        button.textContent=studioText(value);
         button.onclick=()=>{
           this.assetCategory=value;
           this.e.dialog.querySelector('.cs-left').scrollTop=0;
@@ -831,8 +837,8 @@ class CanvasTools {
     }
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.category===category));
     CanvasTools.revealTab(tabs.querySelector('[aria-pressed=true]'));
-    this.el('basic-shapes').hidden=category!=='项目图片';
-    if(category!=='项目图片')return this.personalAssets(category);
+    this.el('basic-shapes').hidden=category!=='project';
+    if(category!=='project')return this.personalAssets(category);
     const query=this.el('asset-search').value.trim().toLowerCase(),list=this.el('asset-list');const entries=[];
     for(const asset of this.e.project.designAssets||[])entries.push({name:asset.name||studioText("design_image"),ref:{kind:'design',id:asset.id}});
     const used=new Set(this.walk().map(object=>object.assetRef?.sourceId));
@@ -964,7 +970,7 @@ class CanvasTools {
     const selected=current&&!fonts.some(font=>font.family===current)
       ? `<option value="${this.esc(current)}" selected disabled>${this.esc(current)}</option>` : '';
     if(!fonts.some(font=>font.language))return selected+fonts.map(option).join('');
-    const labels={english:"拉丁字体",chinese:"中文字体",japanese:"日文字体",other:"其他语言字体"};
+    const labels={english:"latin_fonts",chinese:"chinese_fonts",japanese:"japanese_fonts",other:"other_languages"};
     const groups=Object.entries(labels).map(([language,label])=>{
       const options=fonts.filter(font=>font.language===language).map(option).join('');
       return options ? `<optgroup label="${studioHtml(label)}">${options}</optgroup>` : '';
@@ -977,8 +983,8 @@ class CanvasTools {
     return this.fontCatalog||[{family:'PingFang SC',label:studioText("pingfang")},{family:'Songti SC',label:studioText("songti")},{family:'STKaiti',label:studioText("kaiti")},{family:'Arial',label:'Arial'},{family:'Georgia',label:'Georgia'}];
   }
   applyFontCatalog({fonts,warning}) {
-    this.fontCatalog=fonts;
-    this.fontWarning=warning;
+    this.fontCatalog=fonts.map(font=>({...font,label:studioText(font.label)}));
+    this.fontWarning=studioText(warning);
     const select=this.el('context').querySelector('select[data-property="fontFamily"]');
     if(select){
       const apply=()=>{
@@ -1016,8 +1022,8 @@ class CanvasTools {
   fonts() {
     const query=this.el('font-search').value.trim().toLowerCase();
     const fonts=this.availableFonts(),used=new Set(this.walk().map(o=>o.fontFamily).filter(Boolean)),list=this.el('font-list');
-    const western=['法语','法文','french','français','德语','德文','german','deutsch','西班牙语','西语','spanish','español'];
-    const japanese=['日语','日文','日文字体','japanese','日本語'];
+    const western=['\u6cd5\u8bed','\u6cd5\u6587','french','français','\u5fb7\u8bed','\u5fb7\u6587','german','deutsch','\u897f\u73ed\u7259\u8bed','\u897f\u8bed','spanish','español'];
+    const japanese=['\u65e5\u8bed','\u65e5\u6587','\u65e5\u6587\u5b57\u4f53','japanese','\u65e5\u672c\u8a9e'];
     const filtered=fonts.filter(font=>{
       if(western.includes(query))return font.westernEuropean===true;
       if(japanese.includes(query))return font.language==='japanese';

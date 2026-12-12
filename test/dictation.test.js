@@ -20,9 +20,9 @@ test('connected dictation checks local packs, normalizes Chinese and never opts 
   const {action,calls,recognizer}=setup();const {id}=await action('voice_start');
   assert.deepEqual(JSON.parse(JSON.stringify(calls)),[{langs:['zh-CN'],processLocally:true},'start']);
   assert.equal(recognizer().processLocally,true);
-  recognizer().onresult({results:[[{transcript:'语音测试'}]]});
+  recognizer().onresult({results:[[{transcript:'Voice test'}]]});
   await action('voice_stop',id);
-  assert.equal((await action('voice_status',id)).text,'语音测试');
+  assert.equal((await action('voice_status',id)).text,'Voice test');
   assert.equal((await action('voice_status',id)).status,'completed');
 });
 test('missing local packs or policy never produce a fake listening session',async()=>{
@@ -43,7 +43,7 @@ test('embedded errors retain a useful cause and do not overwrite cancellation',a
     const {action,recognizer}=setup();const {id}=await action('voice_start');
     recognizer().onerror({error:code});recognizer().onend();
     const state=await action('voice_status',id);
-    assert.equal(state.status,'failed');assert.equal(state.code,code);assert.notEqual(state.message,'语音识别未完成');
+    assert.equal(state.status,'failed');assert.equal(state.code,code);assert.notEqual(state.message,'Dictation did not complete');
   }
   const {action}=setup();const {id}=await action('voice_start');
   assert.equal((await action('voice_cancel',id)).status,'cancelled');

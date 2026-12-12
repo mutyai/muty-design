@@ -8,7 +8,7 @@ export async function encodeAnimation(frames,width,height,delay) {
 
 export async function renderAnimatedSvg(bytes,width,height) {
   const svg=bytes.toString('utf8');
-  if(/<script|<foreignObject|\son\w+=|\b(?:xlink:)?href=["'](?!#)|url\(\s*["']?(?!#)/i.test(svg.replace(/url\(#[-\w]+\)/g,'')))throw Error('动效包含不支持的 SVG 内容');
+  if(/<script|<foreignObject|\son\w+=|\b(?:xlink:)?href=["'](?!#)|url\(\s*["']?(?!#)/i.test(svg.replace(/url\(#[-\w]+\)/g,'')))throw Error('unsupported_animated_svg');
   const seconds=[...svg.matchAll(/\bdur=["'](\d*\.?\d+)(ms|s)["']/g)].map(([,n,unit])=>Number(n)/(unit==='ms'?1000:1));
   const duration=Math.min(10,Math.max(1,...seconds));
   const frameCount=Math.ceil(duration*12), delay=Math.round(duration*1000/frameCount);

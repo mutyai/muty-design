@@ -14,20 +14,20 @@ const { renderSlide } = await import('../server/render.js');
 const { backgroundPath } = await import('../server/design.js');
 after(() => fs.rm(process.env.CONTENT_STUDIO_HOME, { recursive: true, force: true }));
 const draft = {
-  title: '把知识讲清楚', alternatives: [], body: '整理阅读笔记，按自己的方式表达。', tags: ['阅读笔记'],
+  title: 'Explain the idea clearly', alternatives: [], body: 'Organize reading notes in your own words.', tags: ['Reading notes'],
   slides: [
-    { kind: 'cover', title: '让内容\n有自己的样子', body: '先选视觉方向\n再安排阅读节奏', note: '一篇内容，多种表达。', sourceIds: [], imageSourceId: null },
-    { kind: 'content', title: '同一段原文，换个读法', body: '先看重点，再看细节。\n\n整篇风格统一气质。\n\n单页版式安排节奏。', note: '', sourceIds: [], imageSourceId: null },
-    { kind: 'summary', title: '带走三个选择', body: '杂志专题：克制留白\n手帐笔记：分段标注\n信息图解：清晰组织', note: '', sourceIds: [], imageSourceId: null },
+    { kind: 'cover', title: 'Give the story\nits own style', body: 'Choose a visual direction\nand set a reading rhythm', note: 'One topic, multiple approaches.', sourceIds: [], imageSourceId: null },
+    { kind: 'content', title: 'A new way to read the same passage', body: 'Read the headline before the detail.\n\nUse a consistent style.\n\nSet a clear pace on each page.', note: '', sourceIds: [], imageSourceId: null },
+    { kind: 'summary', title: 'Three approaches to keep', body: 'Magazine: generous space\nJournal: annotated notes\nInfographic: clear structure', note: '', sourceIds: [], imageSourceId: null },
   ],
 };
 async function fixture() {
-  let p = await createProject({ mode: 'local', sources: [], packages: [], warnings: [] }, '设计验证');
+  let p = await createProject({ mode: 'local', sources: [], packages: [], warnings: [] }, 'Design verification');
   return action('edit', { id: p.id, revision: p.revision, draft });
 }
 const edit = (p, next, label) => action('edit', { id: p.id, revision: p.revision, draft: next, label });
 
-test('真实方案预览不修改稿件；三种风格均返回封面和正文，且构图不同', async () => {
+test('Three design previews provide different cover and body compositions without editing the draft', async () => {
   const p = await fixture(), hash = publicationContentHash(p);
   const { options } = await action('design_options', { id: p.id });
   assert.equal(options.length, 3);
@@ -42,47 +42,47 @@ test('真实方案预览不修改稿件；三种风格均返回封面和正文�
   assert.equal(publicationContentHash(unchanged), hash);
 });
 
-test('设计、文字和单页设置保存后可撤销、重做、恢复初始稿，重新加载仍保留历史', async () => {
+test('Design, text and page edits support undo, redo and reset after reloading', async () => {
   let p = await fixture();
   const next = structuredClone(p.draft);
   next.design = { theme: 'notebook', palette: 'ocean', font: 'serif' };
   next.slides[1].design = { layout: 'split', background: 'gradient' };
-  p = await edit(p, next, '切换设计');
-  assert.equal(p.editHistory.undoLabel, '切换设计');
+  p = await edit(p, next, 'Change design');
+  assert.equal(p.editHistory.undoLabel, 'Change design');
   assert.deepEqual((await loadProject(p.id)).draft, next);
   p = await action('undo_edit', { id: p.id, revision: p.revision });
   assert.deepEqual(p.draft, draft);
   assert.equal(p.editHistory.canRedo, true);
   p = await action('redo_edit', { id: p.id, revision: p.revision });
   assert.deepEqual(p.draft, next);
-  const changed = structuredClone(p.draft); changed.slides[1].body += '\n保留我的修改。';
-  p = await edit(p, changed, '修改文字');
+  const changed = structuredClone(p.draft); changed.slides[1].body += '\nKeep my edits.';
+  p = await edit(p, changed, 'Edit text');
   p = await action('restore_design', { id: p.id, revision: p.revision });
   assert.deepEqual(p.draft, draft);
   p = await action('undo_edit', { id: p.id, revision: p.revision });
-  assert.deepEqual(p.draft, changed, '恢复初始稿也可以撤销');
-  assert.equal(p.draftHistory, undefined, '不把完整历史重复传给界面');
+  assert.deepEqual(p.draft, changed, 'Reset can be undone');
+  assert.equal(p.draftHistory, undefined, 'The full history is absent from the UI payload');
 });
 
-test('布局失败和无效背景不覆盖原稿；版本冲突保留当前修改', async () => {
+test('Failed layouts and invalid backgrounds preserve the draft, and stale revisions are rejected', async () => {
   const p = await fixture();
   const invalid = structuredClone(p.draft);
-  invalid.slides[0].title = '标题\n'.repeat(18);
+  invalid.slides[0].title = 'A!\n'.repeat(18);
   invalid.design = { theme: 'magazine' };
-  await assert.rejects(() => edit(p, invalid), /内容过长/);
+  await assert.rejects(() => edit(p, invalid), {message:"legacy_render_copy_overflow"});
   const missing = structuredClone(p.draft);
   missing.slides[1].design = { background: 'image', backgroundAssetId: 'a'.repeat(64) };
-  await assert.rejects(() => edit(p, missing), /背景图片不存在/);
-  await assert.rejects(() => edit({ ...p, revision: p.revision - 1 }, p.draft), /项目已更新/);
+  await assert.rejects(() => edit(p, missing), {message:"background_image_not_found"});
+  await assert.rejects(() => edit({ ...p, revision: p.revision - 1 }, p.draft), {message:"project_revision_changed"});
   const untouched = await action('get', { id: p.id });
   assert.equal(untouched.revision, p.revision);
   assert.deepEqual(untouched.draft, p.draft);
 });
 
-test('背景按内容保存到项目，预览与导出一致；切换背景不会改写文字或作为资料导入', async () => {
+test('Stored backgrounds match preview and export and remain separate from text and sources', async () => {
   let p = await fixture();
   const png = await sharp({ create: { width: 300, height: 400, channels: 3, background: '#d9b2ba' } }).png().toBuffer();
-  const uploaded = await action('background_upload', { id: p.id, revision: p.revision, name: '我的底图.png', data: png.toString('base64') });
+  const uploaded = await action('background_upload', { id: p.id, revision: p.revision, name: 'my-background.png', data: png.toString('base64') });
   p = uploaded.project;
   await fs.access(backgroundPath(p.id, uploaded.asset.id));
   assert.equal(p.sources.length, 0);
@@ -94,17 +94,17 @@ test('背景按内容保存到项目，预览与导出一致；切换背景不�
   p = await action('save', { id: p.id, revision: p.revision });
   assert.equal(images[0].dataUrl.split(',')[1], (await fs.readFile(path.join(p.exportPath, '01.png'))).toString('base64'));
   assert.equal(p.draft.slides[0].title, draft.slides[0].title);
-  const snapshot = JSON.parse(await fs.readFile(path.join(p.exportPath, '稿件.json')));
+  const snapshot = JSON.parse(await fs.readFile(path.join(p.exportPath, 'draft.json')));
   assert.deepEqual(snapshot.design, next.design);
-  await assert.rejects(() => action('background_upload', { id: p.id, data: Buffer.from('<svg/>').toString('base64') }), /unsupported|支持|corrupt/i);
+  await assert.rejects(() => action('background_upload', { id: p.id, data: Buffer.from('<svg/>').toString('base64') }), /unsupported|corrupt/i);
 });
 
-test('所有版式和长正文均可生成完整图片，暗色底图自动适配文字', async () => {
+test('Every layout renders long body text and adapts it to dark backgrounds', async () => {
   const p = await fixture();
   const filename = path.join(projectDir(p.id), 'layout.png');
   for (const theme of ['magazine', 'notebook', 'diagram']) {
     for (const layout of ['auto', 'editorial', 'split', 'steps', 'focus']) {
-      const slide = { ...draft.slides[1], body: '知识来自阅读，表达来自整理。'.repeat(20), design: { layout, background: 'solid', backgroundColor: '#202b35' } };
+      const slide = { ...draft.slides[1], body: 'Reading informs writing.'.repeat(20), design: { layout, background: 'solid', backgroundColor: '#202b35' } };
       await renderSlide(slide, 1, 3, { ...p, draft: { ...p.draft, design: { theme } } }, filename);
       const info = await sharp(filename).metadata();
       assert.equal(info.width, 1080); assert.equal(info.height, 1440);
@@ -112,7 +112,7 @@ test('所有版式和长正文均可生成完整图片，暗色底图自动适�
   }
 });
 
-test('设计进入发布内容比较，历史和未使用的背景资产不误报变化', async () => {
+test('Publication comparison includes design changes and ignores history and unused backgrounds', async () => {
   const p = await fixture(), original = publicationContentHash(p);
   for (const design of [{ theme: 'magazine' }, { theme: 'classic', palette: 'coral' }, { theme: 'classic', font: 'serif' }]) {
     const next = { ...p, draft: { ...p.draft, design } };

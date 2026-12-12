@@ -9,40 +9,40 @@ const { publicationContentHash } = await import("../server/publication-version.j
 const { createProject, withProject, writeProject, atomicJson, projectDir } = await import("../server/store.js");
 const { action } = await import("../server/service.js");
 const draft = {
-  title: "三个熟词搭配", body: "先回忆，再核对。", tags: ["英语", "学习"], alternatives: [],
-  slides: Array.from({ length: 3 }, (_, i) => ({ kind: i ? "content" : "cover", title: `第${i + 1}页`, body: "原来的正文", note: "提示", sourceIds: [], imageSourceId: null })),
+  title: "Three vocabulary examples", body: "Recall first, then check.", tags: ["English", "Learning"], alternatives: [],
+  slides: Array.from({ length: 3 }, (_, i) => ({ kind: i ? "content" : "cover", title: `Page ${i + 1}`, body: "Original body", note: "Hint", sourceIds: [], imageSourceId: null })),
 };
-const example = { name: "原项目", draft, sources: [{ id: "image-a", images: ["/test/a.png"] }] };
+const example = { name: "Original project", draft, sources: [{ id: "image-a", images: ["/test/a.png"] }] };
 
-test("仅比较发布内容：文案、页面内容、配图、顺序变化有效，版本号和备选标题不影响判断", () => {
+test("Publication comparison includes text, artwork and order and ignores metadata", () => {
   const original = publicationContentHash(example);
   const metadata = structuredClone(example);
   metadata.revision = 99;
-  metadata.brief = "新的生成要求";
-  metadata.draft.alternatives = ["未使用的标题"];
+  metadata.brief = "New creative brief";
+  metadata.draft.alternatives = ["Unused title"];
   metadata.draft.slides[0].sourceIds = ["citation-only"];
   assert.equal(publicationContentHash(metadata), original);
   for (const mutate of [
-    (p) => { p.draft.title += "新"; },
-    (p) => { p.draft.body += "新"; },
+    (p) => { p.draft.title += " edited"; },
+    (p) => { p.draft.body += " edited"; },
     (p) => { p.draft.tags.reverse(); },
-    (p) => { p.draft.slides[0].title += "新"; },
-    (p) => { p.draft.slides[0].body += "新"; },
-    (p) => { p.draft.slides[0].note += "新"; },
+    (p) => { p.draft.slides[0].title += " edited"; },
+    (p) => { p.draft.slides[0].body += " edited"; },
+    (p) => { p.draft.slides[0].note += " edited"; },
     (p) => { p.draft.slides[0].imageSourceId = "image-a"; },
     (p) => { p.draft.slides.reverse(); },
-    (p) => { p.name += "新"; },
+    (p) => { p.name += " edited"; },
   ]) {
     const changed = structuredClone(example);
     mutate(changed);
     assert.notEqual(publicationContentHash(changed), original);
   }
   const reordered = { ...example, draft: { slides: draft.slides, tags: draft.tags, body: draft.body, alternatives: [], title: draft.title } };
-  assert.equal(publicationContentHash(reordered), original, "对象属性顺序与内容无关");
+  assert.equal(publicationContentHash(reordered), original, "Object property order does not affect content");
 });
 
-test("旧发布记录从上传快照比较，重复应用不误报，修改生效，恢复原稿后清除修改状态", async () => {
-  const project = await createProject({ mode: "local", packages: [], warnings: [], sources: [] }, "版本比较");
+test("Legacy publication snapshots detect real edits and clear the changed state after reset", async () => {
+  const project = await createProject({ mode: "local", packages: [], warnings: [], sources: [] }, "Version comparison");
   await action("edit", { id: project.id, revision: project.revision, draft });
   const taskId = "legacy-upload";
   await atomicJson(path.join(projectDir(project.id), "xiaohongshu", taskId, "draft.json"), draft);
@@ -59,11 +59,11 @@ test("旧发布记录从上传快照比较，重复应用不误报，修改生�
   assert.ok(current.revision > revision);
   assert.equal(current.xhsPublicationVersion.changed, false);
   const edited = structuredClone(draft);
-  edited.slides[1].body = "修改后的正文";
+  edited.slides[1].body = "Edited body";
   current = await action("edit", { id: project.id, revision: current.revision, draft: edited });
   assert.equal(current.xhsPublicationVersion.changed, true);
   assert.equal((await action("get", { id: project.id })).xhsPublicationVersion.changed, true);
-  assert.equal(current.xhsPreparation.status, "published", "原发布确认应保留");
+  assert.equal(current.xhsPreparation.status, "published", "The original publication confirmation is preserved");
   current = await action("edit", { id: project.id, revision: current.revision, draft });
   assert.equal(current.xhsPublicationVersion.changed, false);
   assert.deepEqual(current.xhsPublications, history);

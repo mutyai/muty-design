@@ -1,41 +1,45 @@
+import collectionCopy from '../web/locales/templates/canvas-collections.zh-CN.json' with {type:'json'};
 import {randomUUID} from 'node:crypto';
 import {normalizeCanvasDocument} from './canvas-document.js';
 
 // Original, editable compositions informed by common social/editorial design patterns.
 // Reference records describe inspiration only; no Canva artwork or marketplace files are bundled.
 export const canvasCollectionCatalog = [
-  ['browser','灵感窗口','知识干货','模拟浏览器 · 搜索框 · 层叠窗口','#7772d6',['UI','学习','工具','效率']],
-  ['cornell','康奈尔笔记','知识干货','笔记分栏 · 重点标记 · 方格底纸','#3476ba',['笔记','学习','复盘','教育']],
-  ['comparison','左右对照','知识干货','双栏对照 · VS 标记 · 清晰分区','#6568ad',['对比','测评','选择','分析']],
-  ['roadmap','路线手册','知识干货','节点路线 · 编号索引 · 阅读路径','#397361',['路线','步骤','攻略','旅行']],
-  ['chalk','黑板课堂','知识干货','粉笔框线 · 板书留白 · 彩色注解','#436356',['课堂','教程','教育','知识']],
-  ['blueprint','蓝图档案','知识干货','工程标尺 · 档案标签 · 技术图纸','#256493',['蓝图','科技','研发','方法']],
-  ['swiss','瑞士网格','编辑文艺','红黑网格 · 非对称排版 · 巨型序号','#df4938',['极简','网格','观点','设计']],
-  ['newspaper','周末报纸','编辑文艺','报刊栏头 · 双栏阅读 · 复古印刷','#81735e',['报纸','复古','阅读','评论']],
-  ['ink','东方留白','编辑文艺','朱砂印记 · 水墨远山 · 宋体留白','#9d4635',['中国风','中式','诗词','文化']],
-  ['poetry','诗意书页','编辑文艺','竖向书脊 · 大号引文 · 安静纸色','#7d6989',['金句','诗歌','文艺','书单']],
-  ['cream','奶油日常','生活记录','柔和拱形 · 奶油粉绿 · 生活手札','#cba595',['奶油','生活','温柔','家居']],
-  ['polaroid','胶片来信','生活记录','拍立得画框 · 胶片孔 · 日期印记','#826550',['胶片','摄影','旅行','Plog']],
-  ['moodboard','灵感拼图','生活记录','大小拼图 · 色彩样本 · 视觉档案','#9c745d',['拼贴','拼图','Plog','家居']],
-  ['botanical','植物手记','生活记录','植物线描 · 细线画框 · 自然绿意','#567257',['植物','养生','自然','生活']],
-  ['receipt','生活小票','生活记录','票据锯齿 · 条码 · 日常清单','#7a7564',['小票','清单','咖啡','美食']],
-  ['pop','泡泡宣言','醒目海报','粉红棋盘 · 气泡描边 · 俏皮大字','#df65a2',['粉色','可爱','活动','大字']],
-  ['sale','热烈开场','醒目海报','红白票券 · 爆炸星 · 强烈节奏','#e3432f',['活动','促销','海报','双十一']],
-  ['neon','夜色电台','醒目海报','深色舞台 · 霓虹线条 · 节目单','#8b6ee0',['夜色','音乐','潮流','海报']],
-].map(([id,name,category,description,color,tags])=>({id,name,category,description,color,tags,version:1,featured:true,provenance:{kind:'original',inspiration:'Canva 小红书公开目录与通用编辑设计语汇'}}));
+  ['browser','#7772d6'],
+  ['cornell','#3476ba'],
+  ['comparison','#6568ad'],
+  ['roadmap','#397361'],
+  ['chalk','#436356'],
+  ['blueprint','#256493'],
+  ['swiss','#df4938'],
+  ['newspaper','#81735e'],
+  ['ink','#9d4635'],
+  ['poetry','#7d6989'],
+  ['cream','#cba595'],
+  ['polaroid','#826550'],
+  ['moodboard','#9c745d'],
+  ['botanical','#567257'],
+  ['receipt','#7a7564'],
+  ['pop','#df65a2'],
+  ['sale','#e3432f'],
+  ['neon','#8b6ee0'],
+].map(([id,color])=>({
+  id,...collectionCopy.catalog[id],color,version:1,featured:true,
+  provenance:{kind:'original',inspiration:'Canva public social-design catalog and common editorial design patterns'},
+}));
 
 const node=(type,extra)=>({type,id:randomUUID(),originX:'left',originY:'top',...extra});
 const rect=(x,y,w,h,fill,extra={})=>node('Rect',{left:x,top:y,width:w,height:h,fill,...extra});
 const circle=(x,y,r,fill,extra={})=>node('Circle',{left:x,top:y,width:r*2,height:r*2,radius:r,fill,...extra});
 const path=(x,y,w,h,commands,fill,extra={})=>node('Path',{left:x,top:y,width:w,height:h,path:commands,fill,...extra});
 const rule=(x,y,w,color,extra={})=>node('Line',{left:x,top:y,width:w,height:0,x1:0,y1:0,x2:w,y2:0,stroke:color,strokeWidth:2,fill:'transparent',...extra});
-const text=(value,x,y,w,h,size,fill,binding,extra={})=>node('Textbox',{name:({title:'页面标题',body:'页面正文',note:'页面附注',kicker:'栏目标题',footer:'项目署名',pageNumber:'页码'})[binding]||'装饰文字',text:String(value??''),left:x,top:y,width:w,height:h,fontSize:size,fontFamily:'PingFang SC',fill,lineHeight:1.35,splitByGrapheme:true,...(binding?{binding,role:['title','body'].includes(binding)?binding:'decoration'}:{}),...extra});
+const text=(value,x,y,w,h,size,fill,binding,extra={})=>node('Textbox',{name:({title:'Page title',body:'Page body',note:'Page note',kicker:'Section title',footer:'Project byline',pageNumber:'Page number'})[binding]||'Decorative text',text:String(value??''),left:x,top:y,width:w,height:h,fontSize:size,fontFamily:'PingFang SC',fill,lineHeight:1.35,splitByGrapheme:true,...(binding?{binding,role:['title','body'].includes(binding)?binding:'decoration'}:{}),...extra});
 function split(value,count){const parts=[];let cursor=0;for(let i=0;i<count;i++){let end=i===count-1?value.length:Math.round((i+1)*value.length/count);if(i<count-1){const boundary=value.indexOf('\n',Math.max(cursor,end-25));if(boundary>=cursor&&boundary<end+35)end=boundary+1;}parts.push(value.slice(cursor,end));cursor=end;}return parts;}
 
 export function createCollectionDocument(id,content={},image=null){
   const item=canvasCollectionCatalog.find(t=>t.id===id);if(!item)return null;
   const variant=content.variant||(content.kind==='cover'?'cover':content.kind==='summary'?'closing':'content'),cover=variant==='cover',closing=variant==='closing';
-  const title=String(content.title??'给生活一个新的视角'),body=String(content.body??'记录观察，整理经验。\n把值得分享的想法留在这一页。');
+  const title=String(content.title??collectionCopy.labels.defaultTitle),body=String(content.body??collectionCopy.labels.defaultBody);
   let bg='#faf8f2',ink='#25282b',muted='#777b7c',accent=item.color,objects=[];
   const add=(...nodes)=>objects.push(...nodes);
   const T=(value,x,y,w,h,size,color,binding,extra)=>add(text(value,x,y,w,h,size,color,binding,extra));
@@ -43,11 +47,11 @@ export function createCollectionDocument(id,content={},image=null){
   const B=(x,y,w,h,size=37,color=ink,extra={})=>T(body,x,y,w,h,size,color,'body',extra);
   const columns=(frames,size=35,color=ink)=>split(body,frames.length).forEach((v,i)=>T(v,...frames[i],size,color,'body',{bindingJoin:'concat'}));
   const grid=(step=55,color='#e4e4de',x=0,y=0,w=1080,h=1440)=>{for(let a=x;a<x+w;a+=step)add(rule(a,y,h,color,{angle:90,strokeWidth:1}));for(let b=y;b<y+h;b+=step)add(rule(x,b,w,color,{strokeWidth:1}));};
-  const star=(x,y,r,color,points=8)=>{const cmd=[];for(let i=0;i<points*2;i++){const a=i*Math.PI/points-Math.PI/2,rad=i%2?r*.48:r;cmd.push([i?'L':'M',r+Math.cos(a)*rad,r+Math.sin(a)*rad]);}cmd.push(['Z']);add(path(x,y,r*2,r*2,cmd,color,{name:'放射星装饰'}));};
+  const star=(x,y,r,color,points=8)=>{const cmd=[];for(let i=0;i<points*2;i++){const a=i*Math.PI/points-Math.PI/2,rad=i%2?r*.48:r;cmd.push([i?'L':'M',r+Math.cos(a)*rad,r+Math.sin(a)*rad]);}cmd.push(['Z']);add(path(x,y,r*2,r*2,cmd,color,{name:'Starburst'}));};
   const scene=(x,y,w,h,palette=['#b9c8bb','#e7c991','#6d8b78'])=>{
-    add(rect(x,y,w,h,palette[0],{name:image?'图片画框':'可替换插画画框'}));
-    if(image){const scale=Math.max(w/image.width,h/image.height),iw=w/scale,ih=h/scale;add(node('Image',{name:'可替换配图',assetRef:image.assetRef,left:x,top:y,width:iw,height:ih,scaleX:scale,scaleY:scale,cropX:(image.width-iw)/2,cropY:(image.height-ih)/2}));}
-    else {add(circle(x+w*.68,y+h*.12,Math.min(w,h)*.105,palette[1]),path(x,y+h*.35,w,h*.65,[['M',0,h*.65],['L',0,h*.4],['Q',w*.28,-h*.25,w*.5,h*.3],['Q',w*.75,-h*.03,w,h*.12],['L',w,h*.65],['Z']],palette[2],{name:'山丘插画'}));}
+    add(rect(x,y,w,h,palette[0],{name:image?'Image frame':'Replaceable illustration frame'}));
+    if(image){const scale=Math.max(w/image.width,h/image.height),iw=w/scale,ih=h/scale;add(node('Image',{name:'Replaceable artwork',assetRef:image.assetRef,left:x,top:y,width:iw,height:ih,scaleX:scale,scaleY:scale,cropX:(image.width-iw)/2,cropY:(image.height-ih)/2}));}
+    else {add(circle(x+w*.68,y+h*.12,Math.min(w,h)*.105,palette[1]),path(x,y+h*.35,w,h*.65,[['M',0,h*.65],['L',0,h*.4],['Q',w*.28,-h*.25,w*.5,h*.3],['Q',w*.75,-h*.03,w,h*.12],['L',w,h*.65],['Z']],palette[2],{name:'Hillside illustration'}));}
   };
   const label=(v,x,y,w,color=accent)=>{add(rect(x,y,w,49,color,{rx:24,ry:24}));T(v,x+14,y+8,w-28,34,22,'#ffffff',null,{textAlign:'center'});};
 
@@ -57,7 +61,7 @@ export function createCollectionDocument(id,content={},image=null){
       add(rect(92,218,910,1040,'#dad8e8',{rx:28,ry:28}),rect(65,185,930,1050,'#ffffff',{rx:28,ry:28,stroke:'#d2cede',strokeWidth:2}),rect(65,185,930,90,'#e4e0f1',{rx:25,ry:25}));
       for(let i=0;i<3;i++)add(circle(103+i*32,216,9,['#e79b9b','#edcb81','#a3c5af'][i]));
       T('my workspace / ideas',260,211,650,42,23,muted);
-      if(cover){add(rect(120,325,820,94,'#f7f5fb',{rx:18,ry:18,stroke:'#e6e0ef',strokeWidth:2}));T('⌕  把问题写下来',150,348,735,45,29,muted);H(122,495,805,290,92);add(rect(115,845,830,295,'#f4f1fb',{rx:22,ry:22}));B(150,881,760,220,36);}
+      if(cover){add(rect(120,325,820,94,'#f7f5fb',{rx:18,ry:18,stroke:'#e6e0ef',strokeWidth:2}));T(collectionCopy.labels.browserSearch,150,348,735,45,29,muted);H(122,495,805,290,92);add(rect(115,845,830,295,'#f4f1fb',{rx:22,ry:22}));B(150,881,760,220,36);}
       else if(closing){T('✓',450,337,200,130,105,accent);H(135,520,790,255,87,ink,{textAlign:'center'});B(145,885,790,235,37,ink,{textAlign:'center'});}
       else {H(125,333,810,190,71);add(rect(120,565,820,590,'#f6f4fa',{rx:15,ry:15}),rect(120,565,12,590,accent));B(160,605,735,490,36);}
       break;
@@ -65,18 +69,18 @@ export function createCollectionDocument(id,content={},image=null){
     case 'cornell': {
       bg='#fffef8';ink='#293b51';muted='#7692a7';grid(56,'#e9edf0');add(rect(0,0,1080,130,'#dceaf4'));
       const divider=cover?440:closing?1040:330;add(rule(105,divider,885,accent,{strokeWidth:3}));if(!closing)add(rule(295,divider+32,cover?765:880,'#b3cce0',{angle:90}));
-      if(cover){H(92,175,900,255,84);T('关键词\n\n观察\n\n方法',108,480,155,650,29,accent);B(340,470,615,720,37);}
-      else if(closing){T('SUMMARY',95,220,850,70,33,accent);H(95,360,880,270,88);B(108,765,855,230,36);T('把收获写在这里，让下一次行动更明确。',108,1110,840,100,29,muted);}
-      else {H(92,178,910,120,65);T('NOTES\n\n问题\n\n线索',105,395,170,700,27,accent);B(365,395,590,785,36);}
+      if(cover){H(92,175,900,255,84);T(collectionCopy.labels.cornellCoverNotes,108,480,155,650,29,accent);B(340,470,615,720,37);}
+      else if(closing){T('SUMMARY',95,220,850,70,33,accent);H(95,360,880,270,88);B(108,765,855,230,36);T(collectionCopy.labels.cornellRecap,108,1110,840,100,29,muted);}
+      else {H(92,178,910,120,65);T(collectionCopy.labels.cornellQuestions,105,395,170,700,27,accent);B(365,395,590,785,36);}
       break;
     }
     case 'comparison': {
       bg='#f6f5fa';ink='#27233c';H(80,200,920,cover?275:190,cover?91:74);
       const top=cover?585:closing?685:485,bottom=1265,half=440;add(rect(76,top,half,bottom-top,'#e8e6f5',{rx:24,ry:24}),rect(548,top,half,bottom-top,'#e1eee8',{rx:24,ry:24}));
-      label(closing?'保留':'观察 A',108,top+27,185,'#7776ab');label(closing?'行动':'观察 B',580,top+27,185,'#508471');
+      label(closing?collectionCopy.labels.compareKeep:collectionCopy.labels.compareObservationA,108,top+27,185,'#7776ab');label(closing?collectionCopy.labels.compareAction:collectionCopy.labels.compareObservationB,580,top+27,185,'#508471');
       columns([[110,top+111,365,bottom-top-155],[584,top+111,365,bottom-top-155]],35);
       add(circle(492,top+20,46,'#ffffff'));T('VS',503,top+45,73,50,30,accent,null,{fontWeight:'bold',textAlign:'center'});
-      if(closing)T('做出适合自己的选择',85,500,890,100,38,muted);break;
+      if(closing)T(collectionCopy.labels.compareClosing,85,500,890,100,38,muted);break;
     }
     case 'roadmap': {
       bg='#f2f2df';ink='#314b3e';muted='#748473';grid(90,'#e4e6cf');
@@ -119,8 +123,8 @@ export function createCollectionDocument(id,content={},image=null){
     }
     case 'ink': {
       bg='#f7f3e9';ink='#343d38';muted='#96998b';accent='#a24c38';
-      for(let i=0;i<4;i++)add(path(0,1000+i*45,1080,330,[['M',0,330],['L',0,230-i*15],['Q',260,-130+i*30,540,145],['Q',790,-20,1080,120],['L',1080,330],['Z']],['#e7e9de','#d9dfd3','#c4cfc2','#b0bead'][i],{name:'水墨远山',opacity:.66}));
-      add(rect(899,215,72,90,accent,{rx:3,ry:3}));T('记',914,233,42,60,36,'#fff4e7',null,{fontFamily:'Songti SC'});
+      for(let i=0;i<4;i++)add(path(0,1000+i*45,1080,330,[['M',0,330],['L',0,230-i*15],['Q',260,-130+i*30,540,145],['Q',790,-20,1080,120],['L',1080,330],['Z']],['#e7e9de','#d9dfd3','#c4cfc2','#b0bead'][i],{name:'Ink mountains',opacity:.66}));
+      add(rect(899,215,72,90,accent,{rx:3,ry:3}));T(collectionCopy.labels.inkSeal,914,233,42,60,36,'#fff4e7',null,{fontFamily:'Songti SC'});
       if(cover){H(105,330,760,335,104,ink,{fontFamily:'Songti SC',lineHeight:1.48});B(115,830,780,255,37);}
       else if(closing){T('“',95,240,260,190,175,accent,null,{fontFamily:'Georgia'});H(160,490,760,310,93,ink,{fontFamily:'Songti SC'});B(160,940,750,210,35);}
       else {H(115,240,730,210,77,ink,{fontFamily:'Songti SC'});B(115,580,810,555,37);}
@@ -131,7 +135,7 @@ export function createCollectionDocument(id,content={},image=null){
       if(cover){T('READ / FEEL / REMEMBER',120,240,850,70,27,muted);H(120,465,830,310,92,ink,{fontFamily:'Songti SC'});B(120,990,820,200,36);}
       else if(closing){T('”',685,200,300,270,260,accent,null,{fontFamily:'Georgia'});H(135,540,810,290,87,ink,{fontFamily:'Songti SC'});B(135,1000,800,200,35);}
       else {H(120,240,830,200,75,ink,{fontFamily:'Songti SC'});add(rule(120,515,95,accent));B(120,625,830,570,37);}
-      T('一页 / 一种心情',1000,365,30,650,23,muted);break;
+      T(collectionCopy.labels.poetrySpine,1000,365,30,650,23,muted);break;
     }
     case 'cream': {
       bg='#f3ece1';ink='#554a40';muted='#aa9684';accent='#b58f80';
@@ -159,10 +163,10 @@ export function createCollectionDocument(id,content={},image=null){
     }
     case 'botanical': {
       bg='#f1f3e8';ink='#3f5944';muted='#839078';accent='#638066';add(rect(65,190,950,1060,'transparent',{stroke:'#b1bda4',strokeWidth:2}));
-      const leaf=(x,y,w,h,angle)=>add(path(x,y,w,h,[['M',0,h],['Q',-w*.08,h*.12,w,0],['Q',w*1.05,h*.86,0,h],['Z']],'#adbea0',{angle,name:'独立叶片'}));
+      const leaf=(x,y,w,h,angle)=>add(path(x,y,w,h,[['M',0,h],['Q',-w*.08,h*.12,w,0],['Q',w*1.05,h*.86,0,h],['Z']],'#adbea0',{angle,name:'Leaf'}));
       for(let i=0;i<4;i++){leaf(785+i*20,200+i*55,100,170,25+i*8);leaf(60+i*28,1050+i*20,90,150,-45-i*6);}
       if(cover){T('SLOW / GROW',110,280,700,55,29,accent);H(115,485,790,310,96,ink,{fontFamily:'Songti SC'});B(125,965,790,205,36);}
-      else if(closing){T('把日子种成喜欢的样子',115,275,760,65,30,accent);H(120,530,790,280,91,ink,{fontFamily:'Songti SC'});B(125,900,790,280,35);}
+      else if(closing){T(collectionCopy.labels.botanicalClosing,115,275,760,65,30,accent);H(120,530,790,280,91,ink,{fontFamily:'Songti SC'});B(125,900,790,280,35);}
       else {H(112,280,790,195,75,ink,{fontFamily:'Songti SC'});add(rule(120,550,740,'#a6b79b'));B(120,625,790,535,37);}
       break;
     }

@@ -5,11 +5,11 @@ const same=(slide,record)=>['title','body','note'].every(k=>slide[k]===record.re
 // Extractive condensation: never invent a statement, and always retain units containing
 // numbers, named technical tokens, definitions, conditions, negation or uncertainty.
 export function condenseBody(body,budget=170){
- const units=body.split(/\n+|(?<=[。！？；])(?=[^\n])/u).map(s=>s.trim()).filter(s=>s&&!/^[•·●\-\s]+$/.test(s));
+ const units=body.split(/\n+|(?<=[\u3002\uff01\uff1f\uff1b])(?=[^\n])/u).map(s=>s.trim()).filter(s=>s&&!/^[•·●\-\s]+$/.test(s));
  const seen=new Set(),unique=units.filter(s=>{const key=s.replace(/^[•·●]\s*/,'').replace(/\s+/g,'');if(seen.has(key))return false;seen.add(key);return true;});
  if(body.length<=budget&&units.length<=8)return {body,changed:false};
- const protectedUnit=s=>/\d|[A-Za-z][A-Za-z_]{1,}|不|无|未|非|仅|只|必须|应当|需|禁止|避免|如果|若|除非|除外|可能|可以|建议|通常|一般|条件|前提|风险|定义|是指|意味着|取决于|至少|至多|最多|最少|不得|不可|相关|因果/.test(s);
- const score=s=>protectedUnit(s)?100:/^(总的来说|综上所述|不难发现|值得一提|希望大家|我们可以看到|简单来说|举个例子)/.test(s)?0:2;
+ const protectedUnit=s=>/\d|[A-Za-z][A-Za-z_]{1,}|\u4e0d|\u65e0|\u672a|\u975e|\u4ec5|\u53ea|\u5fc5\u987b|\u5e94\u5f53|\u9700|\u7981\u6b62|\u907f\u514d|\u5982\u679c|\u82e5|\u9664\u975e|\u9664\u5916|\u53ef\u80fd|\u53ef\u4ee5|\u5efa\u8bae|\u901a\u5e38|\u4e00\u822c|\u6761\u4ef6|\u524d\u63d0|\u98ce\u9669|\u5b9a\u4e49|\u662f\u6307|\u610f\u5473\u7740|\u53d6\u51b3\u4e8e|\u81f3\u5c11|\u81f3\u591a|\u6700\u591a|\u6700\u5c11|\u4e0d\u5f97|\u4e0d\u53ef|\u76f8\u5173|\u56e0\u679c/.test(s);
+ const score=s=>protectedUnit(s)?100:/^(\u603b\u7684\u6765\u8bf4|\u7efc\u4e0a\u6240\u8ff0|\u4e0d\u96be\u53d1\u73b0|\u503c\u5f97\u4e00\u63d0|\u5e0c\u671b\u5927\u5bb6|\u6211\u4eec\u53ef\u4ee5\u770b\u5230|\u7b80\u5355\u6765\u8bf4|\u4e3e\u4e2a\u4f8b\u5b50)/.test(s)?0:2;
  const keep=new Set(unique.map((s,i)=>score(s)>=100||i===0?i:-1).filter(i=>i>=0));
  let used=[...keep].reduce((n,i)=>n+unique[i].length,0);
  for(let i=0;i<unique.length;i++)if(!keep.has(i)&&score(unique[i])>0&&used+unique[i].length<=budget){keep.add(i);used+=unique[i].length;}
@@ -18,7 +18,7 @@ export function condenseBody(body,budget=170){
  const result=unique.filter((_,i)=>keep.has(i)).join('\n');return {body:result||body,changed:result!==body};
 }
 export function contentPlan(draft,slideIndex,scope,mode){
- if(!['smart','full'].includes(mode))throw Error('请选择智能适配或保留全文');
+ if(!['smart','full'].includes(mode))throw Error('select_template_adaptation_mode');
  const next=structuredClone(draft),start=scope==='deck'?0:slideIndex,end=scope==='deck'?next.slides.length:slideIndex+1;
  let from=start,to=end;
  const unsafe=new Set(next.slides.filter(s=>s.templateContent&&!same(s,s.templateContent)).map(s=>s.templateContent.id));

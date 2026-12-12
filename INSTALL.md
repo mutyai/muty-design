@@ -1,45 +1,47 @@
-# Muty Design 0.2.0-rc.3 同事安装说明
+# Install Muty Design on macOS
 
-本版面向 macOS 内部试用；已在 Apple Silicon Mac 验证。不是免运行环境的独立桌面 App。
+[Simplified Chinese installation guide](web/locales/documentation/INSTALL.zh-CN.md)
 
-1. 安装 Codex，并确保 Codex CLI 可用。AI 功能第一次使用时需本人登录。
-2. 将压缩包解压到稳定目录，例如 `~/Applications/MutyDesign`，不要从压缩包预览或临时目录启动。
-3. 双击 `Install.command`。启动器优先复用 Node.js 22+，Apple Silicon 分发包自带备用 Node；源码包缺少兼容 Node 时会下载校验后的专用版本。无需手工配置 Node。源码包会联网安装锁定的插件依赖。
-4. 安装会先验证启动和工具列表，再注册插件，不提前下载文档或绘图组件。在 Codex 新建对话，启用 Muty Design，输入“打开 Muty Design”。若组织禁止本地插件，需要管理员允许。
-5. 首次读取文档时检查 Python 3.10+ 和所需解析库；缺少时由界面确认后准备独立环境。首次预览、排版或导出时尝试复用 Chrome、Edge 或现有 Playwright 浏览器，均不可用才提示下载专用绘图组件。准备中可取消，失败可重试，创作输入保留。
-6. Google Chrome 只在小红书上传时要求；麦克风和语音权限只在点击语音输入时申请。未安装或未授权不影响普通创作。
-7. 出现问题时，在解压目录运行 `/bin/sh scripts/launch.sh --script scripts/doctor.mjs`。可选组件未准备不会被判为安装失败。
+These instructions cover the local Codex plugin. The prebuilt package was verified on Apple Silicon.
 
-预装依赖包名称包含 darwin-arm64，只用于 Apple Silicon Mac。Intel Mac 请用 source 包在目标机器安装依赖；Intel 路径尚未实机验证。自动下载需访问 Node.js、GitHub、Python 包仓库和 Playwright 下载服务；下载失败不会改用未校验的 Node/Python。
+1. Install Codex and make sure the Codex CLI is available. Sign in before using AI features.
+2. Extract the archive to a stable folder such as `~/Applications/MutyDesign`.
+3. Run `Install.command` from the extracted folder. The launcher uses an installed Node.js 22 or newer when available. The Apple Silicon package includes a fallback runtime. A source package downloads a verified runtime when needed and installs the locked dependencies.
+4. The installer checks that the plugin starts and exposes its tools before registering it. Start a new Codex chat, enable Muty Design, and ask to open the workbench. On managed devices, local plugins may require administrator approval.
+5. On first use, the workbench checks for the components needed to read documents, preview designs, or export. It reuses available tools and prepares an isolated environment when you approve the download. You can cancel or retry without losing your input.
+6. Google Chrome is required for the Xiaohongshu upload workflow. The microphone and speech recognition prompts appear when you start dictation.
+7. For diagnostics, run `/bin/sh scripts/launch.sh --script scripts/doctor.mjs` in the extracted folder. The check distinguishes optional components from installation failures.
 
-## 保存、隐私、备份
+Archives marked `darwin-arm64` are for Apple Silicon. On Intel Macs, use the source package and install its dependencies on the target machine. The Intel installation path has not been verified on a physical Intel Mac. Automatic setup uses the Node.js, GitHub, Python package, and Playwright download services and verifies the downloaded runtimes.
 
-每位用户使用自己的本地资料和自己的 Codex 登录。默认数据目录为 `~/Documents/内容工作台`（为兼容旧版本保留此名称）；可用 `CONTENT_STUDIO_HOME` 指定独立目录。作品、个人模板、浏览器登录会话及缓存都不随安装包分发。迁移前退出工作台，再复制整个数据目录；浏览器登录状态与个人凭据不建议分享。AI 生成会把选取的相关资料发送给用户配置的 AI 服务，不等于离线处理。
+## Data, privacy, and backups
 
-公共模板来自只读 HTTPS 索引，不需要提供 Supabase 发布密钥。自建索引可设置 `CONTENT_STUDIO_TEMPLATE_CATALOG`。网络不可用时使用内置模板和已有缓存。
+Each user works with their own files and Codex account. The default workspace is the existing Muty Design data folder under `~/Documents`. The [Simplified Chinese guide](web/locales/documentation/INSTALL.zh-CN.md) gives its historical name. Set `CONTENT_STUDIO_HOME` to use a different folder. The installation archive excludes projects, personal templates, browser sessions, and caches. Quit the workbench before copying the data folder to back it up or migrate it. Keep browser sessions and personal credentials private. AI features send relevant selected material to the configured provider.
 
-扫描 PDF 还需要 Poppler（pdftoppm）；旧版 DOC/PPT/XLS 和 OpenDocument 转换需要 LibreOffice。缺少时会明确报错，不会假装已经读取；普通文本、现代 Office 文件和有文字的 PDF 不依赖这两个可选工具。
+Public templates use a read-only HTTPS index. Set `CONTENT_STUDIO_TEMPLATE_CATALOG` to use a self-hosted index. The built-in templates and any cached entries remain usable offline.
 
-## 语音与发布
+Document parsing uses Python 3.10 or later and the required parsing libraries. Scanned PDFs require Poppler (`pdftoppm`). Legacy DOC, PPT, and XLS files and OpenDocument conversion require LibreOffice. Text, modern Office files, and text-bearing PDFs can be read without those two optional tools.
 
-Apple Silicon 依赖包预置语音组件；首次听写仍需本人授权麦克风和语音识别，中文离线识别需系统支持。源码/其他架构需要 Xcode Command Line Tools 编译语音组件。预置组件为 ad-hoc 签名，尚未做 Apple Developer ID 签名/公证；若组织设备策略拒绝，不建议绕过策略，可先使用文字输入。
+## Dictation and publishing
 
-小红书上传由用户自己登录 Chrome 并最终确认发布。首次上线前先用非敏感素材完成：添加资料 → 生成大纲 → 修改设计 → 导出 → 关闭重开。不要用自动发布功能替代本人确认。
+The Apple Silicon package includes the voice helper. The first dictation request requires microphone and speech recognition permission, and offline Chinese recognition requires system support. Source installations need Xcode Command Line Tools to compile the helper. The bundled helper uses ad-hoc signing. On a managed device that blocks it, use keyboard input.
 
-## 升级和卸载
+For Xiaohongshu uploads, sign in to Chrome and confirm publication yourself. For a first run with sample material, add a source, generate an outline, edit and export the design, then close and reopen it.
 
-新版本解压到新目录并再次运行安装脚本；如果旧版在运行，先关闭旧服务再打开新版。卸载运行 `codex plugin remove muty-design-local@muty-design`（具体参数以本机 `codex plugin remove --help` 为准）。卸载插件不删除作品；是否删除数据目录由用户决定。
+## Upgrade or uninstall
 
-安装方式依据：https://developers.openai.com/plugins/build/plugins
+Extract upgrades to a new folder and rerun the installer. Stop the old workbench before starting the new version. Keep one active Muty Design installation to avoid duplicate services during upgrades.
 
-## 对话创作与连接排查
+Uninstall the plugin with `codex plugin remove muty-design-local@muty-design`. Check `codex plugin remove --help` for your installed CLI. Uninstalling keeps local projects.
 
-新对话应直接提供 create_design/get_creation_task 等具名工具；可运行 `/bin/sh scripts/launch.sh --script scripts/check-plugin.mjs` 检查握手及工具目录。若工具未出现，请刷新插件连接或新建对话；不要让 AI 读源码、编写临时客户端来绕过连接失败。升级时应只启用一个 Muty Design 安装，避免旧市场同名服务覆盖；停用旧安装不删除本机作品。
+[Codex plugin documentation](https://developers.openai.com/plugins/build/plugins)
 
-非交互式自动验收需要事先为本次测试明确授权所需工具；never 审批模式会拒绝需要确认的写入，不应伪装只读工具或静默改用户的全局权限。普通使用按宿主提示授权即可。
+## Check the tool connection
 
-## 源码开发与验证
+A new chat should offer named tools such as `create_design` and `get_creation_task`. Run `/bin/sh scripts/launch.sh --script scripts/check-plugin.mjs` to check the handshake and tool list. If tools are missing, refresh the connection or start a new chat. Scope any unattended acceptance-test authorization to that test session. For regular use, follow the host's approval prompts.
 
-在源码根目录 执行 `npm run dev`，使用终端新输出的完整本机地址打开浏览器测试。开发服务使用空闲端口，读取现有作品数据，不修改已安装插件的代码副本。该地址包含本机会话凭证，不要对外分享。
+## Develop and verify from source
 
-另开终端在同一目录执行 `npm run dev:check`：应显示“已确认正在运行源码”及源码目录。已安装插件不会因源码更改而自动更新；仅重启 Codex 也不会将源码同步到插件副本。前端修改后刷新源码预览页面；服务端修改后先结束开发服务，再重新运行 `npm run dev` 并使用新地址。
+Run `npm run dev` from the repository root and open the complete local URL printed in the terminal. The dev server uses an available port and reads the existing workspace data. Keep its session URL private.
+
+In a second terminal, run `npm run dev:check` from the same directory to verify that the workbench serves the source checkout. Refresh the dev page after frontend changes. After backend changes, restart `npm run dev` and use the newly printed URL. Install or update the plugin separately when you want the installed copy to use the new source.

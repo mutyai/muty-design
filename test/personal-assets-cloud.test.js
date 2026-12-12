@@ -16,7 +16,7 @@ test('configured material library lists and reads Supabase assets without the lo
     const png=await sharp({create:{height:12,width:16,channels:4,background:'#12aaff'}}).png().toBuffer();
     const sha256=createHash('sha256').update(png).digest('hex');
     const ref={path:'objects/'+sha256+'.png',sha256,bytes:png.length};
-    const item={id:'a'.repeat(64),name:'云端测试图',category:'图片',source:'https://example.com/source',license:'CC0',files:{original:ref,still:ref,thumbnail:ref}};
+    const item={id:'a'.repeat(64),name:'Cloud sample image',category:'photos',source:'https://example.com/source',license:'CC0',files:{original:ref,still:ref,thumbnail:ref}};
     globalThis.fetch=async url=>{
       assert.equal(url.host,'fixture.supabase.co');
       assert.match(url.pathname,/\/public\/lex-materials\/personal-assets\/v1\//);
@@ -24,7 +24,7 @@ test('configured material library lists and reads Supabase assets without the lo
       assert.ok(url.pathname.endsWith(ref.path));
       return new Response(png);
     };
-    const data=await listPersonalAssets({category:'图片',query:'云端'});
+    const data=await listPersonalAssets({category:'photos',query:'Cloud'});
     assert.equal(data.total,1);
     assert.equal(data.items[0].files,undefined);
     assert.match((await personalAssetPreview(item.id)).dataUrl,/^data:image\/png;base64,/);

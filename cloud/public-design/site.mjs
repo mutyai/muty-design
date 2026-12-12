@@ -91,7 +91,7 @@ function pageHtml(key, locale, page) {
   <header class="site-header">
     <a class="brand" href="${href('overview')}"><img src="/design/muty-logo.png" width="30" height="30" alt=""> Muty Design</a>
     <nav aria-label="${labels.nav}">${nav}</nav>
-    <a class="language" lang="${alternate}" hreflang="${alternate}" href="${fullUrl(key, alternate)}">${en ? '简体中文' : 'English'}</a>
+    <a class="language" lang="${alternate}" hreflang="${alternate}" href="${fullUrl(key, alternate)}">${escapeHtml(locales[alternate].languageName)}</a>
   </header>
   <main>
     <section class="hero">

@@ -1,9 +1,9 @@
 name: Local AI connector
 on:
   push:
-    paths: ['native/codex/**', 'cloud/browser-models.js', 'test/local-codex-smoke.mjs', '.github/workflows/codex-connector.yml']
+    paths: ['native/codex/**', 'web/locales/connector/**', 'cloud/browser-models.js', 'test/local-codex-smoke.mjs', '.github/workflows/codex-connector.yml']
   pull_request:
-    paths: ['native/codex/**', 'cloud/browser-models.js', 'test/local-codex-smoke.mjs', '.github/workflows/codex-connector.yml']
+    paths: ['native/codex/**', 'web/locales/connector/**', 'cloud/browser-models.js', 'test/local-codex-smoke.mjs', '.github/workflows/codex-connector.yml']
 jobs:
   smoke:
     strategy:

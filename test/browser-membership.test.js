@@ -31,13 +31,13 @@ test('member selects platform AI, sees monthly credits, and own providers never 
   });
   await page.locator('[data-provider-list] button').filter({hasText:'Muty AI'}).click();
   assert.equal(await page.locator('.membership-card').count(),0);
-  await page.getByRole('button',{name:'使用 Muty AI'}).click();
+  await page.getByRole('button',{name:'\u4f7f\u7528 Muty AI'}).click();
   const result=await page.evaluate(async()=>{
     const models=await import('./browser-models.js');
     return [models.modelSettings().model,models.artworkCapabilities({id:'custom'}).generate];
   });
   assert.deepEqual(result,['muty-ai',false]);
-  await page.getByText('AI 配图',{exact:true}).waitFor();
+  await page.getByText('AI \u914d\u56fe',{exact:true}).waitFor();
   const locked=await page.evaluate(async()=>{
     window.mutyMembership.current=()=>({plan:'free'});
     const models=await import('./browser-models.js');
@@ -49,18 +49,18 @@ test('member selects platform AI, sees monthly credits, and own providers never 
     const service={...window.mutyMembership,summary:async()=>({plan:'creator',remaining:9857,credits:10000,used_bytes:1000000})};
     mountMembership(document.body,service,{home:'/'});
   });
-  await page.getByRole('button',{name:'当前方案',exact:true}).waitFor();
+  await page.getByRole('button',{name:'\u5f53\u524d\u65b9\u6848',exact:true}).waitFor();
   assert.equal(await page.locator('.membership-card').count(),3);
   assert.deepEqual(await page.locator('.membership-card h2').allTextContents(),['Free','Plus','Pro']);
-  assert.match(await page.locator('[data-plan=free]').textContent(),/最多保存 100 个作品/);
+  assert.match(await page.locator('[data-plan=free]').textContent(),/\u6700\u591a\u4fdd\u5b58 100 \u4e2a\u4f5c\u54c1/);
   assert.match(await page.locator('[data-plan=free]').textContent(),/PowerPoint/);
-  assert.match(await page.locator('[data-plan=creator]').textContent(),/重新排版/);
-  assert.match(await page.locator('[data-plan=ai]').textContent(),/多渠道版本/);
+  assert.match(await page.locator('[data-plan=creator]').textContent(),/\u91cd\u65b0\u6392\u7248/);
+  assert.match(await page.locator('[data-plan=ai]').textContent(),/\u591a\u6e20\u9053\u7248\u672c/);
   assert.match(await page.locator('[data-plan=ai]').textContent(),/50,000/);
   assert.match(await page.locator('[data-plan=creator]').textContent(),/10,000/);
-  assert.equal(await page.getByText('次标准请求',{exact:false}).count(),0);
+  assert.equal(await page.getByText('\u6b21\u6807\u51c6\u8bf7\u6c42',{exact:false}).count(),0);
   assert.equal(await page.locator('.membership-overview').count(),0);
-  assert.ok(await page.getByRole('button',{name:'当前方案',exact:true}).isDisabled());
+  assert.ok(await page.getByRole('button',{name:'\u5f53\u524d\u65b9\u6848',exact:true}).isDisabled());
   let selectedRequests=0,unselectedRequests=0;
   await page.route('https://selected.example/**',route=>{
     selectedRequests++;

@@ -21,5 +21,5 @@ export const documentExtensions = new Set([
   ".epub", ".eml", ".mht", ".mhtml",
 ]);
 export const localExtensions = new Set([...textExtensions, ...imageExtensions, ...documentExtensions]);
-export const localFormatSummary = "PDF、Word（DOC/DOCX）、PowerPoint（PPT/PPTX）、Excel（XLS/XLSX）、OpenDocument、RTF、EPUB、文本与代码，以及常见图片格式";
+export const localFormatSummary = "PDF, Word (DOC/DOCX), PowerPoint (PPT/PPTX), Excel (XLS/XLSX), OpenDocument, RTF, EPUB, text, code, and common image formats";
 export const localImportLimits = { documentMB: 100, imageMB: 20, textMB: 20 };

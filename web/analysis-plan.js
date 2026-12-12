@@ -48,8 +48,8 @@ export function analysisPlan(allSources, selectedIds) {
   const sources = allSources.filter((source) => selected.has(source.id) && !source.archived);
   const known = new Set(sources.map((source) => source.id));
   const errors = [];
-  if (!sources.length) errors.push("请至少选择一份资料");
-  if ([...selected].some((id) => !known.has(id))) errors.push("所选资料已变化，请重新选择");
+  if (!sources.length) errors.push("analysis_requires_a_source");
+  if ([...selected].some((id) => !known.has(id))) errors.push("analysis_source_selection_changed");
   const metrics = sources.map((source) => source.analysisMetrics || analysisMetrics(source));
   const textCharacters = metrics.reduce((sum, item) => sum + item.textCharacters, 0);
   const characters = 2 + metrics.reduce((sum, item) => sum + item.recordCharacters + 1, 0);
@@ -57,7 +57,7 @@ export function analysisPlan(allSources, selectedIds) {
   const direct = sources.length <= analysisLimits.sources && imageCount <= analysisLimits.images && characters <= analysisLimits.materialCharacters;
   const groups = new Set();
   sources.forEach((source, index) => {
-    if (!metrics[index].textCharacters && !(source.images || []).length) errors.push(`“${source.title}”没有可读取的文字或图片`);
+    if (!metrics[index].textCharacters && !(source.images || []).length) errors.push("analysis_source_has_no_readable_content");
     const key = source.origin?.url || source.origin?.path || source.id;
     groups.add(key);
   });
@@ -65,7 +65,7 @@ export function analysisPlan(allSources, selectedIds) {
   for (const part of metrics.flatMap((item) => item.parts)) {
     units++;
     const nextImages = new Set([...images, ...part.imageKeys]);
-    if (part.characters + 2 > analysisLimits.materialCharacters || part.imageKeys.length > analysisLimits.images) errors.push("一段资料的标题或来源信息异常，无法安全分批读取");
+    if (part.characters + 2 > analysisLimits.materialCharacters || part.imageKeys.length > analysisLimits.images) errors.push("analysis_source_metadata_too_large");
     if (count && (size + part.characters > analysisLimits.materialCharacters || count >= analysisLimits.readingUnits || nextImages.size > analysisLimits.images)) {
       batches++; size = 2; count = 0; images = new Set();
     }
@@ -77,6 +77,7 @@ export function analysisPlan(allSources, selectedIds) {
     valid: !errors.length, errors: [...new Set(errors)], strategy: direct ? "direct" : "batched",
     sourceCount: sources.length, materialCount: groups.size, textCharacters, serializedCharacters: characters,
     imageCount, unitCount: units, batchCount: sources.length ? direct ? 1 : batches : 0,
-    message: !sources.length ? "添加资料后即可开始" : direct ? "所选资料可直接分析" : `资料较多，将自动分批分析 ${groups.size} 份资料，无需减少选择。`,
+    message: !sources.length ? "analysis_add_sources_to_begin" : direct ? "analysis_sources_ready_for_direct_reading" : "analysis_sources_will_be_read_in_batches",
+    ...(sources.length && !direct ? { messageValues: { count: groups.size } } : {}),
   };
 }

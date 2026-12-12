@@ -1,17 +1,17 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {chromium} from 'playwright';import sharp from 'sharp';
-test('真实鼠标：点击、双击文字编辑、拖动与留白框选共存',{timeout:30000},async()=>{
+test('Pointer input supports clicking, double-click editing, dragging and box selection',{timeout:30000},async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});try{const page=await browser.newPage({viewport:{width:900,height:800}});await page.setContent('<div id="wrap" style="padding:40px;width:600px;height:600px"><canvas id="c"></canvas></div>');await page.addScriptTag({path:'node_modules/fabric/dist/index.min.js'});await page.addScriptTag({content:(await fs.readFile('web/canvas-tools.js','utf8'))+';window.Tools=CanvasTools;'});
  await page.evaluate(()=>{const c=window.c=new fabric.Canvas('c',{width:600,height:600});const t=window.t=new fabric.Textbox('Editable text',{originX:'left',originY:'top',left:70,top:80,width:240,fontSize:28});const r=window.r=new fabric.Rect({originX:'left',originY:'top',left:360,top:300,width:80,height:80,fill:'blue'});const bg=new fabric.Rect({originX:'left',originY:'top',left:0,top:0,width:600,height:600,fill:"#fafafa",role:"background"});bg.role="background";c.add(bg,t,r);const tools=Object.create(Tools.prototype);Object.assign(tools,{e:{canvas:c,loading:false,lockedJob:()=>false},el:()=>document.querySelector('#wrap'),inspector(){},clearSelection(){c.discardActiveObject();c.requestRenderAll();}});tools.bindMarquee();c.requestRenderAll();});
  const box=await page.locator('.upper-canvas').boundingBox();const x=box.x,y=box.y;
- await page.mouse.click(x+120,y+96);assert.equal(await page.evaluate(()=>c.getActiveObject()===t),true,'普通点击选中文字');
- await page.waitForTimeout(550);await page.mouse.dblclick(x+120,y+96,{delay:80});assert.equal(await page.evaluate(()=>t.isEditing),true,'双击进入编辑');await page.evaluate(()=>{t.exitEditing();c.discardActiveObject();});
- await page.mouse.move(x+110,y+95);await page.mouse.down();await page.mouse.move(x+140,y+125,{steps:8});await page.mouse.up();assert.ok(await page.evaluate(()=>t.left>80),'原生拖动仍有效');await page.evaluate(()=>c.discardActiveObject());
- await page.mouse.move(x-20,y-20);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'留白框选两个元素');
- await page.mouse.click(x+540,y+540);assert.equal(await page.evaluate(()=>c.getActiveObject()?.role),'background','单击空白背景可选中');await page.evaluate(()=>c.discardActiveObject());await page.mouse.move(x+50,y+60);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'画布内部空白框选');
+ await page.mouse.click(x+120,y+96);assert.equal(await page.evaluate(()=>c.getActiveObject()===t),true,'A click selects text');
+ await page.waitForTimeout(550);await page.mouse.dblclick(x+120,y+96,{delay:80});assert.equal(await page.evaluate(()=>t.isEditing),true,'A double-click starts editing');await page.evaluate(()=>{t.exitEditing();c.discardActiveObject();});
+ await page.mouse.move(x+110,y+95);await page.mouse.down();await page.mouse.move(x+140,y+125,{steps:8});await page.mouse.up();assert.ok(await page.evaluate(()=>t.left>80),'Dragging still works');await page.evaluate(()=>c.discardActiveObject());
+ await page.mouse.move(x-20,y-20);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'Dragging over the margin selects two elements');
+ await page.mouse.click(x+540,y+540);assert.equal(await page.evaluate(()=>c.getActiveObject()?.role),'background','Click the background to select it');await page.evaluate(()=>c.discardActiveObject());await page.mouse.move(x+50,y+60);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'Drag across a blank canvas area to select elements');
  }finally{await browser.close();}
 });
 
-test('实际鼠标可穿过透明图片、轮选重叠元素并裁剪图片边缘',{timeout:30000},async()=>{
+test('Pointer input can click through transparent pixels, cycle overlapping layers and crop images',{timeout:30000},async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
   const page=await browser.newPage();
@@ -35,7 +35,7 @@ test('实际鼠标可穿过透明图片、轮选重叠元素并裁剪图片边�
   const box=await page.locator('.upper-canvas').boundingBox();
   const click=(x,y,options)=>page.mouse.click(box.x+x,box.y+y,options);
   const active=()=>page.evaluate(()=>c.getActiveObject()?.id);
-  await click(155,158);assert.equal(await active(),'middle','透明区让点击到达下面的矩形');
+  await click(155,158);assert.equal(await active(),'middle','Transparent pixels pass clicks to the rectangle below');
   await click(280,158);assert.equal(await active(),'photo');
   assert.deepEqual(await page.evaluate(()=>[photo.left,photo.top,photo.width,photo.height]),[120,100,240,200]);
   await page.keyboard.down('Meta');
@@ -78,7 +78,7 @@ test('实际鼠标可穿过透明图片、轮选重叠元素并裁剪图片边�
   assert.match(exported.suggestedFilename(),/\.png$/);
   const {data,info}=await sharp(await exported.path()).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   assert.ok(info.width<300&&info.height<300);
-  assert.equal(data[3],0,'透明留白不带页面背景');
-  assert.ok(data.some((value,index)=>index%4===0&&value>200&&data[index+3]===255),'选中的照片仍可见');
+  assert.equal(data[3],0,'Transparent padding excludes the page background');
+  assert.ok(data.some((value,index)=>index%4===0&&value>200&&data[index+3]===255),'The selected photo remains visible');
  }finally{await browser.close();}
 });

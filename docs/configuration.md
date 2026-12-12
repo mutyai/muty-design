@@ -1,6 +1,6 @@
 # Optional configuration
 
-[Self-hosting guide](self-host.en.md) · [简体中文部署指南](self-host.md) · [Starter configuration](../.env.example)
+[Self-hosting guide](self-host.en.md) · [Simplified Chinese self-hosting guide](../web/locales/documentation/self-host.zh-CN.md) · [Starter configuration](../.env.example)
 
 Start with the settings in `.env.example`. When enabling a feature below, add its variables to the same private `.env.local` for local or Docker use. For Vercel, set them in the project's environment. Keep server keys and signing secrets private.
 

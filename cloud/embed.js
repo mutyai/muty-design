@@ -19,7 +19,7 @@ const account={
     connection.user=await remote('account_profile',{name});
     window.dispatchEvent(new Event('muty-account-change'));
   },
-  connectionHint:'请在 Codex 的插件设置中管理 Muty Design 连接。',
+  connectionHint:'manage_the_muty_design_connection_in_codex_plugin',
 };
 window.mutyMembership=createMembershipService({user:account.user,request:remote,url:workbenchUrl+'?view=membership',features:()=>connection.features,login:account.require});
 const previewRenderer = createStudioRenderer(remote, {stillOnly:true});

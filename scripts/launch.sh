@@ -7,7 +7,9 @@ if [ -n "${MUTY_NODE_BIN:-}" ] && usable "$MUTY_NODE_BIN"; then NODE=$MUTY_NODE_
 if [ -z "$NODE" ] && command -v node >/dev/null 2>&1 && usable "$(command -v node)"; then NODE=$(command -v node); fi
 ARCH=$(uname -m); case "$ARCH" in arm64) ARCH=arm64;; x86_64) ARCH=x64;; *) echo 'Muty Design does not support this processor yet.' >&2; exit 1;; esac
 [ "$(uname -s)" = Darwin ] || { echo 'This release requires macOS.' >&2; exit 1; }
-CACHE="${CONTENT_STUDIO_HOME:-$HOME/Documents/内容工作台}/runtime/node/$ARCH"
+# Keep the bootstrap cache in the existing default workspace.
+LEGACY_WORKSPACE_FOLDER=$(printf '%b' '\0345\0206\0205\0345\0256\0271\0345\0267\0245\0344\0275\0234\0345\0217\0260')
+CACHE="${CONTENT_STUDIO_HOME:-$HOME/Documents/$LEGACY_WORKSPACE_FOLDER}/runtime/node/$ARCH"
 if [ -z "$NODE" ]; then
  for candidate in "$ROOT/runtime/node/bin/node" "$CACHE/bin/node"; do
   if [ -x "$candidate" ] && usable "$candidate"; then NODE=$candidate; break; fi

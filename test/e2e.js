@@ -56,10 +56,10 @@ async function waitJob(id, label, type) {
       throw new Error(project.job.error);
     if (project.job?.type === type && project.job.status === "completed")
       return project;
-    if (i % 10 === 0) console.log(`${label} 进行中`);
+    if (i % 10 === 0) console.log(`${label} is running`);
     await page.waitForTimeout(2500);
   }
-  throw new Error(`${label} 未在预期时间内完成`);
+  throw new Error(`${label} did not finish before the deadline`);
 }
 
 async function verifyExport(id, label) {
@@ -76,12 +76,12 @@ async function verifyExport(id, label) {
     assert.equal(image.height, 1440);
   }
   const text = await fs.readFile(
-    path.join(project.exportPath, "发布文案.txt"),
+    path.join(project.exportPath, "post-copy.txt"),
     "utf8",
   );
   assert.ok(text.includes(project.draft.title));
   const snapshot = JSON.parse(
-    await fs.readFile(path.join(project.exportPath, "项目快照.json"), "utf8"),
+    await fs.readFile(path.join(project.exportPath, "project-snapshot.json"), "utf8"),
   );
   assert.deepEqual(snapshot.draft, project.draft);
   const reload = await browser.newPage({
@@ -134,7 +134,7 @@ async function saveFromUi(id) {
 
 try {
   await page.goto(url);
-  await page.getByText("收集这篇图文要用的资料", { exact: true }).waitFor();
+  await page.getByText("\u6536\u96c6\u8fd9\u7bc7\u56fe\u6587\u8981\u7528\u7684\u8d44\u6599", { exact: true }).waitFor();
   await page.screenshot({
     path: path.join(results, "01-entry.png"),
     fullPage: true,
@@ -144,7 +144,7 @@ try {
     await page.locator(`[data-open="${jihuId}"]`).click();
     await page
       .locator(".page-heading h1")
-      .filter({ hasText: "熟词僻义图文测试" })
+      .filter({ hasText: "Vocabulary meanings test" })
       .waitFor();
   } else {
     // Exercise the same directory upload handler used by drag and drop.
@@ -153,9 +153,9 @@ try {
     await page.locator("#drop-folder-input").setInputFiles(jihu);
     await page.locator("#to-topics:not([disabled])").waitFor({ timeout: 30000 });
     await page.locator(".project-rename summary").click();
-    await page.locator("#rename-name").fill("熟词僻义图文测试");
+    await page.locator("#rename-name").fill("Vocabulary meanings test");
     await page.locator("#save-project-name").click();
-    await page.getByRole("heading", { name: "熟词僻义图文测试", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Vocabulary meanings test", exact: true }).waitFor();
     jihuId = importedIds.at(-1);
     assert.ok(jihuId);
     await page.locator("#select-all").check();
@@ -167,17 +167,17 @@ try {
     ))
       await element.check();
     await page.locator("#to-topics").click();
-    await page.locator("#audience").fill("准备考研英语的学生");
+    await page.locator("#audience").fill("Students preparing for an English exam");
     await page
       .locator("#brief")
-      .fill("用原卡里的单词设计简短自测，例句可原创，解释准确。");
+      .fill("Create a short quiz using vocabulary from the cards. Use accurate explanations and original examples.");
     await page.screenshot({
       path: path.join(results, "02-jihu-materials.png"),
       fullPage: true,
     });
     await page.locator("#suggest-topics").click();
-    console.log("已从真实卡包启动选题生成");
-    await waitJob(jihuId, "记乎选题", "topics");
+    console.log("Started generating topics from the original card package");
+    await waitJob(jihuId, "Jihu topics", "topics");
     await page.locator('[data-topic="0"]').waitFor({ timeout: 15000 });
     await page.screenshot({
       path: path.join(results, "03-jihu-topics.png"),
@@ -185,7 +185,7 @@ try {
     });
     await page.locator('[data-topic="0"]').click();
     await page.locator("#generate").click();
-    await waitJob(jihuId, "记乎图文", "draft");
+    await waitJob(jihuId, "Jihu post", "draft");
   }
   await page.locator("#main-preview").waitFor({ timeout: 30000 });
   await page.screenshot({
@@ -193,14 +193,14 @@ try {
     fullPage: true,
   });
   await page.locator('[data-slide="1"]').click();
-  await page.locator("#slide-note").fill("先回忆，再核对原卡");
+  await page.locator("#slide-note").fill("Recall the word, then check the original card");
   await page.locator("#apply-edit").click();
-  await page.getByText("修改已应用", { exact: true }).waitFor();
+  await page.getByText("\u4fee\u6539\u5df2\u5e94\u7528", { exact: true }).waitFor();
   await saveFromUi(jihuId);
   const jihuResult = await verifyExport(jihuId, "jihu");
   assert.equal(
     (await api("get", { id: jihuId })).draft.slides[1].note,
-    "先回忆，再核对原卡",
+    "Recall the word, then check the original card",
   );
 
   // Local text plus an actual image, exercising multimodal generation.
@@ -209,15 +209,15 @@ try {
     await page.locator(`[data-open="${localId}"]`).click();
     await page
       .locator(".page-heading h1")
-      .filter({ hasText: "本地图文练习" })
+      .filter({ hasText: "Local post exercise" })
       .waitFor();
   } else {
     const fixture = await fs.mkdtemp(
       path.join(os.tmpdir(), "content-studio-e2e-"),
     );
     await fs.writeFile(
-      path.join(fixture, "英语短语.md"),
-      "# 三个熟词搭配\n\naddress a problem：处理问题。\nissue a warning：发出警告。\nhold a patent：持有专利。\n\n制作目标：先让读者猜，再解释，最后把三组短语放在一起回忆。",
+      path.join(fixture, "english-phrases.md"),
+      "# Three common expressions\n\naddress a problem: resolve an issue.\nissue a warning: give an alert.\nhold a patent: own a patent.\n\nAsk readers to guess first, explain each answer, then review the three phrases together.",
     );
     await sharp(
       Buffer.from(
@@ -225,26 +225,26 @@ try {
       ),
     )
       .png()
-      .toFile(path.join(fixture, "搭配练习.png"));
+      .toFile(path.join(fixture, "practice.png"));
     await page.locator("#new-project").click();
     await page.locator("#drop-folder-input").setInputFiles(fixture);
     await page.locator("#to-topics:not([disabled])").waitFor({ timeout: 30000 });
     await page.locator(".project-rename summary").click();
-    await page.locator("#rename-name").fill("本地图文练习");
+    await page.locator("#rename-name").fill("Local post exercise");
     await page.locator("#save-project-name").click();
-    await page.getByRole("heading", { name: "本地图文练习", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Local post exercise", exact: true }).waitFor();
     localId = importedIds.at(-1);
     assert.notEqual(localId, jihuId);
     assert.equal((await api("get", { id: localId })).sources.length, 2);
     await page.locator("#to-topics").click();
-    await page.locator("#topic").fill("三个熟词搭配，你能猜对吗");
-    await page.locator("#audience").fill("英语学习者");
+    await page.locator("#topic").fill("Can you guess these three expressions?");
+    await page.locator("#audience").fill("English learners");
     await page
       .locator("#brief")
-      .fill("结合提供的图片与文字，先出题再揭晓，至少一页使用原始配图。");
+      .fill("Use the supplied text and image. Present the quiz first and reveal answers later. Use the original image on at least one page.");
     await page.locator("#generate").click();
-    console.log("已从本地图文启动多模态生成");
-    await waitJob(localId, "本地图文", "draft");
+    console.log("Started multimodal generation from local sources");
+    await waitJob(localId, "Local design", "draft");
   }
   await page.locator("#main-preview").waitFor({ timeout: 30000 });
   await page.screenshot({
@@ -254,13 +254,13 @@ try {
   const localDraft = (await api("get", { id: localId })).draft;
   assert.ok(
     localDraft.slides.some((slide) => slide.imageSourceId),
-    "模型应引用提供的图片",
+    "The model should reference the supplied image",
   );
   if (process.env.TEST_SINGLE_PAGE === "1") {
     const index = localDraft.slides.findIndex((slide) => slide.imageSourceId);
     await page.locator(`[data-slide="${index}"]`).click();
     await page.locator("#regenerate-slide").click();
-    await waitJob(localId, "单页图文重写", "slide");
+    await waitJob(localId, "Single-page rewrite", "slide");
     await page.waitForFunction(
       () =>
         document.querySelector("#regenerate-slide") &&
@@ -278,10 +278,10 @@ try {
     });
   }
   await page.locator('[data-tab="copy"]').click();
-  await page.locator("#copy-title").fill("三个搭配，先猜再记");
+  await page.locator("#copy-title").fill("Three expressions to guess and remember");
   await saveFromUi(localId);
   const localResult = await verifyExport(localId, "local");
-  assert.equal(localResult.title, "三个搭配，先猜再记");
+  assert.equal(localResult.title, "Three expressions to guess and remember");
 
   // Verify the plugin's real MCP protocol and UI resource, not just HTTP endpoints.
   const transport = new StdioClientTransport({
@@ -299,7 +299,7 @@ try {
   const ui = await client.readResource({
     uri: "ui://content-studio/workbench.html",
   });
-  assert.ok(ui.contents[0].text.includes("记乎卡包"));
+  assert.ok(ui.contents[0].text.includes("\u8bb0\u4e4e\u5361\u5305"));
   const listing = await client.callTool({
     name: "studio_action",
     arguments: { action: "list" },
@@ -336,7 +336,7 @@ try {
   }, ui.contents[0].text);
   const frame = bridgePage.frameLocator("#plugin");
   await frame
-    .getByText("把素材做成一篇图文", { exact: true })
+    .getByText("\u628a\u7d20\u6750\u505a\u6210\u4e00\u7bc7\u56fe\u6587", { exact: true })
     .waitFor({ timeout: 30000 });
   await frame.locator(`[data-open="${jihuId}"]`).click();
   await frame.locator("#main-preview").waitFor({ timeout: 60000 });

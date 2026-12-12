@@ -1,3 +1,4 @@
+import legacyCreationCopy from '../web/locales/templates/local-creation.zh-CN.json' with {type:'json'};
 import {listPersonalAssets,personalAssetPreview,importPersonalAsset} from './personal-assets.js';
 import {startRestyle,restyleTask,discardRestyle,stopRestyles} from './template-restyle.js';
 import {widgetAssets} from './widget.js';
@@ -89,9 +90,9 @@ async function publicProject(project) {
 
 function available(project) {
   if (preparationActive(project.xhsPreparation))
-    throw new Error("正在为小红书准备稿件，请等待完成或先停止准备");
+    throw new Error("wait_for_xiaohongshu_preparation");
   if (project.job?.status === "running")
-    throw new Error("当前正在生成，请等待完成或先取消任务");
+    throw new Error("wait_for_generation");
 }
 
 async function startJob(id, type, revision, slideIndex, instruction, artworkMode='internal', rebuild=false) {
@@ -101,19 +102,19 @@ async function startJob(id, type, revision, slideIndex, instruction, artworkMode
     checkRevision(project, revision);
     available(project);
     if (['outline-render','quick-design'].includes(type) && project.draft?.slides.some(s=>s.canvas) && !rebuild)
-      throw Error('已有可编辑画布。请使用 edit_design_layers 局部修改，或打开画布手工编辑。整篇重建需要明确选择。');
-    if(type==='quick-design'&&!['internal','agent'].includes(artworkMode))throw Error('素材生成方式无效');
+      throw Error('editable_canvas_already_exists');
+    if(type==='quick-design'&&!['internal','agent'].includes(artworkMode))throw Error('invalid_artwork_mode');
     if(type==='quick-design'&&instruction)instruction=quickPlanSchema.parse(instruction);
-    if(type==='outline-revise'){if(!project.outline)throw Error('请先生成图文大纲');if(typeof instruction!=='string'||!instruction.trim()||instruction.length>2000)throw Error('请输入1至2000字的修改要求');}
+    if(type==='outline-revise'){if(!project.outline)throw Error('create_an_outline_first');if(typeof instruction!=='string'||!instruction.trim()||instruction.length>2000)throw Error('enter_outline_revision_instructions');}
     const plan = analysisPlan(project.sources, project.selectedSourceIds);
-    if (!plan.valid&&type!=='outline-render'&&type!=='outline-revise'&&!(['outline','quick-design'].includes(type)&&project.creation&&!project.selectedSourceIds.length)) throw new Error(plan.errors.join("；"));
+    if (!plan.valid&&type!=='outline-render'&&type!=='outline-revise'&&!(['outline','quick-design'].includes(type)&&project.creation&&!project.selectedSourceIds.length)) throw new Error(plan.errors[0]);
     if ((type === "draft"||type === "outline") && !project.topic.trim())
-      throw new Error("请先选择或填写选题");
+      throw new Error("choose_or_enter_a_topic");
     if (
       type === "slide" &&
       (!Number.isInteger(slideIndex) || !project.draft?.slides[slideIndex])
     )
-      throw new Error("请选择有效的图文页");
+      throw new Error("select_a_valid_post_page");
     project.job = {
       id: jobId,
       type,
@@ -123,7 +124,7 @@ async function startJob(id, type, revision, slideIndex, instruction, artworkMode
       startedAt: new Date().toISOString(),
       error: null,
       plan,
-      progress: { phase: "preparing", message: type==='outline-revise'?'正在准备修改大纲…':type==='outline'?'正在准备图文大纲…':plan.message, completed: 0, total: plan.unitCount, cached: 0 },
+      progress: { phase: "preparing", message: type==='outline-revise'?'preparing_outline_revision':type==='outline'?'preparing_post_outline':plan.message, ...(type!=='outline-revise'&&type!=='outline'&&plan.messageValues?{messageValues:plan.messageValues}:{}), completed: 0, total: plan.unitCount, cached: 0 },
     };
     await writeProject(project);
     snapshot = structuredClone(project);
@@ -150,17 +151,17 @@ async function startJob(id, type, revision, slideIndex, instruction, artworkMode
           return;
         if(type==='outline-revise'){project.outlineUndo=structuredClone(project.outline);project.outline=result;}
         else if(type==='outline'){project.outline=outline;if(project.creationNamed)project.name=outline.draft.title;}
-        else if(type==='outline-render'||type==='quick-design'){project.job.progress={...project.job.progress,phase:'validating',message:'正在校验资源与保存完整作品…'};const next=draftSchema.parse(syncCanvasContent(await materializeTemplate(project,result)));await checkDraft(project,next);rememberEdit(project,next,type==='quick-design'?'生成可编辑图文':'根据图文大纲生成设计');project.editorBaseline ||=structuredClone(next);if(result.outline)project.outline=result.outline;project.outline.stage='done';if(type==='quick-design'&&project.creationNamed)project.name=next.title;if(result.metrics)project.job.timing=result.metrics;}
+        else if(type==='outline-render'||type==='quick-design'){project.job.progress={...project.job.progress,phase:'validating',message:'checking_assets_and_saving_design'};const next=draftSchema.parse(syncCanvasContent(await materializeTemplate(project,result)));await checkDraft(project,next);rememberEdit(project,next,type==='quick-design'?'generate_editable_design_history_label':'generate_design_from_outline_history_label');project.editorBaseline ||=structuredClone(next);if(result.outline)project.outline=result.outline;project.outline.stage='done';if(type==='quick-design'&&project.creationNamed)project.name=next.title;if(result.metrics)project.job.timing=result.metrics;}
         else if (type === "slide") {
           const next = structuredClone(project.draft);
           next.slides[slideIndex] = rewriteCanvasSlide(next.slides[slideIndex], result);
           const layered = await canvasDraft(project, next);
           await checkDraft(project, layered);
-          rememberEdit(project, layered, "重写当前页");
+          rememberEdit(project, layered, "rewrite_current_page");
         }
         project.job.status = "completed";
         project.job.completedAt = new Date().toISOString();
-        project.job.progress = { ...project.job.progress, phase: "completed", message: type==='outline-revise'?'大纲已修改，可继续编辑或撤销':type==='outline'?'图文大纲已生成':"图文已生成" };
+        project.job.progress = { ...project.job.progress, phase: "completed", message: type==='outline-revise'?'outline_revised':type==='outline'?'post_outline_ready':"design_ready" };
         await writeProject(project);
       });
     } catch (error) {
@@ -174,12 +175,12 @@ async function startJob(id, type, revision, slideIndex, instruction, artworkMode
     } finally {
       liveJobs.delete(jobId);
     }
-  })().catch((error) => console.error("任务状态保存失败", error.message));
+  })().catch((error) => console.error("Failed to save generation job status", error.message));
   return publicProject(snapshot);
 }
 
 async function save(project) {
-  if (!project.draft) throw new Error("请先生成图文");
+  if (!project.draft) throw new Error("generate_post_before_upload");
   validateSources(project, draftSchema.parse(project.draft));
   await validateDesignAssets(project, project.draft);
   await validateCanvasAssets(project, project.draft);
@@ -191,9 +192,9 @@ async function save(project) {
   try {
     await renderDraft(project, temporary,{motion:true});
     const text = `${project.draft.title}\n\n${project.draft.body}\n\n${project.draft.tags.map((tag) => "#" + tag.replace(/^#+/, "")).join(" ")}\n`;
-    await fs.writeFile(path.join(temporary, "发布文案.txt"), text);
-    await atomicJson(path.join(temporary, "稿件.json"), project.draft);
-    await atomicJson(path.join(temporary, "项目快照.json"), project);
+    await fs.writeFile(path.join(temporary, "post-copy.txt"), text);
+    await atomicJson(path.join(temporary, "draft.json"), project.draft);
+    await atomicJson(path.join(temporary, "project-snapshot.json"), project);
     await fs.rename(temporary, destination);
   } catch (error) {
     await fs.rm(temporary, { recursive: true, force: true });
@@ -206,7 +207,7 @@ async function save(project) {
 }
 
 async function savePdf(project) {
-  if (!project.draft?.slides.length) throw new Error("请先生成图文");
+  if (!project.draft?.slides.length) throw new Error("generate_post_before_upload");
   validateSources(project, draftSchema.parse(project.draft));
   await validateDesignAssets(project, project.draft);
   await validateCanvasAssets(project, project.draft);
@@ -214,7 +215,7 @@ async function savePdf(project) {
   const exports = path.join(projectDir(project.id), "exports");
   await fs.mkdir(exports, { recursive: true });
   const temporary = await fs.mkdtemp(path.join(exports, ".pdf-"));
-  const destination = path.join(exports, `图文-${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 6)}.pdf`);
+  const destination = path.join(exports, `design-${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 6)}.pdf`);
   try {
     await renderDraft(project, temporary);
     const pages = project.draft.slides.map((_, index) =>
@@ -248,7 +249,7 @@ async function savePdf(project) {
 
 async function savePowerPoint(project) {
   const size = powerPointSize(project.draft?.slides);
-  if (!size) throw new Error('PowerPoint 导出需要所有页面使用同一个受支持的画布比例。');
+  if (!size) throw new Error('powerpoint_export_requires_all_pages_to_share_a');
   validateSources(project, draftSchema.parse(project.draft));
   await validateDesignAssets(project, project.draft);
   await validateCanvasAssets(project, project.draft);
@@ -355,7 +356,7 @@ export async function action(name, args = {}) {
   if(name==='canvas_reflow_start'){
     const project=await loadProject(args.id);checkRevision(project,args.revision);available(project);
     const target=canvasDimensions(canvasRatio(project.draft?.slides[0]?.canvas));
-    if(!project.draft?.slides.length||project.draft.slides.some(slide=>!slide.canvas))throw Error('请先生成可编辑画布');
+    if(!project.draft?.slides.length||project.draft.slides.some(slide=>!slide.canvas))throw Error('generate_an_editable_canvas_first');
     const sourceDraft=ratioReflowSource(project);
     await validateCanvasAssets(project,sourceDraft);
     return startRestyle(project,{target,sourceDraft,scope:args.scope,slideIndex:args.slideIndex});
@@ -375,7 +376,7 @@ export async function action(name, args = {}) {
       dataRoot,
 
       projects: await listProjects(),
-      codexStatus: "使用 AI 功能时检查 Codex 登录",
+      codexStatus: "check_codex_sign_in_when_using_ai",
       localFormats: { summary: localFormatSummary, extensions: [...localExtensions], limits: localImportLimits },
       designCatalog: { ...designCatalog, themes: designCatalog.themes.filter((theme) => theme.id === "magazine") },
       canvasSupport: { version: 1, maxPages: MAX_CANVAS_PAGES, templates: canvasTemplates },
@@ -384,7 +385,7 @@ export async function action(name, args = {}) {
   if (name.startsWith("upload_")) return uploadAction(name, args);
   if(['voice_start','voice_status','voice_stop','voice_cancel'].includes(name))return voiceAction(name,args);
   if(name==='attachment_stage')return stageAttachments(args.paths);
-  if (name === "pick") return nativePicker(args.kind);
+  if (name === "pick") return nativePicker(args.kind, { labels:args.labels });
   if (name === "search") return startSearch(args);
   if (name === "search_status") return loadSearch(args.searchId);
   if (name === "search_cancel") return cancelSearch(args.searchId);
@@ -408,13 +409,13 @@ export async function action(name, args = {}) {
       return publicProject(await appendSources(project, imported));
     });
   }
-  if(name==='creation_new')return publicProject(await createProject({mode:'creative',inputPaths:[],warnings:[],packages:[],sources:[]},'未命名创作'));
+  if(name==='creation_new')return publicProject(await createProject({mode:'creative',inputPaths:[],warnings:[],packages:[],sources:[]},legacyCreationCopy.untitledProject));
   if(name==='creation_save')return withProject(args.id,async p=>{
     checkRevision(p,args.revision);available(p);
     const attachments=args.attachments===undefined?(p.creation?.attachments||[]):await readAttachments(args.attachments);
-    const prompt=String(args.prompt||'').trim();if((!prompt&&!attachments.length)||prompt.length>3000)throw Error('请输入创作想法或添加附件');
+    const prompt=String(args.prompt||'').trim();if((!prompt&&!attachments.length)||prompt.length>3000)throw Error('enter_a_brief_or_attach_a_file');
     const validateCount=count=>{
-      if(!Number.isInteger(count)||count<1||count>MAX_GENERATED_PAGES)throw Error('请选择1至15页');
+      if(!Number.isInteger(count)||count<1||count>MAX_GENERATED_PAGES)throw Error('select_between_one_and_fifteen_pages');
       return count;
     };
     const pageCountPreference=args.pageCountPreference===undefined?undefined:
@@ -424,10 +425,10 @@ export async function action(name, args = {}) {
     const pageCount=requested===null?null:validateCount(requested);
     const templateId=String(args.templateId??p.creation?.templateId??'');if(templateId)await readTemplate(templateId);
     const ratio=args.ratio??p.creation?.ratio??canvasRatio(p.draft?.slides[0]?.canvas);
-    if(!Object.hasOwn(CANVAS_RATIOS,ratio))throw Error('请选择支持的画布比例');
+    if(!Object.hasOwn(CANVAS_RATIOS,ratio))throw Error('select_a_supported_canvas_ratio');
     p.creation={prompt,pageCount,...(pageCountPreference===undefined?{}:{pageCountPreference}),templateId,attachments,ratio};
-    p.topic=prompt.slice(0,200);p.brief=`创作要求：${prompt}\n${outlinePageInstruction(pageCount)}保持同一叙事。`;
-    if(prompt&&(p.name==='未命名创作'||!p.creationNamed)){p.name=prompt.slice(0,28);p.creationNamed=true;}
+    p.topic=prompt.slice(0,200);p.brief=`Creative brief: ${prompt}\n${outlinePageInstruction(pageCount)}Keep a consistent narrative.`;
+    if(prompt&&(p.name===legacyCreationCopy.untitledProject||!p.creationNamed)){p.name=prompt.slice(0,28);p.creationNamed=true;}
     await writeProject(p);return publicProject(p);
   });
   if (name === "template_create_work") {
@@ -443,7 +444,7 @@ export async function action(name, args = {}) {
     });
     const tags=(template.tags||[]).filter(Boolean).slice(0,10).map(tag=>tag.slice(0,24));
     const draft=draftSchema.parse({title:title.slice(0,40),body:slides[0]?.body||title,
-      tags:tags.length?tags:['模板'],alternatives:[],slides});
+      tags:tags.length?tags:[legacyCreationCopy.templateTag],alternatives:[],slides});
     const project = await createProject({mode:"canvas",inputPaths:[],warnings:[],packages:[],sources:[]},title);
     project.draft = await materializeTemplate(project,{draft,pages});
     project.editorBaseline = structuredClone(project.draft);
@@ -451,10 +452,10 @@ export async function action(name, args = {}) {
     return publicProject(project);
   }
   if (name === "canvas_new") {
-    const title = String(args.title || "新的设计").slice(0, 40);
-    if (args.templateId && !canvasTemplates.some((t) => t.id === args.templateId)) throw new Error("设计模板不存在");
+    const title = String(args.title || legacyCreationCopy.newDesignTitle).slice(0, 40);
+    if (args.templateId && !canvasTemplates.some((t) => t.id === args.templateId)) throw new Error("design_template_not_found");
     const project = await createProject({ mode: "canvas", inputPaths: [], warnings: [], packages: [], sources: [] }, title);
-    project.draft = draftSchema.parse({ title, alternatives: [], body: "记录生活中的灵感与风景。", tags: ["生活记录"], slides: [enableCanvasSlide({ kind: "cover", title, body: "在这里写下你的故事", note: "", sourceIds: [], imageSourceId: null }, args.templateId)] });
+    project.draft = draftSchema.parse({ title, alternatives: [], body: legacyCreationCopy.newDesignDescription, tags: [legacyCreationCopy.lifestyleTag], slides: [enableCanvasSlide({ kind: "cover", title, body: legacyCreationCopy.newDesignBody, note: "", sourceIds: [], imageSourceId: null }, args.templateId)] });
     project.editorBaseline = structuredClone(project.draft);
     await writeProject(project);
     return publicProject(project);
@@ -462,36 +463,36 @@ export async function action(name, args = {}) {
   if (name === "canvas_asset") return canvasAsset(await loadProject(args.id), args.assetRef);
   if (name === "canvas_template") {
     const project = await loadProject(args.id);
-    if (!canvasTemplates.some((item) => item.id === args.templateId)) throw new Error("设计模板不存在");
+    if (!canvasTemplates.some((item) => item.id === args.templateId)) throw new Error("design_template_not_found");
     const old = project.draft?.slides[args.slideIndex || 0]?.canvas?.objects.find((o) => o.type === "Image" && o.role === "background");
     const sourceId = project.draft?.slides[args.slideIndex || 0]?.imageSourceId;
     const ref = old?.assetRef || (sourceId ? { kind: 'source', sourceId, imageIndex: 0 } : null);
     const image = ref ? { assetRef: ref, ...(await canvasAsset(project, ref)) } : null;
-    return { canvas: resizeCanvasLayout(templateDocument(args.templateId, { title: String(args.title || "新的标题").slice(0, 60), body: String(args.body || "").slice(0, 350), note: project.draft?.slides[args.slideIndex || 0]?.note || "", kind: project.draft?.slides[args.slideIndex || 0]?.kind, index: args.slideIndex || 0, count: project.draft?.slides.length || 1, footer: project.name, backgroundImage: !!old }, image), canvasDimensions(canvasRatio(project.draft?.slides[args.slideIndex||0]?.canvas))) };
+    return { canvas: resizeCanvasLayout(templateDocument(args.templateId, { title: String(args.title || legacyCreationCopy.newTemplateTitle).slice(0, 60), body: String(args.body || "").slice(0, 350), note: project.draft?.slides[args.slideIndex || 0]?.note || "", kind: project.draft?.slides[args.slideIndex || 0]?.kind, index: args.slideIndex || 0, count: project.draft?.slides.length || 1, footer: project.name, backgroundImage: !!old }, image), canvasDimensions(canvasRatio(project.draft?.slides[args.slideIndex||0]?.canvas))) };
   }
   if (name === "canvas_generate") return startCanvasJob(args);
   if (name === 'canvas_text_proposal') {
     const project=await loadProject(args.id); checkRevision(project,args.revision); available(project);
     return canvasTextProposal(project,args,{runDir:path.join(projectDir(args.id),'runs',randomUUID())});
   }
-  if(name==='project_delete'){if(args.confirmPermanent!==true)throw Error('请确认永久删除，此操作无法恢复');return trashProject(args.id,args.revision,{permanent:true});}
+  if(name==='project_delete'){if(args.confirmPermanent!==true)throw Error('confirm_permanent_project_deletion');return trashProject(args.id,args.revision,{permanent:true});}
   if(name==='project_trash')return trashProject(args.id,args.revision);
   if(name==='project_trash_list')return listProjectTrash();
   if(name==='project_restore')return restoreProject(args.id);
-  if(name==='project_rename')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);const name=String(args.name||'').trim();if(!name||name.length>120)throw Error('项目名称请输入1至120字');p.name=name;await writeProject(p);return publicProject(p);});
+  if(name==='project_rename')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);const name=String(args.name||'').trim();if(!name||name.length>120)throw Error('enter_a_valid_project_name');p.name=name;await writeProject(p);return publicProject(p);});
   if (name === "list") return listProjects();
   if (name === "get") return publicProject(await loadProject(args.id));
   if (name === "preflight") {
     const project = await loadProject(args.id);
-    if (args.selectedSourceIds !== undefined && !Array.isArray(args.selectedSourceIds)) throw new Error("素材选择格式错误");
+    if (args.selectedSourceIds !== undefined && !Array.isArray(args.selectedSourceIds)) throw new Error("invalid_material_selection");
     return analysisPlan(project.sources, args.selectedSourceIds || project.selectedSourceIds);
   }
-  if(name==='outline_from_draft')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);if(!p.draft)throw Error('当前作品没有图文内容');if(!p.outline)p.outline=validateOutline(p,{draft:p.draft,pages:p.draft.slides.map(s=>({expression:'editorial',visual:'按本页要点安排清晰层级，为正文留出充足空间。'})),stage:'editing',method:'template',templateId:'magazine',style:''});else p.outline.stage='editing';await writeProject(p);return publicProject(p);});
+  if(name==='outline_from_draft')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);if(!p.draft)throw Error('project_has_no_post_content');if(!p.outline)p.outline=validateOutline(p,{draft:p.draft,pages:p.draft.slides.map(s=>({expression:'editorial',visual:legacyCreationCopy.outlineVisualDirection})),stage:'editing',method:'template',templateId:'magazine',style:''});else p.outline.stage='editing';await writeProject(p);return publicProject(p);});
   if(name==='outline_generate')return startJob(args.id,'outline',args.revision);
   if(name==='quick_design')return startJob(args.id,'quick-design',args.revision,undefined,args.designPlan,args.artworkMode);
   if(name==='provide_design_artwork')return provideHostArtwork(args);
   if(name==='outline_revise')return startJob(args.id,'outline-revise',args.revision,undefined,args.instruction);
-  if(name==='outline_revise_undo')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);if(!p.outlineUndo)throw Error('没有可撤销的AI修改');p.outline=p.outlineUndo;delete p.outlineUndo;await writeProject(p);return publicProject(p);});
+  if(name==='outline_revise_undo')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);if(!p.outlineUndo)throw Error('no_ai_outline_revision_to_undo');p.outline=p.outlineUndo;delete p.outlineUndo;await writeProject(p);return publicProject(p);});
   if(name==='outline_render')return startJob(args.id,'outline-render',args.revision,undefined,undefined,'internal',args.rebuild===true);
   if(name==='outline_save')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);const next=validateOutline(p,args.outline);if(JSON.stringify(next)!==JSON.stringify(p.outline))delete p.outlineUndo;p.outline=next;await writeProject(p);return publicProject(p);});
   if (name === "regenerate_slide")
@@ -500,7 +501,7 @@ export async function action(name, args = {}) {
     const project = await loadProject(args.id);
     const source = project.sources.find((item) => item.id === args.sourceId);
     const filename = source?.images[Number(args.imageIndex || 0)];
-    if (!filename) throw new Error("图片素材不存在");
+    if (!filename) throw new Error("image_asset_not_found");
     const buffer = await sharp(filename)
       .rotate()
       .resize(1200, 1200, { fit: "inside", withoutEnlargement: true })
@@ -510,7 +511,7 @@ export async function action(name, args = {}) {
   }
   return withProject(args.id, async (project) => {
     if (name === "cancel") {
-      if (args.jobId && project.job?.id !== args.jobId) throw new Error("当前任务已变化，请确认后再停止");
+      if (args.jobId && project.job?.id !== args.jobId) throw new Error("job_changed_before_cancellation");
       if (project.job?.status === "running") {
         liveJobs.get(project.job.id)?.abort();
         project.job.status = "cancelled";
@@ -521,10 +522,10 @@ export async function action(name, args = {}) {
     checkRevision(project, args.revision);
     available(project);
     if (["remove_sources", "restore_sources"].includes(name)) {
-      if (!Array.isArray(args.sourceIds) || !args.sourceIds.length) throw new Error("请选择要移除或恢复的资料");
+      if (!Array.isArray(args.sourceIds) || !args.sourceIds.length) throw new Error("select_sources_to_remove_or_restore");
       const ids = new Set(args.sourceIds);
       const known = new Set(project.sources.map(source => source.id));
-      if (args.sourceIds.some(id => !known.has(id))) throw new Error("资料已变化，请重新打开");
+      if (args.sourceIds.some(id => !known.has(id))) throw new Error("sources_changed_reopen_project");
       for (const source of project.sources) if (ids.has(source.id)) source.archived = name === "remove_sources";
       if (name === "remove_sources") {
         project.selectedSourceIds = project.selectedSourceIds.filter(id => !ids.has(id));
@@ -548,53 +549,53 @@ export async function action(name, args = {}) {
       }
       if (args.selectedSourceIds !== undefined) {
         if (!Array.isArray(args.selectedSourceIds))
-          throw new Error("素材选择格式错误");
+          throw new Error("invalid_material_selection");
         const known = new Set(project.sources.filter((item) => !item.archived).map((item) => item.id));
         if (args.selectedSourceIds.some((id) => !known.has(id)))
-          throw new Error("选择中含有未知素材");
+          throw new Error("unknown_selected_source");
         project.selectedSourceIds = [...new Set(args.selectedSourceIds)];
         project.topicSourceIds = (project.topicSourceIds || []).filter((id) => project.selectedSourceIds.includes(id));
       }
       if (args.topicSourceIds !== undefined) {
-        if (!Array.isArray(args.topicSourceIds) || args.topicSourceIds.some((id) => !project.selectedSourceIds.includes(id))) throw new Error("选题来源不在所选资料中");
+        if (!Array.isArray(args.topicSourceIds) || args.topicSourceIds.some((id) => !project.selectedSourceIds.includes(id))) throw new Error("topic_source_not_selected");
         project.topicSourceIds = [...new Set(args.topicSourceIds)];
       }
       await writeProject(project);
       return publicProject(project);
     }
     if (name === "canvas_enable") {
-      if (!project.draft) throw new Error("请先生成图文");
-      if (args.templateId && !canvasTemplates.some((item) => item.id === args.templateId)) throw new Error("设计模板不存在");
+      if (!project.draft) throw new Error("generate_post_before_upload");
+      if (args.templateId && !canvasTemplates.some((item) => item.id === args.templateId)) throw new Error("design_template_not_found");
       if (project.draft.slides.every((slide) => slide.canvas)) return publicProject(project);
       const next = await canvasDraft(project, project.draft);
       await checkDraft(project, next);
-      rememberEdit(project, next, "转换为可编辑画布");
+      rememberEdit(project, next, "convert_to_canvas_history_label");
       await writeProject(project);
       return publicProject(project);
     }
     if (name === 'design_layer_edit') {
-      if (!Number.isInteger(args.revision)) throw Error('局部修改需要最新作品版本');
+      if (!Number.isInteger(args.revision)) throw Error('layer_edit_requires_latest_revision');
       const changed = applyLayerEdits(project.draft,args.edits);
       const next = draftSchema.parse(syncCanvasContent(changed));
       await checkDraft(project,next);
-      if (rememberEdit(project,next,'局部编辑画布')) await writeProject(project);
+      if (rememberEdit(project,next,'edit_canvas_layers_history_label')) await writeProject(project);
       return publicProject(project);
     }
     if (name === "canvas_change_ratio") {
-      if (!Object.hasOwn(CANVAS_RATIOS,args.ratio)) throw Error('不支持此画布比例');
-      if (!project.draft?.slides.length || project.draft.slides.some(slide=>!slide.canvas)) throw Error('请先生成可编辑画布');
+      if (!Object.hasOwn(CANVAS_RATIOS,args.ratio)) throw Error('unsupported_canvas_ratio');
+      if (!project.draft?.slides.length || project.draft.slides.some(slide=>!slide.canvas)) throw Error('generate_an_editable_canvas_first');
       const {draft,needsReflow}=draftForRatio(project,args.ratio);
       const next=draftSchema.parse(draft);
       await validateCanvasAssets(project,next);
       saveRatioLayout(project,next);
       if(project.creation)project.creation.ratio=args.ratio;
-      rememberEdit(project,next,'调整画布比例');
+      rememberEdit(project,next,'change_canvas_ratio_history');
       await writeProject(project);
       return {...await publicProject(project),ratioNeedsReflow:needsReflow};
     }
     if (name === "canvas_reflow_copy") {
       const task=restyleTask(project.id,args.jobId);
-      if(!task.target||task.state!=='ready'||task.revision!==project.revision)throw Error('模板预览已过期，请重新生成');
+      if(!task.target||task.state!=='ready'||task.revision!==project.revision)throw Error('template_preview_expired');
       const draft=draftSchema.parse(syncCanvasContent(draftSchema.parse(args.draft)));
       const copy=await createProject({
         mode:project.mode,inputPaths:project.inputPaths||[],warnings:[],packages:structuredClone(project.packages||[]),
@@ -625,7 +626,7 @@ export async function action(name, args = {}) {
       let task;
       if(args.restyleJobId){
         task=restyleTask(project.id,args.restyleJobId);
-        if(task.state!=='ready'||task.revision!==project.revision)throw Error('模板预览已过期，请重新生成');
+        if(task.state!=='ready'||task.revision!==project.revision)throw Error('template_preview_expired');
         draft=await materializeTemplate(project,{draft,pages:task.pages.map(page=>({...page,assets:page.assets||{}}))});
       }
       const next = draftSchema.parse(syncCanvasContent(draft));
@@ -634,7 +635,7 @@ export async function action(name, args = {}) {
       const nextRatio=canvasRatio(next.slides[0]?.canvas);
       if(project.creation&&previousRatio!==nextRatio)project.creation.ratio=nextRatio;
       if(task?.target)saveRatioLayout(project,next);
-      rememberEdit(project, next, String(args.label || "编辑稿件").slice(0, 60));
+      rememberEdit(project, next, String(args.label || "edit_draft_history_label").slice(0, 60));
       await writeProject(project);
       return publicProject(project);
     }
@@ -660,14 +661,14 @@ export async function action(name, args = {}) {
       return { asset, project: await publicProject(project) };
     }
     if (name === "design_options") {
-      if (!project.draft) throw new Error("请先生成图文");
+      if (!project.draft) throw new Error("generate_post_before_upload");
       return designOptions(project, draftSchema.parse(args.draft || project.draft));
     }
     if (name === "save") return save(project);
     if (name === "save_pdf") return savePdf(project);
     if (name === "save_pptx") return savePowerPoint(project);
     if (name === "preview") {
-      if (!project.draft) throw new Error("请先生成图文");
+      if (!project.draft) throw new Error("generate_post_before_upload");
       const draft = args.draft ? draftSchema.parse(args.draft) : project.draft;
       validateSources(project, draft);
       await validateDesignAssets(project, draft);
@@ -699,7 +700,7 @@ export async function action(name, args = {}) {
         await execute("/usr/bin/open", [directory]);
       return { path: directory };
     }
-    throw new Error("未知操作");
+    throw new Error("unknown_operation");
   });
 }
 
@@ -707,22 +708,22 @@ export function stopGenerationJobs() { stopRestyles(); for (const controller of 
 
 async function startCanvasJob(args) {
   const prompt = String(args.prompt || "").trim();
-  if (!prompt || prompt.length > 2000) throw new Error("请输入 1 至 2000 字的设计要求");
-  if (args.backgroundOnly && args.generateImage === false) throw new Error("换背景需要启用 AI 生图");
+  if (!prompt || prompt.length > 2000) throw new Error("enter_canvas_design_instructions");
+  if (args.backgroundOnly && args.generateImage === false) throw new Error("background_change_requires_image_generation");
   const index = args.slideIndex ?? 0, jobId = randomUUID(), controller = new AbortController();
   let snapshot;
   await withProject(args.id, async (project) => {
     checkRevision(project, args.revision); available(project);
-    if (!Number.isInteger(index) || !project.draft?.slides[index]) throw new Error("请选择有效的画布页");
+    if (!Number.isInteger(index) || !project.draft?.slides[index]) throw new Error("select_a_valid_canvas_page");
     if (args.targetImageId) {
       const image=project.draft.slides[index].canvas && canvasObjects(project.draft.slides[index].canvas).find(o=>o.id===args.targetImageId);
-      if (!image || image.type!=='Image' || image.locked) throw new Error('请选择可编辑的图片元素');
+      if (!image || image.type!=='Image' || image.locked) throw new Error('select_an_editable_image');
       args={...args,backgroundOnly:false,generateImage:true};
     }
     const templateId = args.templateId || "magazine";
-    if (!canvasTemplates.some((item) => item.id === templateId)) throw new Error("设计模板不存在");
+    if (!canvasTemplates.some((item) => item.id === templateId)) throw new Error("design_template_not_found");
     args = { ...args, prompt, slideIndex: index, templateId, generateImage: args.generateImage !== false };
-    project.job = { id: jobId, type: "canvas", status: "running", startedAt: new Date().toISOString(), progress: { message: args.generateImage ? "正在用 AI 生成独立背景与设计，通常需要几分钟…" : "正在设计可编辑图层…" } };
+    project.job = { id: jobId, type: "canvas", status: "running", startedAt: new Date().toISOString(), progress: { message: args.generateImage ? "designing_background_and_layout" : "designing_editable_layers" } };
     await writeProject(project); snapshot = structuredClone(project);
   });
   liveJobs.set(jobId, controller);
@@ -743,9 +744,9 @@ async function startCanvasJob(args) {
         const checked = draftSchema.parse(syncCanvasContent(next));
         await checkDraft(project, checked);
         controller.signal.throwIfAborted();
-        rememberEdit(project, checked, args.backgroundOnly ? "AI 生成背景" : "AI 设计本页");
+        rememberEdit(project, checked, args.backgroundOnly ? "generate_background_history_label" : "design_page_history_label");
         project.job.status = "completed"; project.job.completedAt = new Date().toISOString();
-        project.job.progress.message = "设计已生成，文字与装饰可独立编辑";
+        project.job.progress.message = "editable_design_ready";
         await writeProject(project);
       });
     } catch (error) {
@@ -756,6 +757,6 @@ async function startCanvasJob(args) {
         await writeProject(project);
       });
     } finally { liveJobs.delete(jobId); }
-  })().catch((error) => console.error("画布任务保存失败", error.message));
+  })().catch((error) => console.error("Failed to save canvas job status", error.message));
   return publicProject(snapshot);
 }

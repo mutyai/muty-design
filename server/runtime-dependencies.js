@@ -26,7 +26,7 @@ const parserVersions = {
   PIL: ["Pillow", [10], 14],
 };
 export async function findPython(required = []) {
-  if (!required.every((m) => modules.includes(m))) throw Error("无效解析组件");
+  if (!required.every((m) => modules.includes(m))) throw Error("Invalid document parser component");
   const key = JSON.stringify([process.env.CONTENT_STUDIO_PYTHON, required]);
   if (pythonCache.has(key)) return pythonCache.get(key);
   const candidates = [
@@ -48,7 +48,7 @@ export async function findPython(required = []) {
           "import sys; assert sys.version_info >= (3,10)\n" +
             required
               .map((m) => {
-                if (!modules.includes(m)) throw Error("无效解析组件");
+                if (!modules.includes(m)) throw Error("Invalid document parser component");
                 const [name, min, max] = parserVersions[m];
                 return (
                   "import " +
@@ -120,10 +120,10 @@ export async function launchRenderBrowser() {
       await page.evaluate(() => {
         const c = document.querySelector("canvas");
         if (
-          !c.getContext("2d").measureText("设计").width ||
+          !c.getContext("2d").measureText("\u8bbe\u8ba1").width ||
           !c.toDataURL().startsWith("data:image/png")
         )
-          throw Error("无法渲染");
+          throw Error("couldn_t_render_the_design");
       });
       await page.close();
       browserChoice = option;
@@ -132,7 +132,7 @@ export async function launchRenderBrowser() {
       await browser?.close().catch(() => {});
     }
   }
-  throw new DependencyNeeded("browser", "首次预览或导出需要准备绘图组件");
+  throw new DependencyNeeded("browser", "drawing_components_required");
 }
 async function browserReady() {
   if (!checking)
@@ -161,7 +161,7 @@ export async function dependencyGuard(action, args = {}) {
     } catch {
       throw new DependencyNeeded(
         "chrome",
-        "使用小红书上传需要安装 Google Chrome",
+        "chrome_is_required_for_xiaohongshu_uploads",
       );
     }
   }
@@ -195,7 +195,7 @@ export function runPreparationProcess(job, command, args, env = {}) {
       job.controller.signal.removeEventListener("abort", abort);
       code === 0
         ? resolve()
-        : reject(Error(detail.slice(-1000) || "组件准备未完成，请重试"));
+        : reject(Error(detail.slice(-1000) || "component_setup_incomplete"));
     });
   });
 }
@@ -229,7 +229,7 @@ async function download(job, item, file) {
   }
   const bytes = await fs.readFile(file);
   if (createHash("sha256").update(bytes).digest("hex") !== item.sha256)
-    throw Error("下载组件校验失败，请重试");
+    throw Error("the_download_couldn_t_be_verified_try_again");
 }
 async function prepare(job) {
   const root = path.join(dataRoot, "runtime");
@@ -241,7 +241,7 @@ async function prepare(job) {
         await browserReady();
         return;
       } catch {}
-      job.message = "正在下载绘图组件…";
+      job.message = "downloading_drawing_components";
       await runPreparationProcess(
         job,
         process.execPath,
@@ -255,7 +255,7 @@ async function prepare(job) {
       );
       checking = null;
       job.progress = {};
-      job.message = "正在验证预览与导出能力…";
+      job.message = "verifying_preview_and_export";
       await browserReady();
     } else {
       if (await findPython(modules)) return;
@@ -269,8 +269,8 @@ async function prepare(job) {
         );
         const item = cfg.python[process.arch];
         if (process.platform !== "darwin" || !item)
-          throw Error("当前系统暂无可自动准备的文档组件");
-        job.message = "正在下载文档运行组件…";
+          throw Error("automatic_document_setup_is_unavailable_on_this_system");
+        job.message = "downloading_document_runtime";
         const file = path.join(temp, "python.tar.gz");
         await download(job, item, file);
         await runPreparationProcess(job, "/usr/bin/tar", [
@@ -285,11 +285,11 @@ async function prepare(job) {
         python = path.join(base, "bin/python3");
       }
       job.progress = {};
-      job.message = "正在准备独立文档解析环境…";
+      job.message = "preparing_document_environment";
       const venv = path.join(root, "python");
       if (python !== path.join(venv, "bin/python3"))
         await runPreparationProcess(job, python, ["-m", "venv", venv]);
-      job.message = "正在安装文档解析组件…";
+      job.message = "installing_document_components";
       await runPreparationProcess(job, path.join(venv, "bin/python3"), [
         "-m",
         "ensurepip",
@@ -303,10 +303,10 @@ async function prepare(job) {
         "-r",
         path.join(pluginRoot, "requirements-local.txt"),
       ]);
-      job.message = "正在验证文档解析能力…";
+      job.message = "verifying_document_parsing";
       pythonCache.clear();
       if (!(await findPython(modules)))
-        throw Error("文档组件验证未通过，请重试");
+        throw Error("document_setup_couldn_t_be_verified_try_again");
     }
   } finally {
     await fs.rm(temp, { recursive: true, force: true });
@@ -315,7 +315,7 @@ async function prepare(job) {
 export async function dependencyAction(action, args = {}) {
   if (action === "dependency_start") {
     if (!["browser", "python"].includes(args.feature))
-      throw Error("此组件需手动安装");
+      throw Error("install_this_component_manually");
     const existing = active.get(args.feature);
     if (existing) return publicJob(jobs.get(existing));
     for (const [id, j] of jobs)
@@ -324,7 +324,7 @@ export async function dependencyAction(action, args = {}) {
       id: randomUUID(),
       feature: args.feature,
       status: "running",
-      message: "正在检查已有组件…",
+      message: "checking_existing_components",
       progress: {},
       controller: new AbortController(),
     };
@@ -334,12 +334,12 @@ export async function dependencyAction(action, args = {}) {
       .then(
         () => {
           job.status = "completed";
-          job.message = "组件已就绪";
+          job.message = "component_setup_ready";
         },
         (e) => {
           job.status = job.controller.signal.aborted ? "cancelled" : "failed";
           job.message = job.controller.signal.aborted
-            ? "准备已取消，内容已保留"
+            ? "component_setup_cancelled"
             : e.message;
         },
       )
@@ -347,7 +347,7 @@ export async function dependencyAction(action, args = {}) {
     return publicJob(job);
   }
   const job = jobs.get(args.preparationId);
-  if (!job) throw Error("准备任务已失效，请重试");
+  if (!job) throw Error("the_setup_session_expired_try_again");
   if (action === "dependency_cancel") job.controller.abort();
   return publicJob(job);
 }

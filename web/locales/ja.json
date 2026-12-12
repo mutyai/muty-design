@@ -1635,5 +1635,6 @@
   "account.dictation_is_already_active": "音声入力はすでに実行中です。",
   "account.dictation_session_expired": "音声入力セッションの有効期限が切れました。",
   "account.install_the_browser_s_on_device_language_pack": "ブラウザーのローカル言語パックをインストールするか、キーボードの音声入力を使ってください。",
-  "account.could_not_load_the_workspace": "ワークスペースを読み込めませんでした。"
+  "account.could_not_load_the_workspace": "ワークスペースを読み込めませんでした。",
+  "japanese_language": "日本語"
 }

@@ -10,7 +10,7 @@ import { CANVAS_RATIOS, powerPointSize } from '../web/canvas-limits.js';
 
 const execute = promisify(execFile);
 
-test('PowerPoint 导出保留横版、方形与竖版尺寸、页序与原生图层，复杂效果保留为图片', {timeout: 60000}, async () => {
+test('PowerPoint export preserves slide dimensions, order, and native layers and rasterizes complex effects', {timeout: 60000}, async () => {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-powerpoint-export-'));
   process.env.CONTENT_STUDIO_HOME = home;
   const { action } = await import('../server/service.js');

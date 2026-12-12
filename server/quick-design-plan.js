@@ -28,14 +28,14 @@ const node=(type,values)=>({type,id:randomUUID(),originX:'left',originY:'top',..
 const rect=(x,y,w,h,fill,extra={})=>node('Rect',{left:x,top:y,width:w,height:h,fill,...extra});
 const text=(value,x,y,w,h,size,fill,binding,extra={})=>node('Textbox',{text:value,left:x,top:y,width:w,height:h,fontSize:size,fontFamily:'PingFang SC',lineHeight:1.25,fill,binding,role:binding==='title'?'title':binding==='body'?'body':'decoration',splitByGrapheme:true,...extra});
 function highlight(x,y,w,fill){
- return node('Path',{name:'手绘荧光笔',left:x,top:y,width:w,height:28,fill,opacity:.8,path:[['M',4,4],['Q',w*.3,-2,w-5,3],['Q',w+5,13,w-2,26],['Q',w*.6,30,3,27],['Q',-3,15,4,4],['Z']]});
+ return node('Path',{name:'hand_drawn_highlighter',left:x,top:y,width:w,height:28,fill,opacity:.8,path:[['M',4,4],['Q',w*.3,-2,w-5,3],['Q',w+5,13,w-2,26],['Q',w*.6,30,3,27],['Q',-3,15,4,4],['Z']]});
 }
 function frame(style){
  const {background,muted,secondary,motif}=style,objects=[];
  if(motif==='notebook'){
-  objects.push(node('Path',{name:'手绘笔记本边框',left:30,top:45,width:1020,height:1350,fill:'transparent',stroke:muted,strokeWidth:3,path:[['M',72,4],['Q',460,-3,953,4],['Q',1015,7,1018,70],['L',1014,1280],['Q',1010,1347,948,1348],['Q',490,1342,70,1350],['Q',3,1347,3,1280],['L',0,75],['Q',1,6,72,4]]}));
-  for(const x of [130,225,320])objects.push(node('Circle',{name:'活页环',left:x,top:25,width:30,height:30,radius:15,fill:background,stroke:muted,strokeWidth:9}));
-  objects.push(rect(860,27,145,43,secondary,{name:'半透明胶带',opacity:.7,angle:9,rx:2,ry:2}));
+  objects.push(node('Path',{name:'hand_drawn_notebook_border',left:30,top:45,width:1020,height:1350,fill:'transparent',stroke:muted,strokeWidth:3,path:[['M',72,4],['Q',460,-3,953,4],['Q',1015,7,1018,70],['L',1014,1280],['Q',1010,1347,948,1348],['Q',490,1342,70,1350],['Q',3,1347,3,1280],['L',0,75],['Q',1,6,72,4]]}));
+  for(const x of [130,225,320])objects.push(node('Circle',{name:'binder_ring',left:x,top:25,width:30,height:30,radius:15,fill:background,stroke:muted,strokeWidth:9}));
+  objects.push(rect(860,27,145,43,secondary,{name:'translucent_tape',opacity:.7,angle:9,rx:2,ry:2}));
  }else if(motif==='bold')objects.push(rect(0,0,1080,28,style.accent));
  return objects;
 }
@@ -75,7 +75,7 @@ export function composeQuickPlan(plan){
    for(const [j,b]of spec.blocks.entries()){
     const nativeIcon=style.nativeIcons&&!b.imageBrief&&!main,y=start+j*row,hasArt=main||!!b.imageBrief||nativeIcon,artLeft=!main&&spec.kind==='summary';
     const x=hasArt&&artLeft?405:110,w=hasArt?555:860;
-    if(cards)objects.push(rect(82,y-12,main?606:914,row-12,'#FFFDFA',{name:'卡片底板',rx:28,ry:28,shadow:{color:'#46332318',blur:10,offsetY:3}}));
+    if(cards)objects.push(rect(82,y-12,main?606:914,row-12,'#FFFDFA',{name:'canvas_card_background',rx:28,ry:28,shadow:{color:'#46332318',blur:10,offsetY:3}}));
     else if(j)objects.push(rect(110,y-22,860,1,style.muted,{opacity:.4}));
     if(b.heading){objects.push(highlight(x,y+40,Math.min(w,b.heading.length*42+28),j%2?style.accent:style.secondary));addText(b.heading,x,y,w,78,44,'body',{fontFamily:style.titleFont,fontWeight:'bold'});}
     addText(b.body,x,y+(b.heading?92:0),w,row-(b.heading?115:20),36,'body');
@@ -87,7 +87,7 @@ export function composeQuickPlan(plan){
   if(spec.footer){objects.push(highlight(110,1280,860,style.accent));addText(spec.footer,120,1250,840,80,32,'footer',{fontFamily:style.titleFont,textAlign:'center'});}
   addText(`${String(i+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`,850,1340,135,45,26,'pageNumber',{fill:style.muted,textAlign:'right'});
   const body=pagePlanBody(spec);
-  if(body.length>350)throw Error('单页内容过长，请减少文字后重试');
+  if(body.length>350)throw Error('single_page_content_too_long');
   const canvas=normalizeCanvasDocument({version:1,width:1080,height:1440,background:style.background,objects,templateId:'quick-design-v1',designPrompt:style.artwork});
   draft.slides.push({kind:spec.kind,title:spec.title,body,note:'',sourceIds:spec.sourceIds,imageSourceId:null,canvas});
   return {slideIndex:i,canvas,slots,assets:{}};

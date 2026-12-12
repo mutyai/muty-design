@@ -467,12 +467,12 @@ func run(ctx context.Context, ready func(*pairings), browser bool, running chan 
 	c := connector{pairs: pairs, registry: registry, env: env, running: running}
 	listener, err := net.Listen("tcp4", address)
 	if err != nil {
-		return errors.New("Muty connector is already running, or its port is occupied. 请先退出旧连接器后重试")
+		return errors.New("Muty Connector is already running or its port is occupied. Quit the previous Connector and try again.")
 	}
 	defer listener.Close()
 	server := http.Server{Handler: c, BaseContext: func(net.Listener) context.Context { return ctx }, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second}
-	fmt.Println("Muty Design · Local AI connector / 本机 AI 连接器")
-	fmt.Println("Connect in Muty model settings. 使用时保持此窗口开启，在 Muty 模型设置中连接。")
+	fmt.Println("Muty Design · Local AI connector")
+	fmt.Println("Keep this window open and connect in Muty model settings.")
 	ready(pairs)
 	stopped := make(chan struct{})
 	go func() {

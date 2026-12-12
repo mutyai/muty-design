@@ -590,7 +590,7 @@ class CanvasStudio {
     const generating=!!active&&(!!this.pendingGeneration||this.project.job?.status==='running');
     this.el('job').hidden = !generating;
     this.el('close').disabled = !!active;
-    this.el('job-status').textContent = generating ? (this.pendingGeneration ? studioText("submitting_design_request") : this.project.job?.progress?.message || studioText("generating")) : '';
+    this.el('job-status').textContent = generating ? (this.pendingGeneration ? studioText("submitting_design_request") : studioProgressText(this.project.job?.progress?.message, this.project.job?.progress?.phase, this.project.job?.progress?.messageValues) || studioText("generating")) : '';
     this.el('cancel-job').disabled = !!this.pendingGeneration;
     this.canvas.selection = !active; this.canvas.skipTargetFind = active;
     this.el('drawer').inert = active; this.el('context').inert = active; this.el('floating').inert = active; this.el('inspector').inert = active; this.el('layers-panel').inert = active;

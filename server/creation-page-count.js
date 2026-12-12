@@ -1,4 +1,5 @@
 import {MAX_GENERATED_PAGES} from '../web/canvas-limits.js';
+import eastAsian from '../web/locales/input/east-asian-page-count.json' with {type:'json'};
 
 const numberWords = [
   'zero null zéro cero', 'one ein eine eins un une uno una', 'two zwei deux dos', 'three drei trois tres',
@@ -9,22 +10,24 @@ const numberWords = [
   'eighteen achtzehn dix-huit dieciocho', 'nineteen neunzehn dix-neuf diecinueve', 'twenty zwanzig vingt veinte',
 ];
 const westernNumbers = new Map(numberWords.flatMap((words, count) => words.split(' ').map(word => [word, count])));
-const chinese = '零一二三四五六七八九';
-const easternDigits = '[零一二三四五六七八九十两兩〇]';
+const easternCharacters = eastAsian.digits + eastAsian.tens + Object.keys(eastAsian.digitAliases).join('');
+const easternDigits = `[${easternCharacters}]`;
+const nonExactPrefix = new RegExp(`(?:${eastAsian.nonExactPrefixes.join('|')})$`, 'u');
+const nonExactSuffix = new RegExp(`^(?:${eastAsian.nonExactSuffixes.join('|')})`, 'u');
 const westernNumeral = `(?:\\d+|${[...westernNumbers.keys()].join('|')})`;
 const pageCountPattern = new RegExp(
   `(?<![\\p{L}\\p{N}])(?<western>${westernNumeral})(?:\\s+(?:pages?|seiten?|páginas?)(?![\\p{L}\\p{N}])|[-‑–]page(?![\\p{L}\\p{N}]))` +
-  `|(?<![\\p{N}零一二三四五六七八九十两兩〇])(?<eastern>\\d+|${easternDigits}?十${easternDigits}?|${easternDigits})\\s*(?:页|頁|ページ)(?!码|碼|目)`,
+  `|(?<![\\p{N}${easternCharacters}])(?<eastern>\\d+|${easternDigits}?${eastAsian.tens}${easternDigits}?|${easternDigits})\\s*(?:${eastAsian.pageSuffixes.join('|')})(?!${eastAsian.excludedPageSuffixes.join('|')})`,
   'giu',
 );
-const rangePrefix = new RegExp(`(?:${westernNumeral}|${easternDigits})\\s*(?:[-–—~～到至]|\\b(?:to|bis|a|à))$`, 'iu');
+const rangePrefix = new RegExp(`(?:${westernNumeral}|${easternDigits})\\s*(?:[-–—~${eastAsian.rangeSeparators}]|\\b(?:to|bis|a|à))$`, 'iu');
 
 function numberFromText(value) {
   if (/^\d+$/.test(value)) return Number(value);
   const word = westernNumbers.get(value.toLowerCase());
   if (word !== undefined) return word;
-  const digit = char => char === '两' || char === '兩' ? 2 : char === '〇' ? 0 : chinese.indexOf(char);
-  return [...value].reduce((count, char, index) => char === '十'
+  const digit = char => eastAsian.digitAliases[char] ?? eastAsian.digits.indexOf(char);
+  return [...value].reduce((count, char, index) => char === eastAsian.tens
     ? (index === 0 ? 1 : count) * 10
     : count + digit(char), 0);
 }
@@ -36,8 +39,8 @@ export function resolveCreationPageCount(prompt, preference) {
     const before = text.slice(0, match.index).trimEnd();
     const after = text.slice(match.index + match[0].length).trimStart();
     // Ordinals, ranges and bounds do not specify an exact output length.
-    if (/(?:第|约|約|至少|最多|不少于|不超过)$/u.test(before)
-      || /^(?:左右|以内|以上|以下|から)/u.test(after)
+    if (nonExactPrefix.test(before)
+      || nonExactSuffix.test(after)
       || /[-‑–]page$/i.test(match[0]) && /^(?:PDF|attachment|source material)\b/i.test(after)
       || rangePrefix.test(before)
       || /\b(?:about|around|at least|at most|up to|approximately)$/i.test(before)) continue;

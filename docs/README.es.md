@@ -1,6 +1,6 @@
 # Muty Design
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [日本語](README.ja.md)
+[English](../README.md) · [Simplified Chinese](../web/locales/documentation/README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [Japanese](../web/locales/documentation/README.ja.md)
 
 Convierte una idea, tus fotos o un texto en una publicación editable, una guía visual o una presentación. Pide a la IA que prepare el esquema y el diseño, elige una plantilla o empieza con un lienzo en blanco. Edita el texto, las imágenes y las capas, y exporta a imagen, PDF o PowerPoint.
 

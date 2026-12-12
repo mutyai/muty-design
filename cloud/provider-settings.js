@@ -71,13 +71,13 @@ export function mountProviderSettings(container,{focusModel=false,initialProvide
   dialog.setAttribute('aria-labelledby','provider-settings-title');
   dialog.innerHTML=`
     <header class="provider-settings-header">
-      <div><h2 id="provider-settings-title" data-label="模型供应商"></h2><p data-label="连接你自己的 AI 模型。"></p></div>
+      <div><h2 id="provider-settings-title" data-label="model_providers"></h2><p data-label="connect_your_own_ai_models"></p></div>
     </header>
     <div class="provider-settings-layout">
       <aside aria-label="${t("model_providers")}">
         <div class="provider-nav-tools">
-          <label class="provider-search">${icon('search')}<input type="search" data-provider-search data-placeholder="搜索供应商"></label>
-          <button type="button" data-new data-tip="添加供应商">${icon('plus')}</button>
+          <label class="provider-search">${icon('search')}<input type="search" data-provider-search data-placeholder="search_providers"></label>
+          <button type="button" data-new data-tip="add_provider_2">${icon('plus')}</button>
         </div>
         <div data-provider-list></div>
         <select data-provider-select aria-label="${t("choose_a_provider")}"></select>
@@ -86,81 +86,81 @@ export function mountProviderSettings(container,{focusModel=false,initialProvide
         <div class="provider-settings-content">
           <section data-membership hidden></section>
           <section data-local hidden>
-            <div class="local-heading"><span class="local-heading-icon">${icon('monitor')}</span><div><h3 data-label="本地 AI 终端"></h3><p data-label="Muty Connector 通过命令行工具调用电脑上的 AI。只装桌面应用，有时还需要启用或安装对应的命令。"></p></div></div>
+            <div class="local-heading"><span class="local-heading-icon">${icon('monitor')}</span><div><h3 data-label="local_ai_terminals_2"></h3><p data-label="muty_connector_uses_ai_command_line_tools_on"></p></div></div>
             <ol class="local-setup">
               <li class="local-install">
-                <h4 aria-live="polite" data-label="下载并启动连接器"></h4>
-                <p data-label="下载适合你电脑的版本，安装并启动 Muty Connector。"></p>
-              <div class="local-recommended" hidden><a download class="primary">${icon('download')}<span data-label="下载连接器"></span></a><small></small></div>
+                <h4 aria-live="polite" data-label="download_and_start_the_connector"></h4>
+                <p data-label="download_the_version_for_your_computer_then_install"></p>
+              <div class="local-recommended" hidden><a download class="primary">${icon('download')}<span data-label="download_the_connector"></span></a><small></small></div>
               <details class="local-download-options" open>
-                <summary data-label="查看所有版本"></summary>
+                <summary data-label="view_all_versions"></summary>
                 <div class="local-download-grid">${[['apple','macOS',[['Apple Silicon','macOS-arm64'],['Intel','macOS-x64']]],['windows','Windows',[['x64','Windows-x64'],['ARM64','Windows-arm64']]]].map(([os,name,versions])=>`<div class="local-download-card"><div class="local-os">${icon(os)}<strong>${name}</strong></div><div class="local-download-versions">${versions.map(([label,file])=>`<a download data-package="${file}" href="${new URL('./muty-connector-'+file+(os==='apple'?'.pkg':'.exe'),import.meta.url).href}"><span>${label}</span>${icon('download')}</a>`).join('')}</div></div>`).join('')}</div>
               </details>
               </li>
               <li class="local-detected">
-                <div class="local-section-heading"><h4 data-label="选择本机终端"></h4><button type="button" data-detect data-label="检测本机终端"></button></div>
+                <div class="local-section-heading"><h4 data-label="choose_a_local_terminal"></h4><button type="button" data-detect data-label="detect_terminals"></button></div>
                 <div data-local-terminals class="provider-local-terminals"></div>
                 <details data-install-guide class="local-plugin-option" hidden>
-                  <summary data-label="找不到想用的 AI？"></summary>
+                  <summary data-label="can_t_find_your_ai_tool"></summary>
                   <div class="local-terminal-guide">
                     <select data-install-choice aria-label="${t("choose_a_tool_to_install")}"></select>
-                    <a data-install-link target="_blank" rel="noopener noreferrer" data-label="查看官方安装步骤 ↗"></a>
+                    <a data-install-link target="_blank" rel="noopener noreferrer" data-label="official_installation_guide"></a>
                     <p data-install-help></p>
                   </div>
                 </details>
               </li>
               <li class="local-approval" hidden>
-                <h4 data-label="连接并授权"></h4>
-                <p data-label="点击下方的连接按钮，然后在本机确认授权。"></p>
+                <h4 data-label="connect_and_authorize"></h4>
+                <p data-label="select_connect_below_then_approve_the_connection_on"></p>
               </li>
             </ol>
             <details class="local-plugin-option">
-              <summary data-label="也可以在 Codex 桌面端使用"></summary>
-              <p data-label="打开 Codex 的插件页面，搜索并安装 Muty Design。你可以在 Codex 中创作，再回到网页编辑作品。"></p>
+              <summary data-label="use_muty_design_in_codex_desktop"></summary>
+              <p data-label="open_plugins_in_codex_and_install_muty_design"></p>
             </details>
           </section>
           <section aria-labelledby="provider-name">
             <div class="provider-settings-heading"><div class="brand-heading"><span data-brand></span><h3 id="provider-name"></h3></div></div>
-            <div class="provider-field" data-custom-name><label for="provider-custom-name" data-label="供应商名称"></label><input id="provider-custom-name" name="providerName" maxlength="80"></div>
-            <div class="provider-field" data-protocol><label for="provider-protocol" data-label="接口协议"></label><select id="provider-protocol" name="protocol"></select></div>
-            <div class="provider-field"><div><label for="provider-key">API Key</label><p data-label="浏览器直连所填地址。API Key 只保存在当前标签页。"></p></div>
-              <div class="provider-key"><input id="provider-key" name="key" type="password" autocomplete="off" maxlength="1000" spellcheck="false" placeholder="API Key"><button type="button" data-reveal data-tip="显示密钥" aria-pressed="false">${icon('eye')}</button></div></div>
-            <div class="provider-field"><div><label for="provider-base" data-label="API 地址"></label><p data-host></p></div><input id="provider-base" name="base" type="url" maxlength="500" spellcheck="false"></div>
-            <div class="provider-field"><label for="probe-model" data-label="连通性检查"></label><div class="provider-inline"><select id="probe-model" name="probe"></select><button type="button" data-test data-label="测试连接"></button></div></div>
+            <div class="provider-field" data-custom-name><label for="provider-custom-name" data-label="provider_name"></label><input id="provider-custom-name" name="providerName" maxlength="80"></div>
+            <div class="provider-field" data-protocol><label for="provider-protocol" data-label="api_protocol"></label><select id="provider-protocol" name="protocol"></select></div>
+            <div class="provider-field"><div><label for="provider-key">API Key</label><p data-label="your_browser_connects_directly_to_this_address_the"></p></div>
+              <div class="provider-key"><input id="provider-key" name="key" type="password" autocomplete="off" maxlength="1000" spellcheck="false" placeholder="API Key"><button type="button" data-reveal data-tip="show_api_key" aria-pressed="false">${icon('eye')}</button></div></div>
+            <div class="provider-field"><div><label for="provider-base" data-label="api_base_url"></label><p data-host></p></div><input id="provider-base" name="base" type="url" maxlength="500" spellcheck="false"></div>
+            <div class="provider-field"><label for="probe-model" data-label="connection_check"></label><div class="provider-inline"><select id="probe-model" name="probe"></select><button type="button" data-test data-label="test_connection"></button></div></div>
           </section>
           <section aria-labelledby="provider-models-title">
             <div class="provider-settings-heading">
-              <h3 id="provider-models-title" data-label="模型列表"></h3>
-              <div class="provider-catalog-tools"><label class="provider-search">${icon('search')}<input type="search" data-model-search data-placeholder="搜索模型"></label>
-                <button type="button" data-fetch data-tip="获取模型列表">${icon('refresh')}<span data-label="获取模型列表"></span></button>
-                <button type="button" data-manual-toggle data-tip="添加模型" aria-expanded="false">${icon('plus')}</button></div>
+              <h3 id="provider-models-title" data-label="model_list"></h3>
+              <div class="provider-catalog-tools"><label class="provider-search">${icon('search')}<input type="search" data-model-search data-placeholder="search_models"></label>
+                <button type="button" data-fetch data-tip="fetch_models">${icon('refresh')}<span data-label="fetch_models"></span></button>
+                <button type="button" data-manual-toggle data-tip="add_model" aria-expanded="false">${icon('plus')}</button></div>
             </div>
             <div class="provider-settings-add" hidden>
-              <input type="text" name="manual" maxlength="150" spellcheck="false" data-placeholder="输入模型 ID">
-              <button type="button" data-add-model data-label="添加模型"></button>
+              <input type="text" name="manual" maxlength="150" spellcheck="false" data-placeholder="enter_model_id">
+              <button type="button" data-add-model data-label="add_model"></button>
             </div>
-            <div class="provider-catalog-filters"><button type="button" data-all data-label="全部"></button><button type="button" data-enabled data-label="已启用"></button></div>
+            <div class="provider-catalog-filters"><button type="button" data-all data-label="all"></button><button type="button" data-enabled data-label="enabled"></button></div>
             <div data-model-list></div>
-            <button type="button" data-more data-label="显示更多" hidden></button>
+            <button type="button" data-more data-label="show_more" hidden></button>
           </section>
         </div>
         <footer>
           <p data-status role="status"></p>
           <div class="provider-settings-actions">
-            <button type="button" data-remove data-label="清除配置"></button>
-            <button class="primary" type="submit" data-label="保存配置"></button>
+            <button type="button" data-remove data-label="clear_settings"></button>
+            <button class="primary" type="submit" data-label="save_settings"></button>
           </div>
         </footer>
       </form>
     </div>
     <dialog class="local-setup-modal" aria-labelledby="local-setup-modal-title" aria-describedby="local-setup-modal-description">
       <span class="local-heading-icon">${icon('download')}</span>
-      <h3 id="local-setup-modal-title" data-label="请先启动 Muty Connector"></h3>
-      <p id="local-setup-modal-description" data-label="如果还没安装，请先下载并安装。已安装的话，打开 Muty Connector，并允许浏览器访问本地网络。"></p>
+      <h3 id="local-setup-modal-title" data-label="start_muty_connector_first"></h3>
+      <p id="local-setup-modal-description" data-label="download_and_install_muty_connector_if_needed_open"></p>
       <div class="local-modal-actions">
-        <button type="button" data-local-modal-close data-label="关闭"></button>
-        <button type="button" data-local-modal-retry data-label="我已打开，重新检测"></button>
-        <a class="primary" data-local-modal-download data-label="下载连接器"></a>
+        <button type="button" data-local-modal-close data-label="close"></button>
+        <button type="button" data-local-modal-retry data-label="i_opened_it_check_again"></button>
+        <a class="primary" data-local-modal-download data-label="download_the_connector"></a>
       </div>
     </dialog>`;
   const el=(selector)=>dialog.querySelector(selector);

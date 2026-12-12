@@ -208,7 +208,7 @@ class CanvasTemplateLibrary {
   }
   async thumbnail(page,width=240){
     const el=document.createElement('canvas'),canvas=new fabric.StaticCanvas(el,{width:width*2,height:Math.round(width*2*page.canvas.height/page.canvas.width),enableRetinaScaling:false});
-    try{await this.e.runtime.load(canvas,page.canvas,ref=>{const asset=page.assets?.[JSON.stringify(ref)];return asset?Promise.resolve(asset):this.e.resolve(ref);});const nodes=this.e.tools.walk(canvas.getObjects());for(const slot of page.slots||[]){const o=nodes.find(o=>o.id===slot.objectId);if(typeof o?.text==='string'){const min=slot.minFontSize||(slot.field==='title'?36:slot.field==='body'?24:16);const orphan=()=>o.textLines.some((line,i)=>o._styleMap?.[i]?.offset>0&&/^[，。！？、；：）》】〉」』…,.!?;:)\]}]+$/.test(line.trim()));while((o.height>slot.height+1||orphan())&&o.fontSize>min){const next=Math.max(min,o.fontSize-1),ratio=next/o.fontSize;for(const row of Object.values(o.styles))for(const style of Object.values(row))if(style.fontSize)style.fontSize*=ratio;o.set('fontSize',next);o.initDimensions();}}}canvas.setZoom(width*2/page.canvas.width);canvas.renderAll();return canvas.toDataURL({format:'png'});}finally{await canvas.dispose();}
+    try{await this.e.runtime.load(canvas,page.canvas,ref=>{const asset=page.assets?.[JSON.stringify(ref)];return asset?Promise.resolve(asset):this.e.resolve(ref);});const nodes=this.e.tools.walk(canvas.getObjects());for(const slot of page.slots||[]){const o=nodes.find(o=>o.id===slot.objectId);if(typeof o?.text==='string'){const min=slot.minFontSize||(slot.field==='title'?36:slot.field==='body'?24:16);const orphan=()=>o.textLines.some((line,i)=>o._styleMap?.[i]?.offset>0&&/^[\uff0c\u3002\uff01\uff1f\u3001\uff1b\uff1a\uff09\u300b\u3011\u3009\u300d\u300f…,.!?;:)\]}]+$/.test(line.trim()));while((o.height>slot.height+1||orphan())&&o.fontSize>min){const next=Math.max(min,o.fontSize-1),ratio=next/o.fontSize;for(const row of Object.values(o.styles))for(const style of Object.values(row))if(style.fontSize)style.fontSize*=ratio;o.set('fontSize',next);o.initDimensions();}}}canvas.setZoom(width*2/page.canvas.width);canvas.renderAll();return canvas.toDataURL({format:'png'});}finally{await canvas.dispose();}
   }
   modal(title,className=''){
     const d=document.createElement('dialog');d.className='tpl-dialog '+className;d.setAttribute('aria-label',title);d.innerHTML=`<header><div><strong>${this.esc(title)}</strong><p data-tpl-dialog-subtitle></p></div><button data-tpl-close aria-label="${studioHtml("close_name",{name:title})}">×</button></header><div data-tpl-dialog-body></div><footer data-tpl-dialog-footer></footer>`;
@@ -400,9 +400,9 @@ class CanvasTemplateLibrary {
     }
   }
   async previewPages(host,pages,warnings=[],adaptation,current=()=>true,onPage){
-    const warning=host.querySelector('[data-tpl-warnings]');if(warning){warning.classList.toggle('tpl-adapted',!!adaptation&&!warnings.some(w=>w.severity==='error'));warning.hidden=!warnings.length&&!adaptation;warning.textContent=(adaptation?`${studioText("original_layers_kept_pages_fitted_count",{count:adaptation.reflowedPages})}${adaptation.addedPages?studioText("pages_old_count",{old:adaptation.originalPageCount,count:adaptation.pageCount}):''}，${adaptation.condensedPages?studioText("body_copy_condensed_switch_to_keep_full_text"):studioText("full_text_kept")}。`:'')+warnings.map(w=>(w.slideIndex!==undefined?studioText("page_page_4",{page:w.slideIndex+1}):'')+studioText(w.message||w)).join('；');}
+    const warning=host.querySelector('[data-tpl-warnings]');if(warning){warning.classList.toggle('tpl-adapted',!!adaptation&&!warnings.some(w=>w.severity==='error'));warning.hidden=!warnings.length&&!adaptation;warning.textContent=(adaptation?`${studioText("original_layers_kept_pages_fitted_count",{count:adaptation.reflowedPages})}${adaptation.addedPages?studioText("pages_old_count",{old:adaptation.originalPageCount,count:adaptation.pageCount}):''}${studioText('template_summary_separator')}${adaptation.condensedPages?studioText("body_copy_condensed_switch_to_keep_full_text"):studioText("full_text_kept")}${studioText('punctuation')}`:'')+warnings.map(w=>(w.slideIndex!==undefined?studioText("page_page_4",{page:w.slideIndex+1}):'')+studioText(w.message||w,w.messageValues)).join(studioText('template_warning_separator'));}
     const root=host.querySelector('[data-tpl-pages]');root.replaceChildren();
-    for(const [index,page] of pages.entries()){if(!current())return;const item=document.createElement('figure'),img=document.createElement('img');img.alt=`${studioText("page_page_3",{page:(page.slideIndex||0)+1})} ${page.variantName||''}${studioHtml("preview_2")}`;item.append(img);const caption=document.createElement('figcaption');caption.textContent=`${studioText("page_page_3",{page:(page.slideIndex||0)+1})} · ${page.variantName||studioText("editable_design")}`;item.append(caption);root.append(item);const src=await this.thumbnail(page,300);if(!root.isConnected||!current())return;img.src=src;onPage?.(index+1,pages.length);}
+    for(const [index,page] of pages.entries()){if(!current())return;const item=document.createElement('figure'),img=document.createElement('img');img.alt=`${studioText("page_page_3",{page:(page.slideIndex||0)+1})} ${studioText(page.variantName||'')}${studioHtml("preview_2")}`;item.append(img);const caption=document.createElement('figcaption');caption.textContent=`${studioText("page_page_3",{page:(page.slideIndex||0)+1})} · ${page.variantName||studioText("editable_design")}`;item.append(caption);root.append(item);const src=await this.thumbnail(page,300);if(!root.isConnected||!current())return;img.src=src;onPage?.(index+1,pages.length);}
   }
   showError(dialog,error,fallback=studioText("couldn_t_complete_the_template_action_try_again")){let alert=dialog.querySelector('[data-tpl-dialog-error]');if(!alert){alert=document.createElement('div');alert.dataset.tplDialogError='';alert.className='tpl-warnings';alert.setAttribute('role','alert');dialog.querySelector('[data-tpl-dialog-body]').prepend(alert);}alert.textContent=studioErrorMessage(error,fallback);alert.scrollIntoView({block:'nearest'});}
   async adopt(project){
@@ -421,7 +421,7 @@ class CanvasTemplateLibrary {
     return '<div class="tpl-slot-list">'+this.textNodes(slides).map(({o,index,available})=>{
       const field=o.type==='Image'?(o.role==='background'?'':'image'):o.binding||(['title','body'].includes(o.role)?o.role:'');const options=o.type==='Image'?[['',studioText("fixed_image")],['image',studioText("replaceable_image")]]:[['',studioText("fixed_text")],['title',studioText("title")],['body',studioText("body")],['note',studioText("note")],['kicker',studioText("section")],['footer',studioText("signature")],['pageNumber',studioText("page_number")]];
       const height=field==='body'?Math.max(o.height,Math.min(700,available)):o.height;
-      return `<div class="tpl-slot-row"><span title="${this.esc(o.text||o.name)}">${slides.length>1?'第 '+(index+1)+' 页 · ':''}${this.esc((o.name||o.text||studioText("image")).slice(0,20))}</span><select data-tpl-slot="${o.id}" aria-label="${studioHtml("content_slot_for_name",{name:o.name||studioText("element")})}">${options.map(([value,label])=>`<option value="${value}" ${field===value?'selected':''}>${label}</option>`).join('')}</select>${o.type==='Image'?'':`<label title="${studioHtml("available_text_height_font_size_adjusts_if_needed")}">${studioHtml("height")}<input data-tpl-height="${o.id}" type="number" min="16" max="${slides[index].canvas.height}" value="${Math.ceil(height)}" aria-label="${studioHtml("available_height_for_name",{name:o.name||studioText("element")})}"></label>`}</div>`;
+      return `<div class="tpl-slot-row"><span title="${this.esc(o.text||o.name)}">${slides.length>1?studioHtml("page_page_4",{page:index+1}):''}${this.esc((o.name||o.text||studioText("image")).slice(0,20))}</span><select data-tpl-slot="${o.id}" aria-label="${studioHtml("content_slot_for_name",{name:o.name||studioText("element")})}">${options.map(([value,label])=>`<option value="${value}" ${field===value?'selected':''}>${label}</option>`).join('')}</select>${o.type==='Image'?'':`<label title="${studioHtml("available_text_height_font_size_adjusts_if_needed")}">${studioHtml("height")}<input data-tpl-height="${o.id}" type="number" min="16" max="${slides[index].canvas.height}" value="${Math.ceil(height)}" aria-label="${studioHtml("available_height_for_name",{name:o.name||studioText("element")})}"></label>`}</div>`;
     }).join('')+'</div>';
   }
   mappings(host){return Object.fromEntries([...host.querySelectorAll('[data-tpl-slot]')].map(el=>[el.dataset.tplSlot,{field:el.value,height:Number(host.querySelector(`[data-tpl-height="${el.dataset.tplSlot}"]`)?.value)||undefined}]));}
@@ -519,8 +519,8 @@ class CanvasTemplateLibrary {
       <svg class="tpl-add-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>`;
     body.innerHTML=`<div class="tpl-add-choices">
-      ${option('pptx','upload','导入 PPTX 模板','从演示文稿导入可编辑页面')}
-      ${option('image','image','从图片生成模板','上传 1–10 张 PNG 或 JPEG，一图一页')}
+      ${option('pptx','upload','import_pptx_template','import_editable_pages_from_a_presentation')}
+      ${option('image','image','create_template_from_image','upload_1_10_png_or_jpeg_images_one')}
       </div>
       <input type="file" accept=".pptx" data-pptx hidden>
       <input type="file" accept="image/png,image/jpeg" data-image multiple hidden>`;
@@ -674,13 +674,13 @@ class CanvasTemplateLibrary {
     footer.innerHTML='<div class="tpl-import-progress" hidden><span role="status"></span><progress></progress></div>';
     const progress=footer.firstElementChild,message=progress.querySelector('span'),bar=progress.querySelector('progress');
     const labels={
-      read:"正在读取文字、图片与群组，准备转换预览…",
-      upload:"正在上传 PPTX…",
-      convert:"正在转换 PPTX…",
-      prepare:"正在准备预览…",
-      pages:"正在生成预览 {count}/{total} 页",
-      images:"正在上传模板图片 {count}/{total}",
-      save:"正在保存模板…",
+      read:"preparing_a_preview_of_text_images_and_groups",
+      upload:"uploading_pptx",
+      convert:"converting_pptx",
+      prepare:"preparing_the_preview",
+      pages:"rendering_previews_count_total",
+      images:"uploading_template_images_count_total",
+      save:"saving_template",
     };
     function update(stage,count,total){
       const label=studioText(labels[stage],{count,total});
@@ -706,7 +706,7 @@ class CanvasTemplateLibrary {
         summary.textContent=studioText("some_elements_may_differ_from_the_original_conversion",{count:warnings.length});
         for(const warning of warnings){
           const item=document.createElement('li');
-          item.textContent=(warning.slideIndex===undefined?'':studioText("page_page_4",{page:warning.slideIndex+1}))+studioText(warning.message||warning);
+          item.textContent=(warning.slideIndex===undefined?'':studioText("page_page_4",{page:warning.slideIndex+1}))+studioText(warning.message||warning,warning.messageValues);
           list.append(item);
         }
         details.append(summary,list);

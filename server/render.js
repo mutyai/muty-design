@@ -1,3 +1,5 @@
+import english from "../web/locales/en.json" with {type:"json"};
+import chinese from "../web/locales/zh-CN.json" with {type:"json"};
 import {MAX_CANVAS_EDGE} from '../web/canvas-limits.js';
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -42,7 +44,7 @@ export function wrapText(text, units) {
       for (const part of parts) {
         const size = textUnits(part);
         const closingPunctuation =
-          /^[，。？！、；：）》】〉」』％%.,!?;:)\]}]+$/.test(part);
+          /^[\uff0c\u3002\uff1f\uff01\u3001\uff1b\uff1a\uff09\u300b\u3011\u3009\u300d\u300f\uff05%.,!?;:)\]}]+$/.test(part);
         if (width + size > units && line && !closingPunctuation) {
           lines.push(line.trimEnd());
           line = "";
@@ -95,7 +97,10 @@ export async function renderSlide(slide, index, count, project, filename) {
   if (slide.canvas) return renderCanvasPages(project, [slide], [filename]);
   if (publicationDesign({ design: project.draft?.design, slides: [slide] })) {
     try { return await renderDesignedSlide(slide, index, count, project, filename); }
-    catch (error) { throw new Error(`第 ${index + 1} 页：${error.message}`); }
+    catch (error) {
+      if (error.message === "legacy_render_copy_overflow") throw error;
+      throw new Error(`Page ${index + 1}: ${error.message}`, {cause:error});
+    }
   }
   const cover = slide.kind === "cover";
   const accent = slide.kind === "quiz" ? "#D9E5FE" : "#DAE9B8";
@@ -136,7 +141,7 @@ export async function renderSlide(slide, index, count, project, filename) {
   }
   const body = textBlock(bodyText, { y: bodyY, size: bodySize, lineHeight });
   if (body.height > availableHeight + 1)
-    throw new Error(`第 ${index + 1} 页内容过长，请缩短正文或拆成两页`);
+    throw new Error("legacy_plain_copy_overflow", {cause:new Error(`Text overflow on page ${index+1}`)});
   const image = imageFile
     ? await sharp(imageFile)
         .rotate()
@@ -152,12 +157,13 @@ export async function renderSlide(slide, index, count, project, filename) {
         color: "#697267",
       }).svg
     : "";
+  const copy = /\p{Script=Han}/u.test([slide.title, slide.body, slide.note].join(" ")) ? chinese : english;
   const labels = {
-    cover: "一起学一点",
-    content: "知识拆解",
-    quiz: "先想一想",
-    answer: "翻开答案",
-    summary: "再回忆一遍",
+    cover: copy.study_cover_label,
+    content: copy.study_content_label,
+    quiz: copy.study_quiz_label,
+    answer: copy.study_answer_label,
+    summary: copy.study_summary_label,
   };
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440">
     <rect width="1080" height="1440" fill="#F8F7F1"/>
@@ -217,13 +223,13 @@ const renderFlights=new Map();
 // Validation, export and the conversation card render the same immutable visual
 // state. Keep that validated output instead of rendering it three times.
 export async function renderDraft(project,directory,{width,render=renderUncachedDraft,motion=false}={}){
- if(width!==undefined&&(!Number.isInteger(width)||width<160||width>MAX_CANVAS_EDGE))throw Error('渲染宽度无效');
+ if(width!==undefined&&(!Number.isInteger(width)||width<160||width>MAX_CANVAS_EDGE))throw Error('invalid_render_width');
  const files=new Set();
  for(const slide of project.draft.slides){
   const refs=slide.canvas?canvasObjects(slide.canvas).filter(o=>o.type==='Image').map(o=>o.assetRef):[
    ...(slide.imageSourceId?[{kind:'source',sourceId:slide.imageSourceId,imageIndex:0}]:[]),
    ...(slide.design?.backgroundAssetId?[{kind:'design',id:slide.design.backgroundAssetId}]:[]),
-  ];for(const ref of refs){const file=canvasAssetFile(project,ref);if(!file)throw Error('画布图片素材不存在');files.add(file);}
+  ];for(const ref of refs){const file=canvasAssetFile(project,ref);if(!file)throw Error('the_canvas_image_is_unavailable');files.add(file);}
  }
  const assets=await Promise.all([...files].sort().map(async file=>{const stat=await fs.stat(file);return {file,size:stat.size,mtimeMs:stat.mtimeMs};}));
  const allCanvas=project.draft.slides.every(s=>s.canvas),visual={version:3,footer:allCanvas?'':project.name,design:project.draft.design,slides:project.draft.slides.map(s=>s.canvas?canvasVisual(s.canvas):s),assets,animated:project.designAssets?.filter(a=>a.animated).map(a=>a.id)};

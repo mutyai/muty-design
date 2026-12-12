@@ -11,7 +11,7 @@ process.env.CONTENT_STUDIO_HOME = await fs.mkdtemp(
 const { createProject, loadProject } = await import("../server/store.js");
 const { action } = await import("../server/service.js");
 
-test("项目保存图片副本，源文件移走后仍可预览，过期编辑被拒绝", async () => {
+test("Stored image copies remain previewable after moving originals, and stale edits are rejected", async () => {
   const image = path.join(process.env.CONTENT_STUDIO_HOME, "original.png");
   await sharp({
     create: { width: 200, height: 100, channels: 3, background: "#dce7c9" },
@@ -27,16 +27,16 @@ test("项目保存图片副本，源文件移走后仍可预览，过期编辑�
       sources: [
         {
           id: "source-image",
-          title: "原图",
+          title: "Original image",
           kind: "image",
           content: "",
-          category: "本地素材",
+          category: "Local source",
           images: [image],
           origin: { path: image },
         },
       ],
     },
-    "图片保存测试",
+    "Image storage test",
   );
   await fs.unlink(image);
   assert.notEqual(project.sources[0].images[0], image);
@@ -49,12 +49,12 @@ test("项目保存图片副本，源文件移走后仍可预览，过期编辑�
     action("configure", {
       id: project.id,
       revision: project.revision,
-      topic: "第一个修改",
+      topic: "First edit",
     }),
     action("configure", {
       id: project.id,
       revision: project.revision,
-      topic: "过期修改",
+      topic: "Stale edit",
     }),
   ]);
   assert.equal(
@@ -63,7 +63,7 @@ test("项目保存图片副本，源文件移走后仍可预览，过期编辑�
   );
   assert.match(
     results.find((result) => result.status === "rejected").reason.message,
-    /项目已更新/,
+    /project_revision_changed/,
   );
-  assert.equal((await loadProject(project.id)).topic, "第一个修改");
+  assert.equal((await loadProject(project.id)).topic, "First edit");
 });

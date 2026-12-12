@@ -12,7 +12,7 @@ const resume=process.argv.find(a=>a.startsWith('--resume='))?.slice(9);
 const started=Date.now();
 const call=async(name,args)=>{const tool=agentTools.find(t=>t.name===name);return tool.run(z.object(tool.inputSchema).parse(args),action);};
 const attachments=!resume&&reference?(await call('stage_attachments',{paths:[reference]})).attachments.map(a=>a.id):[];
-const task=resume?await call('retry_creation_task',{taskId:resume}):await call('create_design',{prompt:'参考附件家居水彩手绘风格，做三页可编辑的小红书MacBook宣传图文。奶油白纸、深蓝手写标题、黄绿荧光笔、活页本边框。主题为MacBook把灵感带进日常，封面、喜欢它的三个理由、学习工作创作三种场景。标题正文与装饰独立可编辑；不使用整页AI图替代设计。保留精致水彩插画，不编造型号、价格或产品参数。',pageCount:3,attachments,export:true,...(prepared?{designPlan:quickDesignFixture}:{})});
+const task=resume?await call('retry_creation_task',{taskId:resume}):await call('create_design',{prompt:'Using the attached hand-painted home watercolor as a style reference, create a three-page editable Xiaohongshu post promoting MacBook. Use cream paper, dark blue handwritten headings, yellow-green highlights, and a binder-page border. Show how MacBook brings inspiration into daily life: a cover, three reasons to like it, and scenes for learning, working, and creating. Keep headings, body text, and decorations independently editable. Use separate, detailed watercolor artwork and avoid flattening an entire page into an AI image. Do not invent models, prices, or specifications.',pageCount:3,attachments,export:true,...(prepared?{designPlan:quickDesignFixture}:{})});
 console.log(JSON.stringify({taskId:task.id,prepared,elapsedMs:Date.now()-started}));
 let latest,previous;
 do{

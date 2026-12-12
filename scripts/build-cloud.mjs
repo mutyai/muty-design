@@ -66,7 +66,7 @@ await Promise.all([
 
 const studio = await widgetAssets({ externalLocalization: true });
 await Promise.all([
-  fs.writeFile('cloud-dist/locale-runtime.js', await localizationScript()+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationProgressMarkup,applyStudioHostLocale,studioLanguageEvent};'),
+  fs.writeFile('cloud-dist/locale-runtime.js', await localizationScript()+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,simplifiedChineseLanguageName,bindStudioLanguagePicker,studioProgressText,studioCreationProgressMarkup,applyStudioHostLocale,studioLanguageEvent};'),
   fs.writeFile('cloud-dist/studio.js', studio.module),
   fs.writeFile('cloud-dist/studio.css', studio.css),
 ]);
@@ -98,7 +98,7 @@ const [source,accountCss,logo]=await Promise.all([
   fs.readFile('cloud/index.html','utf8'),fs.readFile('cloud/account.css','utf8'),fs.readFile('web/muty-logo.svg'),
 ]);
 const firstPaint=await fs.readFile('cloud/first-paint.html','utf8');
-const homeKeys=[...firstPaint.matchAll(/data-(?:copy|placeholder|label)="([^"]+)"/g)].map(match=>match[1]);
+const homeKeys=[...firstPaint.matchAll(/data-(?:copy|placeholder|label|language-name)="([^"]+)"/g)].map(match=>match[1]);
 const translations=Object.fromEntries(await Promise.all(['en','zh-CN','fr','de','es','ja'].map(async lang=>{
   const dictionary=JSON.parse(await fs.readFile(`web/locales/${lang}.json`,'utf8'));
   return [lang,Object.fromEntries(homeKeys.map(key=>[key,dictionary[key]]))];

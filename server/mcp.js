@@ -36,7 +36,7 @@ async function ensureServer() {
   const current = await existingRuntime();
   if (current) {
     if (current.apiVersion !== 3 || !current.layerEdits)
-      throw Error("工作台服务版本较旧，请重启工作台后重新连接插件");
+      throw Error("The workbench is out of date. Restart it and reconnect the plugin.");
     return current;
   }
   if (!starting) {
@@ -56,7 +56,7 @@ async function ensureServer() {
         if (runtime) return runtime;
       }
       throw new Error(
-        `本地服务未启动，请检查 ${path.join(dataRoot, "server.log")}`,
+        `The local service did not start. Check ${path.join(dataRoot, "server.log")}`,
       );
     })().finally(() => {
       starting = null;

@@ -51,10 +51,10 @@ export async function previewErase(source) {
   const button = value => Object.assign(document.createElement('button'), {
     type: 'button', textContent: t(value),
   });
-  const undo = button('撤销笔画');
-  const apply = button('应用');
+  const undo = button('undo_stroke');
+  const apply = button('apply_2');
   apply.className = 'primary';
-  const cancel = button('取消');
+  const cancel = button('cancel');
   const controls = document.createElement('div');
   controls.className = 'cs-eraser-controls';
   controls.append(label, undo);

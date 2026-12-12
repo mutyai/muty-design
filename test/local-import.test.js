@@ -34,25 +34,25 @@ before(async () => {
   }
 });
 
-test("PDF 保留逐页中文来源；扫描页转为可分析图片；加密或损坏文件说明原因", async () => {
+test("PDF import preserves Chinese by page, renders scans, and explains invalid or encrypted files", async () => {
   const result = await importLocal([file("document.pdf"), file("scanned.pdf")]);
   assert.equal(result.sources.length, 3);
-  assert.match(result.sources[0].content, /第一页.*中文/);
+  assert.match(result.sources[0].content, /\u7b2c\u4e00\u9875.*\u4e2d\u6587/);
   assert.equal(result.sources[1].origin.page, 2);
   const scanned = result.sources.find((s) => s.origin.scanned);
   assert.equal(scanned.images.length, 1);
   assert.equal((await sharp(scanned.images[0]).metadata()).format, "png");
-  assert.ok(result.warnings.some((warning) => warning.includes("没有可提取文字")));
-  await assert.rejects(importLocal([file("encrypted.pdf")]), /加密/);
-  await assert.rejects(importLocal([file("bad.pdf")]), /导入失败/);
+  assert.ok(result.warnings.some((warning) => warning.includes("no extractable text")));
+  await assert.rejects(importLocal([file("encrypted.pdf")]), /encrypted/i);
+  await assert.rejects(importLocal([file("bad.pdf")]), /could not be imported/i);
 });
 
-test("DOCX 提取章节、表格与配图，PPTX 保留幻灯片顺序、备注和表格", async () => {
+test("DOCX extracts sections, tables and images, while PPTX preserves order, notes and tables", async () => {
   const word = await importLocal([file("word.docx")]);
   assert.equal(word.sources.length, 2);
-  assert.match(word.sources[0].content, /DOCX paragraph preserves 中文知识点/);
-  assert.match(word.sources[0].content, /项目\t数量/);
-  assert.match(word.sources[0].content, /语义层\t0/);
+  assert.match(word.sources[0].content, /DOCX paragraph preserves \u4e2d\u6587\u77e5\u8bc6\u70b9/);
+  assert.match(word.sources[0].content, /\u9879\u76ee\t\u6570\u91cf/);
+  assert.match(word.sources[0].content, /\u8bed\u4e49\u5c42\t0/);
   assert.equal(word.sources[0].images.length, 1);
   const deck = await importLocal([file("slides.pptx")]);
   assert.deepEqual(deck.sources.map((s) => s.origin.slide), [1, 2]);
@@ -61,19 +61,19 @@ test("DOCX 提取章节、表格与配图，PPTX 保留幻灯片顺序、备注�
   assert.equal(deck.sources[1].images.length, 1);
 });
 
-test("Excel 保留工作表、行号、零值和无缓存公式，不执行公式", async () => {
+test("Excel preserves sheets, row numbers, zero values and unevaluated formulas", async () => {
   const result = await importLocal([file("workbook.xlsx")]);
-  assert.deepEqual(result.sources.map((s) => s.origin.sheet), ["中文工作表", "中文工作表", "Second"]);
+  assert.deepEqual(result.sources.map((s) => s.origin.sheet), ["\u4e2d\u6587\u5de5\u4f5c\u8868", "\u4e2d\u6587\u5de5\u4f5c\u8868", "Second"]);
   assert.equal(result.sources[1].origin.rowStart, 101);
-  assert.match(result.sources[0].content, /产品甲\t0\t=B2\+1（无缓存结果）/);
+  assert.match(result.sources[0].content, /\u4ea7\u54c1\u7532\t0\t=B2\+1 \(no cached result\)/);
   assert.match(result.sources[0].content, /False/);
   assert.match(result.sources[2].content, /Second sheet/);
-  assert.ok(result.warnings.some((w) => w.includes("无缓存") || w.includes("未保存计算结果")));
+  assert.ok(result.warnings.some((w) => w.includes("no cached result") || w.includes("without cached results")));
 });
 
-test("DOC、PPT、XLS 和 OpenDocument 经本机转换后真正读取内容", async (t) => {
-  if (!legacy) return t.skip("本机没有 LibreOffice；主流新格式测试不依赖该转换器");
-  for (const [name, expected] of [["word.doc", /DOCX paragraph/], ["slides.ppt", /Slide body 1/], ["workbook.xls", /产品甲/], ["word.odt", /DOCX paragraph/], ["slides.odp", /Slide body 1/], ["workbook.ods", /产品甲/], ["example.rtf", /RTF source content/]]) {
+test("Legacy Office and OpenDocument files import through local conversion", async (t) => {
+  if (!legacy) return t.skip("LibreOffice is unavailable. Modern formats are tested independently.");
+  for (const [name, expected] of [["word.doc", /DOCX paragraph/], ["slides.ppt", /Slide body 1/], ["workbook.xls", /\u4ea7\u54c1\u7532/], ["word.odt", /DOCX paragraph/], ["slides.odp", /Slide body 1/], ["workbook.ods", /\u4ea7\u54c1\u7532/], ["example.rtf", /RTF source content/]]) {
     const result = await importLocal([file(name)]);
     assert.match(result.sources.map((s) => s.content).join("\n"), expected, name);
     const originalPath = await fs.realpath(file(name));
@@ -81,7 +81,7 @@ test("DOC、PPT、XLS 和 OpenDocument 经本机转换后真正读取内容", as
   }
 });
 
-test("BMP、TIFF、AVIF 和 HEIC 规范化后能预览；批量图片完整选择并自动分批", async () => {
+test("Normalized images preview correctly and batches retain all selected images", async () => {
   const names = ["picture.bmp", "picture.tiff", "picture.avif", ...(process.platform === "darwin" ? ["picture.heic"] : [])];
   const result = await importLocal(names.map(file));
   assert.equal(result.sources.length, names.length);
@@ -89,9 +89,9 @@ test("BMP、TIFF、AVIF 和 HEIC 规范化后能预览；批量图片完整选�
   const images = path.join(fixture, "batch-images");
   await fs.mkdir(images);
   for (let i = 0; i < 12; i++) await fs.copyFile(file("picture.png"), path.join(images, `${String(i).padStart(2, "0")}.png`));
-  await fs.writeFile(path.join(images, "notes.txt"), "批量图片说明");
+  await fs.writeFile(path.join(images, "notes.txt"), "Batch image notes");
   const imported = await importLocal([images]);
-  const project = await createProject(imported, "图片预算验证");
+  const project = await createProject(imported, "Image budget check");
   assert.equal(project.sources.length, 13);
   assert.equal(project.selectedSourceIds.length, 13);
   const selected = project.sources.filter((s) => project.selectedSourceIds.includes(s.id));
@@ -103,28 +103,28 @@ test("BMP、TIFF、AVIF 和 HEIC 规范化后能预览；批量图片完整选�
   assert.match(preview.dataUrl, /^data:image\/jpeg;base64,/);
 });
 
-test("文件夹批量导入支持文本代码与多编码，失败文件不阻断其余素材，大小限制明确", async () => {
+test("Folder imports support text, code and multiple encodings and isolate file failures", async () => {
   const result = await importLocal([file("chinese.txt"), file("utf16.txt"), file("notes.yaml"), file("table.tsv"), file("source.py"), file("email.eml"), file("bad.pdf"), file("encrypted.pdf")]);
   const text = result.sources.map((s) => s.content).join("\n");
-  assert.match(text, /中文编码材料/);
-  assert.match(text, /UTF16 中文内容/);
-  assert.match(text, /subject: 语义层/);
-  assert.match(text, /项目\t数量/);
+  assert.match(text, /\u4e2d\u6587\u7f16\u7801\u6750\u6599/);
+  assert.match(text, /UTF16 \u4e2d\u6587\u5185\u5bb9/);
+  assert.match(text, /subject: \u8bed\u4e49\u5c42/);
+  assert.match(text, /\u9879\u76ee\t\u6570\u91cf/);
   assert.match(text, /print\('semantic layer'\)/);
-  assert.match(text, /Email 中文正文/);
-  assert.equal(result.warnings.filter((w) => w.includes("导入失败")).length, 2);
+  assert.match(text, /Email \u4e2d\u6587\u6b63\u6587/);
+  assert.equal(result.warnings.filter((w) => w.includes("could not be imported")).length, 2);
   const large = file("too-large.pdf");
   await fs.writeFile(large, "");
   await fs.truncate(large, 101 * 1024 * 1024);
   await assert.rejects(importLocal([large]), /100 MB/);
 });
 
-test("EPUB 按书脊顺序读取章节，网页归档只提取正文", async () => {
+test("EPUB follows spine order and archived web files extract article text", async () => {
   const result = await importLocal([file("book.epub"), file("archive.mhtml")]);
   assert.equal(result.sources.length, 2);
-  assert.match(result.sources[0].content, /EPUB 第一章/);
+  assert.match(result.sources[0].content, /EPUB \u7b2c\u4e00\u7ae0/);
   assert.equal(result.sources[0].origin.chapter, 1);
   assert.doesNotMatch(result.sources[0].content, /script must not/);
-  assert.match(result.sources[1].content, /MHTML 标题/);
+  assert.match(result.sources[1].content, /MHTML \u6807\u9898/);
   assert.doesNotMatch(result.sources[1].content, /<html>/);
 });

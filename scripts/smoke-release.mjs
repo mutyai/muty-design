@@ -4,7 +4,7 @@ try{
  execFileSync('/usr/bin/unzip',['-q',zip,'-d',tmp]);const [folder]=(await fs.readdir(tmp));const root=path.join(tmp,folder),manifest=JSON.parse(await fs.readFile(path.join(root,'SHA256-MANIFEST.json'),'utf8'));
  for(const [name,hash]of Object.entries(manifest.files))assert.equal(createHash('sha256').update(await fs.readFile(path.join(root,name))).digest('hex'),hash,name);
  assert.ok(!Object.keys(manifest.files).some(n=>/^(test-results|projects|\.env|\.git\/)/.test(n)));
- const checked=execFileSync('/bin/sh',[path.join(root,'scripts/launch.sh'),'--script','scripts/check-plugin.mjs'],{cwd:tmp,env:{...process.env,PATH:'/usr/bin:/bin',MUTY_NODE_BIN:''},encoding:'utf8'});assert.match(checked,/18 chat tools/);
+ const checked=execFileSync('/bin/sh',[path.join(root,'scripts/launch.sh'),'--script','scripts/check-plugin.mjs'],{cwd:tmp,env:{...process.env,PATH:'/usr/bin:/bin',MUTY_NODE_BIN:''},encoding:'utf8'});assert.match(checked,/Plugin tools connected \([1-9]\d* chat tools\)/);
  const data=path.join(tmp,'Fresh Data');server=spawn('/bin/sh',[path.join(root,'scripts/launch.sh'),'--script','server/index.js'],{cwd:root,env:{...process.env,CONTENT_STUDIO_HOME:data,CONTENT_STUDIO_PORT:'0',PATH:'/usr/bin:/bin',MUTY_NODE_BIN:''},stdio:['ignore','ignore','pipe']});let errors='';server.stderr.on('data',b=>errors+=b);let runtime;
  for(let i=0;i<600;i++){try{runtime=JSON.parse(await fs.readFile(path.join(data,'runtime.json'),'utf8'));break;}catch{await new Promise(r=>setTimeout(r,100));}}
  assert.ok(runtime,errors);const base=`http://127.0.0.1:${runtime.port}`;

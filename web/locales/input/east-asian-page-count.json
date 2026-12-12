@@ -1,0 +1,36 @@
+{
+  "digits": "零一二三四五六七八九",
+  "digitAliases": {
+    "两": 2,
+    "兩": 2,
+    "〇": 0
+  },
+  "tens": "十",
+  "pageSuffixes": [
+    "页",
+    "頁",
+    "ページ"
+  ],
+  "excludedPageSuffixes": [
+    "码",
+    "碼",
+    "目"
+  ],
+  "rangeSeparators": "～到至",
+  "nonExactPrefixes": [
+    "第",
+    "约",
+    "約",
+    "至少",
+    "最多",
+    "不少于",
+    "不超过"
+  ],
+  "nonExactSuffixes": [
+    "左右",
+    "以内",
+    "以上",
+    "以下",
+    "から"
+  ]
+}

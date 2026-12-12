@@ -11,70 +11,70 @@ export const canvasFonts = defaultCanvasFonts;
 const types = new Set(['Textbox', 'IText', 'Text', 'Rect', 'Circle', 'Line', 'Path', 'Image', 'Group']);
 const color = (value, fallback = '#202925') => {
   if (value === undefined || value === null || value === '') return fallback;
-  if (typeof value !== 'string' || !/^(#[0-9a-f]{3,8}|transparent|rgba?\([\d., %]+\))$/i.test(value)) throw new Error('画布颜色格式无效');
+  if (typeof value !== 'string' || !/^(#[0-9a-f]{3,8}|transparent|rgba?\([\d., %]+\))$/i.test(value)) throw new Error('invalid_canvas_color');
   return value;
 };
 function num(value, fallback, min, max) {
   if (value === undefined) return fallback;
-  if (!Number.isFinite(value) || value < min || value > max) throw new Error('画布元素的尺寸或位置超出范围');
+  if (!Number.isFinite(value) || value < min || value > max) throw new Error('canvas_geometry_out_of_range');
   return value;
 }
 function label(value, max) { return String(value ?? '').slice(0, max); }
 function paint(value, fallback) {
   if (!value || typeof value !== 'object') return color(value, fallback);
-  if (!['linear', 'radial'].includes(value.type) || value.gradientUnits !== 'percentage' || !Array.isArray(value.colorStops) || value.colorStops.length < 2 || value.colorStops.length > 8) throw new Error('渐变格式无效');
+  if (!['linear', 'radial'].includes(value.type) || value.gradientUnits !== 'percentage' || !Array.isArray(value.colorStops) || value.colorStops.length < 2 || value.colorStops.length > 8) throw new Error('invalid_canvas_gradient');
   const coords = {};
   for (const key of value.type === 'radial' ? ['x1','y1','x2','y2','r1','r2'] : ['x1','y1','x2','y2']) coords[key] = num(value.coords?.[key], 0, 0, 1);
   return { type: value.type, gradientUnits: 'percentage', coords, colorStops: value.colorStops.map((s) => {
-    if (!s || !Number.isFinite(s.offset)) throw new Error('渐变色标无效');
+    if (!s || !Number.isFinite(s.offset)) throw new Error('invalid_canvas_gradient_stop');
     return { offset: num(s.offset, 0, 0, 1), color: color(s.color), ...(s.opacity === undefined ? {} : {opacity:num(s.opacity,1,0,1)}) };
   }) };
 }
 function textStyles(styles, text) {
   if (styles === undefined) return [];
-  if (!Array.isArray(styles) || styles.length > 3000) throw new Error('文字局部样式格式无效');
+  if (!Array.isArray(styles) || styles.length > 3000) throw new Error('invalid_canvas_text_runs');
   const allowed = new Set(['fill','fontSize','fontFamily','fontWeight','fontStyle','underline','linethrough','textBackgroundColor']);
   let previous = 0;
   // Fabric's range offsets count graphemes but omit newlines. The UTF-16 length is a safe upper bound.
   return styles.map((range) => {
-    if (!Number.isInteger(range.start) || !Number.isInteger(range.end) || range.start < previous || range.end <= range.start || range.end > text.replace(/\r?\n/g,'').length || !range.style || typeof range.style !== 'object') throw new Error('文字样式范围无效');
+    if (!Number.isInteger(range.start) || !Number.isInteger(range.end) || range.start < previous || range.end <= range.start || range.end > text.replace(/\r?\n/g,'').length || !range.style || typeof range.style !== 'object') throw new Error('invalid_canvas_text_range');
     previous = range.end;
     const style = {};
     for (const [key,value] of Object.entries(range.style)) {
-      if (!allowed.has(key)) throw new Error('不支持的局部文字样式');
+      if (!allowed.has(key)) throw new Error('unsupported_canvas_text_style');
       if (key === 'fill' || key === 'textBackgroundColor') style[key] = color(value);
       else if (key === 'fontSize') style[key] = num(value,48,8,500);
-      else if (key === 'fontFamily') { if (!isCanvasFont(value)) throw new Error('字体不可用'); style[key] = value; }
-      else if (key === 'fontWeight') { if (!['bold','normal',400,500,600,700,800,900].includes(value)) throw new Error('字重无效'); style[key] = value; }
-      else if (key === 'fontStyle') { if (!['normal','italic'].includes(value)) throw new Error('字形无效'); style[key] = value; }
-      else { if (typeof value !== 'boolean') throw new Error('文字样式无效'); style[key] = value; }
+      else if (key === 'fontFamily') { if (!isCanvasFont(value)) throw new Error('this_font_is_unavailable'); style[key] = value; }
+      else if (key === 'fontWeight') { if (!['bold','normal',400,500,600,700,800,900].includes(value)) throw new Error('invalid_canvas_font_weight'); style[key] = value; }
+      else if (key === 'fontStyle') { if (!['normal','italic'].includes(value)) throw new Error('invalid_canvas_font_style'); style[key] = value; }
+      else { if (typeof value !== 'boolean') throw new Error('invalid_canvas_text_style'); style[key] = value; }
     }
     return {start:range.start,end:range.end,style};
   });
 }
 function imageFilters(filters) {
-  if (!Array.isArray(filters) || filters.length > 5) throw new Error('图片滤镜无效');
+  if (!Array.isArray(filters) || filters.length > 5) throw new Error('invalid_canvas_image_filters');
   const seen = new Set();
   return filters.map((f) => {
-    if (!f || seen.has(f.type)) throw new Error('图片滤镜重复或无效');
+    if (!f || seen.has(f.type)) throw new Error('duplicate_or_invalid_canvas_image_filter');
     seen.add(f.type);
     if (['Brightness','Contrast','Saturation'].includes(f.type)) {
       const key = f.type.toLowerCase(); return {type:f.type,[key]:num(f[key],0,-1,1)};
     }
     if (f.type === 'Grayscale') return {type:'Grayscale',mode:'average'};
     if (f.type === 'Sepia') return {type:'Sepia'};
-    throw new Error('不支持的图片滤镜');
+    throw new Error('unsupported_image_filter');
   });
 }
 export function normalizeCanvasDocument(input) {
-  if (!input || input.version !== 1 || !Object.keys(CANVAS_RATIOS).some(ratio=>matchesCanvasRatio(input,ratio)) || !Array.isArray(input.objects)) throw new Error('画布文档格式无效');
+  if (!input || input.version !== 1 || !Object.keys(CANVAS_RATIOS).some(ratio=>matchesCanvasRatio(input,ratio)) || !Array.isArray(input.objects)) throw new Error('invalid_canvas_document');
   let count = 0; const ids = new Set();
   function object(raw, depth = 0) {
-    if (++count > 120 || depth > 4) throw new Error('每页最多 120 个元素，编组最多 4 层');
-    if (!raw || !types.has(raw.type)) throw new Error('不支持的画布元素');
-    if (raw.src || raw.clipPath || (raw.type !== 'Image' && raw.filters?.length) || raw.globalCompositeOperation && raw.globalCompositeOperation !== 'source-over') throw new Error('画布不能包含外部图片地址或未支持的效果');
+    if (++count > 120 || depth > 4) throw new Error('a_page_supports_up_to_120_elements_and');
+    if (!raw || !types.has(raw.type)) throw new Error('unsupported_canvas_element');
+    if (raw.src || raw.clipPath || (raw.type !== 'Image' && raw.filters?.length) || raw.globalCompositeOperation && raw.globalCompositeOperation !== 'source-over') throw new Error('canvas_external_image_or_effect_unsupported');
     const id = label(raw.id, 100);
-    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) || ids.has(id)) throw new Error('画布元素标识缺失或重复');
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) || ids.has(id)) throw new Error('invalid_or_duplicate_canvas_object_id');
     ids.add(id);
     const result = {
       type: raw.type, id, name: label(raw.name || raw.text || raw.type, 80),
@@ -101,12 +101,12 @@ export function normalizeCanvasDocument(input) {
     }
     if (raw.paintFirst === 'stroke') result.paintFirst = 'stroke';
     if (raw.strokeDashArray != null) {
-      if (!Array.isArray(raw.strokeDashArray) || raw.strokeDashArray.length > 8) throw new Error('边框线型无效');
+      if (!Array.isArray(raw.strokeDashArray) || raw.strokeDashArray.length > 8) throw new Error('invalid_canvas_border_pattern');
       result.strokeDashArray = raw.strokeDashArray.map((n) => num(n,0,0,200));
     }
     if (raw.shadow) result.shadow = { color: color(raw.shadow.color, '#00000033'), blur: num(raw.shadow.blur, 0, 0, 100), offsetX: num(raw.shadow.offsetX, 0, -200, 200), offsetY: num(raw.shadow.offsetY, 0, -200, 200), affectStroke: !!raw.shadow.affectStroke, nonScaling: !!raw.shadow.nonScaling };
     if (['Textbox', 'IText', 'Text'].includes(raw.type)) {
-      if (typeof raw.text !== 'string' || raw.text.length > 3000) throw new Error('每个文字框最多 3000 字');
+      if (typeof raw.text !== 'string' || raw.text.length > 3000) throw new Error('each_text_box_supports_up_to_3_000');
       Object.assign(result, { text: raw.text, fontFamily: isCanvasFont(raw.fontFamily) ? raw.fontFamily : systemCanvasFont,
         fontSize: num(raw.fontSize, 48, 8, 500), fontWeight: ['bold', 'normal', 400, 500, 600, 700, 800, 900].includes(raw.fontWeight) ? raw.fontWeight : 'normal',
         fontStyle: raw.fontStyle === 'italic' ? 'italic' : 'normal', textAlign: ['left', 'center', 'right', 'justify'].includes(raw.textAlign) ? raw.textAlign : 'left',
@@ -119,20 +119,20 @@ export function normalizeCanvasDocument(input) {
     if (raw.type === 'Circle') result.radius = num(raw.radius, 50, 0, 5000);
     if (raw.type === 'Line') for (const key of ['x1','y1','x2','y2']) result[key] = num(raw[key], 0, -10000, 10000);
     if (raw.type === 'Path') {
-      if (!Array.isArray(raw.path) || raw.path.length > 500 || raw.path.some((part) => !Array.isArray(part) || !/^[MLCQZHVSTAmlcqzhvsta]$/.test(part[0]) || part.length > 8 || part.slice(1).some((n) => !Number.isFinite(n) || Math.abs(n) > 10000))) throw new Error('图形路径无效');
+      if (!Array.isArray(raw.path) || raw.path.length > 500 || raw.path.some((part) => !Array.isArray(part) || !/^[MLCQZHVSTAmlcqzhvsta]$/.test(part[0]) || part.length > 8 || part.slice(1).some((n) => !Number.isFinite(n) || Math.abs(n) > 10000))) throw new Error('invalid_canvas_shape_path');
       result.path = raw.path;
     }
     if (raw.type === 'Image') {
       const ref = raw.assetRef;
       if (ref?.kind === 'design' && /^[a-f0-9]{64}$/.test(ref.id)) result.assetRef = { kind: 'design', id: ref.id };
       else if (ref?.kind === 'source' && typeof ref.sourceId === 'string') result.assetRef = { kind: 'source', sourceId: label(ref.sourceId, 150), imageIndex: num(ref.imageIndex, 0, 0, 1000) };
-      else throw new Error('图片元素必须引用项目内素材');
+      else throw new Error('images_must_use_assets_from_this_project');
       Object.assign(result, { cropX: num(raw.cropX, 0, 0, 10000), cropY: num(raw.cropY, 0, 0, 10000) });
       if (raw.filters?.length) result.filters = imageFilters(raw.filters);
       if (raw.cornerRadius !== undefined) result.cornerRadius = num(raw.cornerRadius,0,0,1000);
     }
     if (raw.type === 'Group') {
-      if (!Array.isArray(raw.objects) || !raw.objects.length) throw new Error('编组不能为空');
+      if (!Array.isArray(raw.objects) || !raw.objects.length) throw new Error('select_at_least_one_element_for_the_group');
       result.objects = raw.objects.map((item) => object(item, depth + 1));
       result.layoutManager = { type: 'layoutManager', strategy: 'fixed' };
     }
@@ -155,7 +155,7 @@ export function canvasAssetFile(project, ref) {
 }
 export async function canvasAsset(project, ref) {
   const filename = canvasAssetFile(project, ref);
-  if (!filename) throw new Error('画布图片素材不存在');
+  if (!filename) throw new Error('the_canvas_image_is_unavailable');
   // Design assets have already been decoded, oriented and normalized on import.
   // Serving them must not repeatedly transcode the same PNG during each render.
   if(ref.kind==='design'){
@@ -176,9 +176,9 @@ export async function validateCanvasAssets(project, draft) {
   for (const slide of draft.slides) if (slide.canvas) {
     for (const object of canvasObjects(slide.canvas).filter((item) => item.type === 'Image')) {
       const filename = canvasAssetFile(project, object.assetRef);
-      if (!filename) throw new Error('画布图片素材不存在');
+      if (!filename) throw new Error('the_canvas_image_is_unavailable');
       if (checked.has(filename)) continue;
-      await fs.access(filename).catch(() => { throw new Error('画布图片文件已丢失，请重新上传'); });
+      await fs.access(filename).catch(() => { throw new Error('the_image_file_is_missing_upload_it_again'); });
       checked.add(filename);
     }
   }

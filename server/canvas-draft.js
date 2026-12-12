@@ -15,7 +15,7 @@ export function paginateSuiteSlides(slides){
     }
     parts.push(part);parts.forEach((body,i)=>result.push({...slide,body,kind:i?'content':slide.kind}));
   }
-  if(result.length>MAX_CANVAS_PAGES)throw Error('内容超过画布的可读容量，请缩短内容后重新生成；原稿已保留');
+  if(result.length>MAX_CANVAS_PAGES)throw Error('canvas_content_too_long');
   return result;
 }
 

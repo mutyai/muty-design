@@ -218,7 +218,7 @@ async function templates(user,args){
   return {templates:filterTemplates(entries,{favorites,favoriteTimes,recent},args),cloud:{enabled:true,count:remote.templates.length,offline:!!remote.offline}};
 }
 async function make(user){
-  const row=unwrap(await user.client.from(works).insert({title:'未命名创作',document:{pages:[blank()]},studio:{hasDraft:false,pageCount:0}})
+  const row=unwrap(await user.client.from(works).insert({title:'Untitled design',document:{pages:[blank()]},studio:{hasDraft:false,pageCount:0}})
     .select('id,title,document,revision,updated_at,studio').single());
   return visible(hydrate(row));
 }
@@ -269,7 +269,7 @@ export async function importWorkflowPhoto(user,{workId:id,jobId,revision,page,ca
 }
 
 function canvasProgress(totalPages,completedPages=0){
-  return {phase:'layout',message:'正在生成画布…',totalPages,completedPages,
+  return {phase:'layout',message:'creating_canvas',totalPages,completedPages,
     pageStates:Array.from({length:totalPages},(_,i)=>({phase:i<completedPages?'completed':i===completedPages?'layout':'queued'}))};
 }
 function outlineRenderKey(p){
@@ -473,7 +473,7 @@ async function checkRestyleTemplate(user,id){
   catch(error){
     console.warn('Could not load template for restyle',id,error.message);
   }
-  if(!template||template.archived)throw new CloudError(409,'这套模板的可编辑文件暂时无法读取，请选择其他模板。');
+  if(!template||template.archived)throw new CloudError(409,'the_editable_file_for_this_template_is_unavailable');
 }
 
 export async function guestStudio(action,a={}){
@@ -612,7 +612,7 @@ export async function studioAction(user,action,a={}){
         const slots=canvasObjects(canvas).filter(o=>o.binding||o.type==='Image').map(o=>({objectId:o.id,field:o.binding||'image',width:o.width,height:o.height}));
         return {id:'page-'+(i+1),name:'Page '+(i+1),kind:i===0?'cover':'content',canvas,slots};
       });
-      const saved={id,origin:'imported',name:limited(a.name,80).trim()||job.name,category:'编辑文艺',createdAt:new Date().toISOString(),ratio:job.ratio,
+      const saved={id,origin:'imported',name:limited(a.name,80).trim()||job.name,category:'editorial',createdAt:new Date().toISOString(),ratio:job.ratio,
         variants};
       await putRecord(user,id,saved);
       return card(saved);
@@ -661,7 +661,7 @@ export async function studioAction(user,action,a={}){
     const total=scope==='deck'?p.draft.slides.length:1;
     const job={id,type:action,status:'running',total,...executionFor(a),revision:p.revision,workId:p.id,request:{prompt,instruction,slideIndex,scope,objectId,templateId,referenceFiles}};
     await putRecord(user,auxKey(id),job);
-    return {id,jobId:id,status:'running',message:a.execution==='browser'?'正在生成…':'在 Codex 中继续',total};
+    return {id,jobId:id,status:'running',message:a.execution==='browser'?'generating':'continue_in_codex',total};
   }
   if(['template_restyle_status','template_ai_status','text_proposal_status','template_ai_cancel','template_restyle_discard','template_ai_save'].includes(action)){
     const job=await auxJob(user,p,a.jobId);
@@ -672,19 +672,19 @@ export async function studioAction(user,action,a={}){
     if(action==='template_ai_save'){
       checkRevision(p,job.revision);
       if(job.status!=='completed'||a.candidateIndex!==0)fail('This template is unavailable.');
-      const t={id:'tpl-'+job.id,name:limited(job.request.prompt||'Codex template',80),origin:'ai',category:'编辑文艺',createdAt:new Date().toISOString(),
+      const t={id:'tpl-'+job.id,name:limited(job.request.prompt||'Codex template',80),origin:'ai',category:'editorial',createdAt:new Date().toISOString(),
         ratio:canvasRatio(job.pages[0].canvas),variants:job.pages.map(({canvas},i)=>({id:'page-'+(i+1),name:'Page '+(i+1),kind:i?'content':'cover',canvas,
           slots:canvasObjects(canvas).filter(o=>o.binding).map(o=>({objectId:o.id,field:o.binding,width:o.width,height:o.height}))}))};
       await putRecord(user,t.id,t);return card(t);
     }
-    return {id:job.id,state:job.status==='completed'?'ready':job.status,status:job.status,text:job.text,message:job.error||(job.execution==='browser'?'正在生成…':'在 Codex 中继续'),
+    return {id:job.id,state:job.status==='completed'?'ready':job.status,status:job.status,text:job.text,message:job.error||(job.execution==='browser'?'generating':'continue_in_codex'),
       error:job.error,pages:job.pages,page:job.status==='running'?(job.request.scope==='deck'?1:(job.request.slideIndex??0)+1):undefined,candidates:job.pages?[{id:job.id}]:[],total:job.pages?.length??job.total??(job.request.scope==='deck'?p.draft.slides.length:1),completed:job.pages?.length??0};
   }
   if(action==='cancel'){
     if(p.job?.id!==a.jobId)fail('This request is no longer active.');
     p.job.status='cancelled';delete p.hostInput;return persist(user,p);
   }
-  if(p.job?.status==='running'&&!['canvas_template','template_save'].includes(action))fail(p.job.execution==='browser'?'请先完成或停止当前生成任务。':'Finish or cancel the active Codex request first.');
+  if(p.job?.status==='running'&&!['canvas_template','template_save'].includes(action))fail(p.job.execution==='browser'?'finish_or_stop_the_current_generation_first':'Finish or cancel the active Codex request first.');
   if(hostActions[action]){
     if(action==='outline_render'&&!p.outline)fail('Create an outline first.');
     if(action==='outline_generate'&&!p.creation?.prompt)fail('Save a creative brief first.');
@@ -694,8 +694,8 @@ export async function studioAction(user,action,a={}){
     if(!resume)delete p.canvasCheckpoint;
     p.job={id:randomUUID(),type:hostActions[action],status:'running',startedAt:new Date().toISOString(),...executionFor(a),
       progress:action==='outline_render'?{...canvasProgress(p.outline.pages.length,cachedPages),cachedPages}:
-        action==='outline_generate'?{phase:'planning',message:'正在生成图文大纲…'}:
-        action==='outline_revise'?{phase:'revising',message:'正在调整图文大纲…'}:{phase:'design',message:'正在生成…'}};
+        action==='outline_generate'?{phase:'planning',message:'creating_the_outline'}:
+        action==='outline_revise'?{phase:'revising',message:'revising_outline_from_request'}:{phase:'design',message:'generating'}};
     if(['slide','canvas'].includes(p.job.type)&&!p.draft?.slides[a.slideIndex??0])fail('Select a page before editing it.');
     p.hostInput={instruction:limited(a.instruction||a.prompt,3000),slideIndex:a.slideIndex??0,backgroundOnly:a.backgroundOnly===true,generateImage:a.generateImage===true};
     return persist(user,p);
@@ -745,7 +745,7 @@ export async function studioAction(user,action,a={}){
     case 'restore_design':case 'undo_edit':case 'redo_edit':applyHistory(p,action,historyTarget(p,action));break;
     case 'canvas_change_ratio':{
       const ratio=ratioInput.parse(a.ratio), {draft,needsReflow}=draftForRatio(p,ratio);
-      saveRatioLayout(p,draft);rememberEdit(p,draft,'调整画布比例');if(p.creation)p.creation.ratio=ratio;
+      saveRatioLayout(p,draft);rememberEdit(p,draft,'change_canvas_ratio_history');if(p.creation)p.creation.ratio=ratio;
       return {...await persist(user,p),ratioNeedsReflow:needsReflow};
     }
     case 'canvas_template':{

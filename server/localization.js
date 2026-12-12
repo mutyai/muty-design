@@ -41,7 +41,7 @@ export async function localizationScript({cardOnly = false, lazyLanguages = fals
         await loadLanguage(language);
         setStudioLanguage(language,options);
       }
-      export {studioText,studioHtml,studioLanguage,switchLanguage as setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText};`;
+      export {studioText,studioHtml,studioLanguage,switchLanguage as setStudioLanguage,studioLanguageButton,simplifiedChineseLanguageName,bindStudioLanguagePicker,studioProgressText};`;
   }
   return `const studioMessages = ${JSON.stringify(messages).replaceAll('<', '\\u003c')};\n${runtime}`;
 }

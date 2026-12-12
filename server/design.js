@@ -7,22 +7,22 @@ import { projectDir } from "./store.js";
 
 export const designCatalog = {
   themes: [
-    { id: "magazine", name: "杂志专题", description: "大标题 · 编辑感 · 克制留白", color: "#c86442" },
-    { id: "notebook", name: "手帐笔记", description: "纸张肌理 · 便签 · 重点标注", color: "#7c659b" },
-    { id: "diagram", name: "信息图解", description: "分区组织 · 数字引导 · 清晰层次", color: "#2d6175" },
+    { id: "magazine", name: "magazine_theme", description: "magazine_theme_description", color: "#c86442" },
+    { id: "notebook", name: "notebook_theme", description: "notebook_theme_description", color: "#7c659b" },
+    { id: "diagram", name: "diagram_theme", description: "diagram_theme_description", color: "#2d6175" },
   ],
   palettes: [
-    { id: "original", name: "风格原色", color: "#d4c4ac" },
-    { id: "ocean", name: "海盐蓝", color: "#2c637c" },
-    { id: "coral", name: "珊瑚橘", color: "#ba533f" },
-    { id: "plum", name: "烟紫色", color: "#77608c" },
+    { id: "original", name: "original_style_palette", color: "#d4c4ac" },
+    { id: "ocean", name: "ocean_style_palette", color: "#2c637c" },
+    { id: "coral", name: "coral_style_palette", color: "#ba533f" },
+    { id: "plum", name: "plum_style_palette", color: "#77608c" },
   ],
   layouts: [
-    { id: "auto", name: "随风格推荐", description: "根据页类型安排阅读节奏" },
-    { id: "editorial", name: "图文叙事", description: "标题、图片与正文依次展开" },
-    { id: "split", name: "双栏阅读", description: "将原文按阅读顺序分成两栏" },
-    { id: "steps", name: "分段便签", description: "把原文分段呈现，逐点阅读" },
-    { id: "focus", name: "重点大字", description: "放大标题，突出核心表达" },
+    { id: "auto", name: "use_style_default", description: "auto_layout_description" },
+    { id: "editorial", name: "editorial_story_layout", description: "editorial_story_layout_description" },
+    { id: "split", name: "two_column_layout", description: "two_column_layout_description" },
+    { id: "steps", name: "notes_layout", description: "notes_layout_description" },
+    { id: "focus", name: "headline_focus_layout", description: "headline_focus_layout_description" },
   ],
 };
 export const draftDesignSchema = z.object({
@@ -38,7 +38,7 @@ export const slideDesignSchema = z.object({
 }).strict();
 
 export function backgroundPath(id, assetId) {
-  if (!/^[a-f0-9]{64}$/.test(assetId || "")) throw new Error("背景图片标识无效");
+  if (!/^[a-f0-9]{64}$/.test(assetId || "")) throw new Error("invalid_background_image_id");
   return path.join(projectDir(id), "design-assets", `${assetId}.png`);
 }
 export function animationPath(projectId, assetId) {
@@ -48,17 +48,17 @@ export async function validateDesignAssets(project, draft) {
   for (const slide of draft.slides) {
     if (slide.design?.background !== "image") continue;
     const assetId = slide.design.backgroundAssetId;
-    if (!project.designAssets?.some((asset) => asset.id === assetId)) throw new Error("背景图片不存在，请重新上传或选择其他背景");
-    await fs.access(backgroundPath(project.id, assetId)).catch(() => { throw new Error("背景图片文件已丢失，请重新上传"); });
+    if (!project.designAssets?.some((asset) => asset.id === assetId)) throw new Error("background_image_not_found");
+    await fs.access(backgroundPath(project.id, assetId)).catch(() => { throw new Error("background_file_missing"); });
   }
 }
-export async function uploadBackground(project, { data, name = "自定义背景" }) {
-  if (typeof data !== "string" || data.length > 4 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("背景图片数据无效或超过 3 MB");
+export async function uploadBackground(project, { data, name = "Custom background" }) {
+  if (typeof data !== "string" || data.length > 4 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("invalid_background_image_data");
   const buffer = Buffer.from(data, "base64");
-  if (buffer.length > 3 * 1024 * 1024) throw new Error("背景图片超过 3 MB，请缩小后重试");
+  if (buffer.length > 3 * 1024 * 1024) throw new Error("background_image_size_limit");
   const input = sharp(buffer, { limitInputPixels: 40_000_000 });
   const info = await input.metadata();
-  if (!["png", "jpeg", "webp"].includes(info.format)) throw new Error("背景支持 JPG、PNG 和 WebP 图片");
+  if (!["png", "jpeg", "webp"].includes(info.format)) throw new Error("unsupported_background_image_format");
   const png = await input.rotate().resize(1600, 2134, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
   const id = createHash("sha256").update(png).digest("hex");
   const filename = backgroundPath(project.id, id);

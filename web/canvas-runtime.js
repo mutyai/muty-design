@@ -179,14 +179,14 @@ export function createCanvasRuntime(fabric) {
     const prior=state?.records.get(object);
     if(prior){state.records.delete(object);prior.decoder.close();}
     if(!asset.animationUrl)return;
-    if(typeof ImageDecoder==='undefined')throw Error('当前浏览器不支持播放画布动效');
+    if(typeof ImageDecoder==='undefined')throw Error('canvas_animation_playback_unsupported');
     if(!state){state={records:new Map()};playback.set(canvas,state);}
     const bytes=Uint8Array.from(atob(asset.animationUrl.split(',')[1]),character=>character.charCodeAt(0));
     const decoder=new ImageDecoder({data:bytes,type:'image/webp'});
     try{
       await decoder.tracks.ready;
       const timings=readTimings(bytes);
-      if(!timings.length||timings.length!==decoder.tracks.selectedTrack.frameCount)throw Error('动效文件不完整');
+      if(!timings.length||timings.length!==decoder.tracks.selectedTrack.frameCount)throw Error('animation_file_incomplete');
       let total=0;
       const frames=timings.map(delay=>total+=delay);
       const layer=document.createElement('canvas');

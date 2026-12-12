@@ -51,29 +51,29 @@ struct SessionTranscript {
  var text:String{(completed+[partial]).filter{!$0.isEmpty}.joined(separator:"\n")}
 }
 if args.contains("--test-transcript") {
- var t=SessionTranscript();t.accept("第一",first:0,last:1);t.accept("第一段完整内容",first:0,last:2)
- t.accept("第二段",first:5,last:6);t.accept("第二段完整内容",first:5,last:7)
- t.commit();t.accept("第三段",first:0,last:1)
- assert(t.text == "第一段完整内容\n第二段完整内容\n第三段")
+ var t=SessionTranscript();t.accept("\u{7b2c}\u{4e00}",first:0,last:1);t.accept("\u{7b2c}\u{4e00}\u{6bb5}\u{5b8c}\u{6574}\u{5185}\u{5bb9}",first:0,last:2)
+ t.accept("\u{7b2c}\u{4e8c}\u{6bb5}",first:5,last:6);t.accept("\u{7b2c}\u{4e8c}\u{6bb5}\u{5b8c}\u{6574}\u{5185}\u{5bb9}",first:5,last:7)
+ t.commit();t.accept("\u{7b2c}\u{4e09}\u{6bb5}",first:0,last:1)
+ assert(t.text == "\u{7b2c}\u{4e00}\u{6bb5}\u{5b8c}\u{6574}\u{5185}\u{5bb9}\n\u{7b2c}\u{4e8c}\u{6bb5}\u{5b8c}\u{6574}\u{5185}\u{5bb9}\n\u{7b2c}\u{4e09}\u{6bb5}")
  var correction=SessionTranscript()
  let now=Date()
- correction.accept("请把这个文字放进输入框",first:0,last:2,now:now)
- correction.accept("把这个文字放进输入框。",first:0.4,last:2,now:now.addingTimeInterval(3))
- assert(correction.text == "把这个文字放进输入框。")
- correction.accept("把这个文字放进输入框。",first:5,last:7,now:now.addingTimeInterval(6))
- assert(correction.text == "把这个文字放进输入框。\n把这个文字放进输入框。")
+ correction.accept("\u{8bf7}\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}",first:0,last:2,now:now)
+ correction.accept("\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}",first:0.4,last:2,now:now.addingTimeInterval(3))
+ assert(correction.text == "\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}")
+ correction.accept("\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}",first:5,last:7,now:now.addingTimeInterval(6))
+ assert(correction.text == "\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}\n\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}")
  correction.commit()
- correction.accept("把这个文字放进输入框。",first:0,last:2)
- assert(correction.text == Array(repeating:"把这个文字放进输入框。",count:3).joined(separator:"\n"))
+ correction.accept("\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}",first:0,last:2)
+ assert(correction.text == Array(repeating:"\u{628a}\u{8fd9}\u{4e2a}\u{6587}\u{5b57}\u{653e}\u{8fdb}\u{8f93}\u{5165}\u{6846}\u{3002}",count:3).joined(separator:"\n"))
  var replay=SessionTranscript()
- replay.accept("这是一次语音输入测试",first:0,last:1.3,now:now)
- replay.accept("这是一次语音输入测试",first:1.2,last:2.9,now:now.addingTimeInterval(0.3))
- replay.accept("这是一次语音输入测试",first:3,last:4.7,now:now.addingTimeInterval(4),stopping:true)
- assert(replay.text == "这是一次语音输入测试")
+ replay.accept("\u{8fd9}\u{662f}\u{4e00}\u{6b21}\u{8bed}\u{97f3}\u{8f93}\u{5165}\u{6d4b}\u{8bd5}",first:0,last:1.3,now:now)
+ replay.accept("\u{8fd9}\u{662f}\u{4e00}\u{6b21}\u{8bed}\u{97f3}\u{8f93}\u{5165}\u{6d4b}\u{8bd5}",first:1.2,last:2.9,now:now.addingTimeInterval(0.3))
+ replay.accept("\u{8fd9}\u{662f}\u{4e00}\u{6b21}\u{8bed}\u{97f3}\u{8f93}\u{5165}\u{6d4b}\u{8bd5}",first:3,last:4.7,now:now.addingTimeInterval(4),stopping:true)
+ assert(replay.text == "\u{8fd9}\u{662f}\u{4e00}\u{6b21}\u{8bed}\u{97f3}\u{8f93}\u{5165}\u{6d4b}\u{8bd5}")
  var finalNewWords=SessionTranscript()
- finalNewWords.accept("先写标题",first:0,last:1.3,now:now)
- finalNewWords.accept("接着补充具体例子",first:3,last:4.7,now:now.addingTimeInterval(4),stopping:true)
- assert(finalNewWords.text == "先写标题\n接着补充具体例子")
+ finalNewWords.accept("\u{5148}\u{5199}\u{6807}\u{9898}",first:0,last:1.3,now:now)
+ finalNewWords.accept("\u{63a5}\u{7740}\u{8865}\u{5145}\u{5177}\u{4f53}\u{4f8b}\u{5b50}",first:3,last:4.7,now:now.addingTimeInterval(4),stopping:true)
+ assert(finalNewWords.text == "\u{5148}\u{5199}\u{6807}\u{9898}\n\u{63a5}\u{7740}\u{8865}\u{5145}\u{5177}\u{4f53}\u{4f8b}\u{5b50}")
  print("transcript-tests-passed");exit(0)
 }
 var sessionTranscript=SessionTranscript()
@@ -95,13 +95,13 @@ func finish(_ state:String,_ message:String=""){
  if ended{return};ended=true;timer?.invalidate();cleanup();task?.cancel();status(state,message);app.terminate(nil)
 }
 func stop(){
- if stopping || ended{return};stopping=true;cleanup();status("transcribing","正在整理文字…")
+ if stopping || ended{return};stopping=true;cleanup();status("transcribing","organizing_transcript")
  DispatchQueue.main.asyncAfter(deadline:.now()+6){if !ended{finish("completed")}}
 }
 func listen(){
  if ended{return};if FileManager.default.fileExists(atPath:folder.appendingPathComponent("cancel").path){finish("cancelled");return};timer?.invalidate()
- guard let r=recognizer,r.isAvailable else {finish("failed","系统语音识别暂不可用，请稍后重试");return}
- guard r.supportsOnDeviceRecognition else {finish("failed","本机暂未提供中文离线识别。请在系统设置中启用并下载中文听写语言后重试。");return}
+ guard let r=recognizer,r.isAvailable else {finish("failed","system_speech_recognition_unavailable");return}
+ guard r.supportsOnDeviceRecognition else {finish("failed","offline_chinese_dictation_unavailable");return}
  let e=AVAudioEngine();engine=e
  func recognize(){
   if ended || stopping{return}
@@ -124,26 +124,26 @@ func listen(){
  }
  recognize()
  let input=e.inputNode,format=input.outputFormat(forBus:0)
- guard format.sampleRate>0 && format.channelCount>0 else{finish("failed","没有可用的麦克风，请检查系统声音输入设置");return}
+ guard format.sampleRate>0 && format.channelCount>0 else{finish("failed","microphone_not_available");return}
  input.installTap(onBus:0,bufferSize:1024,format:format){buffer,_ in
   request?.append(buffer)
   if let samples=buffer.floatChannelData?[0]{let count=Int(buffer.frameLength);var sum:Float=0;for i in 0..<count{sum+=samples[i]*samples[i]};let volume=min(1,sqrt(sum/Float(max(1,count)))*12);DispatchQueue.main.async{level=volume}}
  }
- do{e.prepare();try e.start();started=Date();status("listening","正在聆听…")}catch{finish("failed",error.localizedDescription);return}
+ do{e.prepare();try e.start();started=Date();status("listening","listening")}catch{finish("failed",error.localizedDescription);return}
  timer=Timer.scheduledTimer(withTimeInterval:0.2,repeats:true){_ in
   if FileManager.default.fileExists(atPath:folder.appendingPathComponent("cancel").path){finish("cancelled");return}
-  if FileManager.default.fileExists(atPath:folder.appendingPathComponent("stop").path)||Date().timeIntervalSince(started)>55{stop()}else if !stopping{status("listening","正在聆听…")}
+  if FileManager.default.fileExists(atPath:folder.appendingPathComponent("stop").path)||Date().timeIntervalSince(started)>55{stop()}else if !stopping{status("listening","listening")}
  }
 }
-status("authorizing","请允许系统使用麦克风和语音识别")
+status("authorizing","allow_system_microphone_and_speech")
 timer=Timer.scheduledTimer(withTimeInterval:0.2,repeats:true){_ in if FileManager.default.fileExists(atPath:folder.appendingPathComponent("cancel").path){finish("cancelled")}else if FileManager.default.fileExists(atPath:folder.appendingPathComponent("stop").path){finish("completed")}}
 SFSpeechRecognizer.requestAuthorization{authorization in DispatchQueue.main.async{
  if ended{return}
- guard authorization == .authorized else{finish("failed","请在系统设置 → 隐私与安全性 → 语音识别中允许“Muty Design语音输入”");return}
+ guard authorization == .authorized else{finish("failed","allow_native_speech_recognition");return}
  AVCaptureDevice.requestAccess(for:.audio){allowed in DispatchQueue.main.async{
   if ended{return}
-  if allowed{listen()}else{finish("failed","请在系统设置 → 隐私与安全性 → 麦克风中允许“Muty Design语音输入”")}
+  if allowed{listen()}else{finish("failed","allow_native_microphone")}
  }}
 }}
-DispatchQueue.main.asyncAfter(deadline:.now()+90){if !ended{finish("failed","语音输入已超时，请重新点击麦克风")}}
+DispatchQueue.main.asyncAfter(deadline:.now()+90){if !ended{finish("failed","native_dictation_timed_out")}}
 app.run()

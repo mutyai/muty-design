@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import {normalizeCanvasDocument} from '../server/canvas-document.js';
 import {slideHasMotion} from '../server/render.js';
 
-test('可编辑元素时间只影响动效，在 WebP 中可见、消失且不更改静态画面',async t=>{
+test('Editable element timing changes animated WebP frames but preserves static output',async t=>{
   const box={id:'subject',type:'Rect',width:160,height:160,left:0,top:0,fill:'#e60000',
     motionStartMs:250,motionEndMs:650,originX:'left',originY:'top'};
   const hidden={...box,id:'hidden',visible:false,fill:'#0000ff',motionStartMs:0,motionEndMs:650};

@@ -50,7 +50,7 @@ export function templateFiles(studio, upload) {
     }
     const variants = converted.pages.map(({canvas,kind},index) => {
       const objects = nodes(canvas.objects);
-      const texts = objects.filter(o => o.text?.trim() && o.name !== '图表标签');
+      const texts = objects.filter(o => o.text?.trim() && !['Chart label', '\u56fe\u8868\u6807\u7b7e'].includes(o.name));
       const title = texts.sort((a,b) => b.fontSize-a.fontSize || a.top-b.top)[0];
       if (!title) throw Error(t("account.page_page_has_no_editable_title",{page:index+1}));
       title.binding = title.role = 'title';

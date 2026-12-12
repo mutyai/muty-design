@@ -29,8 +29,8 @@ def add(label, content="", images=None, **origin):
     remaining = MAX_TEXT - text_size
     if len(content) > remaining:
         content = content[:max(0, remaining)]
-        if "文档文字超过 600 万字，后续内容未导入，请拆分文件" not in warnings:
-            warnings.append("文档文字超过 600 万字，后续内容未导入，请拆分文件")
+        if "Only the first six million characters were imported. Split the document to import the remainder." not in warnings:
+            warnings.append("Only the first six million characters were imported. Split the document to import the remainder.")
     text_size += len(content)
     if content or images:
         sections.append({"label": label, "content": content, "images": images or [], "origin": origin})
@@ -49,7 +49,7 @@ def executable(name, extra=()):
 def run(args, timeout=90):
     result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     if result.returncode:
-        raise ValueError((result.stderr or result.stdout or "格式转换失败")[-1500:])
+        raise ValueError((result.stderr or result.stdout or "Format conversion failed")[-1500:])
     return result.stdout
 
 
@@ -57,12 +57,12 @@ def check_zip(filename):
     with zipfile.ZipFile(filename) as archive:
         entries = archive.infolist()
         if len(entries) > 10000 or sum(item.file_size for item in entries) > 256 * 1024 * 1024:
-            raise ValueError("文档解压后内容过大，请拆分后导入")
+            raise ValueError("The expanded document is too large. Split the document before importing.")
 
 
 def save_image(blob, suffix, directory):
     if len(blob) > 20 * 1024 * 1024:
-        warnings.append("文档中一张超过 20 MB 的图片未提取")
+        warnings.append("An image larger than 20 MB was skipped.")
         return None
     suffix = suffix.lower().lstrip(".")
     if not suffix.isalnum():
@@ -103,22 +103,22 @@ def pdf(filename, directory):
     from pypdf import PdfReader
     reader = PdfReader(filename)
     if reader.is_encrypted and not reader.decrypt(""):
-        raise ValueError("PDF 已加密，请先解锁文件再导入")
+        raise ValueError("The PDF is encrypted. Unlock it before importing.")
     if len(reader.pages) > MAX_PAGES:
-        warnings.append(f"PDF 共 {len(reader.pages)} 页，仅导入前 {MAX_PAGES} 页，请分批导入其余页面")
+        warnings.append(f"Imported the first {MAX_PAGES} of {len(reader.pages)} PDF pages. Import the remainder in separate batches.")
     for index, page in enumerate(reader.pages[:MAX_PAGES], 1):
         content = page.extract_text(extraction_mode="layout") or ""
         if content.strip():
-            add(f"第 {index} 页", content, page=index)
+            add(f"Page {index}", content, page=index)
         else:
             renderer = executable("pdftoppm")
             if not renderer:
-                raise ValueError(f"第 {index} 页为扫描页，需要 Poppler 才能转成可分析图片；请安装 poppler 后重试")
+                raise ValueError(f"Page {index} is a scan. Install Poppler to extract the scanned page and try again.")
             prefix = directory / f"page-{index:04d}"
             if not Path(str(prefix) + ".png").is_file():
                 run([renderer, "-f", str(index), "-l", str(index), "-singlefile", "-scale-to", "1800", "-png", str(filename), str(prefix)])
-            add(f"第 {index} 页（扫描页）", "此页为图片，请结合本页配图阅读。", [str(prefix) + ".png"], page=index, scanned=True)
-            warnings.append(f"PDF 第 {index} 页没有可提取文字，已转为图片素材")
+            add(f"Page {index} (scan)", "Read the attached image for this page.", [str(prefix) + ".png"], page=index, scanned=True)
+            warnings.append(f"Page {index} has no extractable text and was imported as an image.")
 
 
 def word(filename, directory):
@@ -126,13 +126,13 @@ def word(filename, directory):
     from docx.text.paragraph import Paragraph
     from docx.table import Table
     document = Document(filename)
-    label, parts, images = "正文", [], []
+    label, parts, images = "Body", [], []
     for block in document.element.body:
         tag = block.tag.rsplit("}", 1)[-1]
         if tag == "p":
             paragraph = Paragraph(block, document)
             style = paragraph.style.name if paragraph.style else ""
-            if paragraph.text.strip() and (style.startswith("Heading") or style.startswith("标题")):
+            if paragraph.text.strip() and (style.startswith("Heading") or style.startswith("\u6807\u9898")):
                 add(label, "\n\n".join(parts), images)
                 label, parts, images = paragraph.text.strip(), [], []
             if paragraph.text.strip():
@@ -154,7 +154,7 @@ def slides(filename, directory):
     from pptx import Presentation
     presentation = Presentation(filename)
     if len(presentation.slides) > MAX_PAGES:
-        warnings.append(f"演示文稿仅导入前 {MAX_PAGES} 张幻灯片")
+        warnings.append(f"Only the first {MAX_PAGES} slides were imported.")
 
     def read_shapes(shapes, parts, images):
         for shape in shapes:
@@ -167,11 +167,11 @@ def slides(filename, directory):
             if getattr(shape, "has_chart", False):
                 try:
                     categories = [str(category.label) for category in shape.chart.plots[0].categories]
-                    parts.append("图表分类：" + "\t".join(categories))
+                    parts.append("Chart categories: " + "\t".join(categories))
                     for series in shape.chart.series:
                         parts.append(series.name + "：" + "\t".join(str(v) for v in series.values))
                 except Exception:
-                    warnings.append("一张幻灯片图表无法提取数据，建议另存为 PDF 后导入以核对图表")
+                    warnings.append("A slide chart could not be extracted. Save a PDF and import it to review the chart.")
             try:
                 image = shape.image
             except (AttributeError, ValueError):
@@ -189,8 +189,8 @@ def slides(filename, directory):
         if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
             notes = slide.notes_slide.notes_text_frame.text.strip()
             if notes:
-                parts.append("演讲者备注：\n" + notes)
-        add(f"第 {index} 张幻灯片", "\n\n".join(parts), images, slide=index)
+                parts.append("Speaker notes:\n" + notes)
+        add(f"Slide {index}", "\n\n".join(parts), images, slide=index)
 
 
 def sheets(filename, directory):
@@ -202,7 +202,7 @@ def sheets(filename, directory):
             rows, start = [], 1
             max_row, max_column = sheet.max_row or 0, sheet.max_column or 0
             if max_row > MAX_ROWS or max_column > MAX_COLUMNS:
-                warnings.append(f"工作表 {sheet.title} 仅导入前 {MAX_ROWS} 行、{MAX_COLUMNS} 列，请分批导入其余单元格")
+                warnings.append(f"Imported the first {MAX_ROWS} rows and {MAX_COLUMNS} columns of {sheet.title}. Import the remaining cells in batches.")
             values = cached[sheet.title].iter_rows(max_row=min(max_row, MAX_ROWS), max_col=min(max_column, MAX_COLUMNS), values_only=True)
             no_cache = False
             for row_number, (row, cached_row) in enumerate(zip(sheet.iter_rows(max_row=min(max_row, MAX_ROWS), max_col=min(max_column, MAX_COLUMNS)), values), 1):
@@ -211,9 +211,9 @@ def sheets(filename, directory):
                     value = cell.value
                     if cell.data_type == "f":
                         if cache is not None:
-                            value = f"{cache}（公式：{value}）"
+                            value = f"{cache} (formula: {value})"
                         else:
-                            value = f"{value}（无缓存结果）"
+                            value = f"{value} (no cached result)"
                             no_cache = True
                     if hasattr(value, "isoformat"):
                         value = value.isoformat()
@@ -221,16 +221,16 @@ def sheets(filename, directory):
                 while cells and not cells[-1]:
                     cells.pop()
                 if cells:
-                    rows.append(f"第 {row_number} 行\t" + "\t".join(cells))
+                    rows.append(f"Row {row_number}\t" + "\t".join(cells))
                 if row_number % 100 == 0:
-                    add(f"工作表 {sheet.title} · 第 {start}–{row_number} 行", "\n".join(rows), sheet=sheet.title, rowStart=start, rowEnd=row_number)
+                    add(f"Worksheet {sheet.title} · Rows {start}–{row_number}", "\n".join(rows), sheet=sheet.title, rowStart=start, rowEnd=row_number)
                     rows, start = [], row_number + 1
                 if text_size >= MAX_TEXT:
                     break
             if rows:
-                add(f"工作表 {sheet.title} · 第 {start}–{min(max_row, MAX_ROWS)} 行", "\n".join(rows), sheet=sheet.title, rowStart=start, rowEnd=min(max_row, MAX_ROWS))
+                add(f"Worksheet {sheet.title} · Rows {start}–{min(max_row, MAX_ROWS)}", "\n".join(rows), sheet=sheet.title, rowStart=start, rowEnd=min(max_row, MAX_ROWS))
             if no_cache:
-                warnings.append(f"工作表 {sheet.title} 有公式未保存计算结果，已保留公式文字；导入不会执行或重新计算公式")
+                warnings.append(f"Worksheet {sheet.title} has formulas without cached results. Formula text was kept without evaluating it.")
     finally:
         workbook.close()
         cached.close()
@@ -239,7 +239,7 @@ def sheets(filename, directory):
 def convert_office(filename, directory, target):
     converter = executable("soffice", ("/Applications/LibreOffice.app/Contents/MacOS/soffice",))
     if not converter:
-        raise ValueError(f"{filename.suffix.upper()} 需要本机 LibreOffice 转换，请安装 LibreOffice 或另存为 DOCX、PPTX、XLSX 后导入")
+        raise ValueError(f"{filename.suffix.upper()} conversion needs LibreOffice. Install it or save the file as DOCX, PPTX or XLSX before importing.")
     with tempfile.TemporaryDirectory(prefix="studio-office-") as temporary:
         temporary = Path(temporary)
         source = temporary / ("source" + filename.suffix.lower())
@@ -251,7 +251,7 @@ def convert_office(filename, directory, target):
         run([converter, "-env:UserInstallation=" + profile.as_uri(), "--headless", "--convert-to", target, "--outdir", str(temporary), str(source)], timeout=120)
         converted = temporary / ("source." + target)
         if not converted.is_file():
-            raise ValueError(f"{filename.suffix.upper()} 转换失败，请确认文件完整且未加密，或另存为 {target.upper()} 后重试")
+            raise ValueError(f"Could not convert {filename.suffix.upper()}. Check that the file is intact and unlocked, or save it as {target.upper()} and retry.")
         check_zip(converted)
         {"docx": word, "pptx": slides, "xlsx": sheets}[target](converted, directory)
 
@@ -267,9 +267,9 @@ def image_file(filename, directory):
     except Exception:
         sips = executable("sips")
         if not sips:
-            raise ValueError("本机暂时无法解码此图片格式，请另存为 PNG/JPEG 后重试")
+            raise ValueError("This image format could not be decoded. Save it as PNG or JPEG and try again.")
         run([sips, "-s", "format", "png", str(filename), "--out", str(output)])
-    add("图片", images=[str(output)])
+    add("Image", images=[str(output)])
 
 
 def epub(filename, directory):
@@ -284,12 +284,12 @@ def epub(filename, directory):
         manifest = {el.get("id"): el.get("href") for el in opf.iter() if el.tag.endswith("}item")}
         for index, item in enumerate((el for el in opf.iter() if el.tag.endswith("}itemref")), 1):
             if index > MAX_PAGES:
-                warnings.append(f"EPUB 仅导入前 {MAX_PAGES} 个章节")
+                warnings.append(f"Only the first {MAX_PAGES} EPUB chapters were imported.")
                 break
             href = manifest.get(item.get("idref"))
             if href:
                 name = posixpath.normpath(posixpath.join(posixpath.dirname(package), unquote(href.split("#")[0])))
-                add(f"第 {index} 节", html_text(archive.read(name).decode("utf-8-sig", errors="replace")), chapter=index)
+                add(f"Chapter {index}", html_text(archive.read(name).decode("utf-8-sig", errors="replace")), chapter=index)
 
 
 def email_file(filename, directory):
@@ -300,7 +300,7 @@ def email_file(filename, directory):
             continue
         if part.get_content_type() in ("text/plain", "text/html"):
             value = part.get_content()
-            add(f"邮件正文 {index}", html_text(value) if part.get_content_type() == "text/html" else value)
+            add(f"Email body {index}", html_text(value) if part.get_content_type() == "text/html" else value)
 
 
 def main(filename, directory):
@@ -334,9 +334,9 @@ if __name__ == "__main__":
     try:
         result = main(Path(sys.argv[1]), Path(sys.argv[2]))
     except ModuleNotFoundError as error:
-        result = {"error": f"文档解析依赖缺失：{error.name}。请检查 Codex 本地运行环境或设置 CONTENT_STUDIO_PYTHON。"}
+        result = {"error": f"Document parsing requires {error.name}. Check the local Codex runtime or set CONTENT_STUDIO_PYTHON."}
     except subprocess.TimeoutExpired:
-        result = {"error": "文档转换超时，请拆分文件或另存为较新的格式后重试"}
+        result = {"error": "Document conversion timed out. Split the file or save it in a newer format and retry."}
     except Exception as error:
-        result = {"error": str(error) or "文档无法解析，请确认文件完整且未加密"}
+        result = {"error": str(error) or "The document could not be parsed. Check that it is intact and unlocked."}
     print(json.dumps(result, ensure_ascii=False))

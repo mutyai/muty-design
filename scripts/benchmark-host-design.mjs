@@ -13,7 +13,7 @@ const call=async(name,arguments_)=>{const r=await client.callTool({name,argument
 try{
  if(args.mode==='start'){
   const designPlan=args.plan?JSON.parse(await fs.readFile(args.plan,'utf8')):args.layout==='efficient'?efficientDesignFixture:quickDesignFixture;
-  const task=await call('create_design',{prompt:args.prompt||'参考家居水彩手绘图，制作三页可编辑MacBook宣传图文，奶油纸、深蓝手写标题、黄绿高亮、活页边框。保留独立水彩插画和可编辑文字装饰。',pageCount:designPlan.pages.length,attachments:args.reference?[args.reference]:[],designPlan,artworkMode:'agent',export:true});
+  const task=await call('create_design',{prompt:args.prompt||'Use the hand-painted home watercolor as a reference for a three-page editable MacBook promotion. Use cream paper, dark blue handwritten headings, yellow-green highlights, and a binder-page border. Keep the watercolor artwork separate and the text and decorations editable.',pageCount:designPlan.pages.length,attachments:args.reference?[args.reference]:[],designPlan,artworkMode:'agent',export:true});
   let t;do{t=await call('get_creation_task',{taskId:task.id,waitSeconds:1});if(t.status!=='running')throw Error(t.error||'task ended before artwork');}while(t.progress?.phase!=='awaiting-assets');
   const state={startedAt:new Date(started).toISOString(),taskId:task.id,workId:t.workId,assetRequest:t.progress.assetRequest,readyMs:Date.now()-started};await fs.writeFile(stateFile,JSON.stringify(state,null,2));console.log(JSON.stringify(state));
  }else{

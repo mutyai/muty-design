@@ -1,6 +1,6 @@
 # Muty Design
 
-[English](../README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · **Deutsch** · [Español](README.es.md) · [日本語](README.ja.md)
+[English](../README.md) · [Simplified Chinese](../web/locales/documentation/README.zh-CN.md) · [Français](README.fr.md) · **Deutsch** · [Español](README.es.md) · [Japanese](../web/locales/documentation/README.ja.md)
 
 Verwandle eine Idee, eigene Fotos oder einen Text in einen bearbeitbaren Social-Media-Beitrag, einen visuellen Leitfaden oder eine Präsentation. Lass die KI Gliederung und Layout erstellen, wähle eine Vorlage oder beginne mit einer leeren Leinwand. Bearbeite Texte, Bilder und Ebenen und exportiere als Bild, PDF oder PowerPoint.
 

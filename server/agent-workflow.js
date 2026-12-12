@@ -8,7 +8,7 @@ import {canQuickDesign} from './quick-design.js';
 const active = new Map(),
   directory = path.join(dataRoot, "creation-tasks");
 const file = (id) => {
-  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error("任务编号无效");
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error("invalid_creation_task_id");
   return path.join(directory, id + ".json");
 };
 const save = (t) =>
@@ -17,7 +17,7 @@ async function read(id) {
   const t = JSON.parse(await fs.readFile(file(id), "utf8"));
   if (t.status === "running" && !active.has(id)) {
     t.status = "interrupted";
-    t.error = "工作台已重启，可重试并复用已完成的内容";
+    t.error = "creation_task_interrupted_by_restart";
     await save(t);
   }
   return t;
@@ -39,11 +39,11 @@ async function run(t, invoke, controller) {
       p = await invoke("get", { id: p.id });
     }
     if (p.job?.status === "cancelled")
-      throw Object.assign(Error("已停止，已完成的内容保留"), {
+      throw Object.assign(Error("creation_stopped_completed_content_kept"), {
         code: "TASK_CANCELLED",
       });
     if (p.job?.status !== "completed")
-      throw Error(p.job?.error || "任务已停止");
+      throw Error(p.job?.error || "generation_stopped");
     return p;
   };
   try {
@@ -115,7 +115,7 @@ async function run(t, invoke, controller) {
   } catch (e) {
     const cancelled = controller.signal.aborted || e.code === "TASK_CANCELLED";
     t.status = cancelled ? "cancelled" : "failed";
-    t.error = cancelled ? "已停止，已完成的内容保留" : e.message;
+    t.error = cancelled ? "creation_stopped_completed_content_kept" : e.message;
     t.feature = e.feature;
   } finally {
     await save(t);
@@ -126,7 +126,7 @@ function launch(t, invoke) {
   const c = new AbortController();
   active.set(t.id, c);
   void run(t, invoke, c).catch((e) =>
-    console.error("创作任务记录失败", e.message),
+    console.error("Could not save creation task status", e.message),
   );
 }
 export async function agentWorkflow(name, args, invoke) {
@@ -170,7 +170,7 @@ export async function agentWorkflow(name, args, invoke) {
     }
     if (t.status === "running") {
       t.status = "cancelled";
-      t.error = "已停止，已完成的内容保留";
+      t.error = "creation_stopped_completed_content_kept";
       await save(t);
     }
     return t;

@@ -39,7 +39,7 @@ function suiteProfile(entry){
   const key=JSON.stringify([entry.id,entry.version,entry.updatedAt]);
   if(profiles.has(key))return profiles.get(key);
   const variants=entry.variants.map((v,index)=>{
-    const canvas=v.canvas||templateDocument(entry.id,{kind:v.kind,variant:v.id,title:'标题',body:'正文',index,count:entry.variants.length});
+    const canvas=v.canvas||templateDocument(entry.id,{kind:v.kind,variant:v.id,title:'Title',body:'Body',index,count:entry.variants.length});
     const nodes=canvasObjects(canvas);
     const body=nodes.filter(o=>o.binding==='body'||v.slots?.some(s=>s.objectId===o.id&&s.field==='body'));
     const capacity=body.reduce((sum,o)=>sum+o.width*o.height/Math.max(28,o.fontSize||32)**2,0);
@@ -72,7 +72,7 @@ function suiteProfile(entry){
   profiles.set(key,profile);
   return profile;
 }
-const structures=[/路线|步骤|流程|step|route|flow/i,/清单|要点|列表|checklist|list|points/i,/对照|对比|comparison|compare/i];
+const structures=[/\u8def\u7ebf|\u6b65\u9aa4|\u6d41\u7a0b|step|route|flow/i,/\u6e05\u5355|\u8981\u70b9|\u5217\u8868|checklist|list|points/i,/\u5bf9\u7167|\u5bf9\u6bd4|comparison|compare/i];
 export async function trialTemplate(project,templateId,indices,{canvas=false,entry,signal,size=canvasDimensions(canvasRatio(project.draft?.slides[0]?.canvas))}={}){
   entry??=await readTemplate(templateId);
   const {variants,style}=suiteProfile(entry);
@@ -98,8 +98,8 @@ export async function trialTemplate(project,templateId,indices,{canvas=false,ent
     const candidates=variants.filter(v=>variants.length===1||v.kind===slide.kind||(slide.kind!=='cover'&&v.kind!=='cover')).sort((a,b)=>distance(a)-distance(b)||rank(b)-rank(a));
     const anchor=candidates[0]||variants[0];
     guides.set(index,{variantId:anchor.id,number:anchor.number,background:anchor.guide.background,inks:anchor.guide.inks,panelColors:anchor.guide.panelColors,
-      instructions:(!canReuseCanvasRatio(anchor.guide,target)?'画布比例差异大，沿用参考页的配色、字体和标志性元素，按目标画布重新构图。':'优先参考本页的构图、字体层级、配色、图文位置与留白。保留参考页实际出现的标志性设计元素，按目标尺寸与内容调整布局。')+
-        '参考页坐标与风格：'+JSON.stringify(anchor.guide)+'。整套风格补充：'+style});
+      instructions:(!canReuseCanvasRatio(anchor.guide,target)?'The canvas aspect ratios differ significantly. Keep the reference palette, typography, and signature elements, then recompose for the target canvas. ':'Follow the reference composition, typographic hierarchy, palette, text and image positions, and negative space. Preserve its signature design elements and adapt the layout to the target size and content. ')+
+        'Reference page geometry and style: '+JSON.stringify(anchor.guide)+'. Shared design style: '+style});
     // Free text and grouped artwork need unrestricted placement to preserve the edit.
     if(original.some(o=>o.type==='Group'||o.text&&!['body','title','note','kicker','footer','pageNumber'].includes(o.binding)))continue;
     pending.push({index,slide,original,target,candidates:candidates.filter(v=>canReuseCanvasRatio(v.guide,target))});

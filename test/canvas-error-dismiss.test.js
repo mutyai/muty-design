@@ -26,7 +26,7 @@ test('MCP transport diagnostics never enter the notice, which disappears automat
  const {document}=parseHTML('<section><div data-cs="error" hidden><span data-cs="error-message"></span><button data-cs="error-retry" hidden></button></div></section>');
  const e=Object.create(Studio.prototype);e.dialog=document.querySelector('section');
  e.error(new Error('MCP error -32000: Transport send error: HTTP request failed for workbench_action'));
- assert.equal(e.el('error-message').textContent,'暂时无法连接，请重试。');
+ assert.equal(e.el('error-message').textContent,'\u6682\u65f6\u65e0\u6cd5\u8fde\u63a5\uff0c\u8bf7\u91cd\u8bd5\u3002');
  assert.equal(e.el('error').hidden,false);
  assert.equal(e.el('error').hasAttribute('data-error-detail'),false);
  dismissToast();

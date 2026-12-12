@@ -1,0 +1,19 @@
+{
+  "magazine": {
+    "name": "杂志专题",
+    "description": "大标题 · 编辑感 · 克制留白",
+    "tags": [
+      "杂志",
+      "知识",
+      "阅读",
+      "观点"
+    ]
+  },
+  "labels": {
+    "legacyTitle": "我的家乡",
+    "legacyBody": "溪边老树，石板小巷。\n记忆里的风景，一直在心里。",
+    "legacyNote": "把灵感留在这一页",
+    "fieldnotesKicker": "FIELDNOTES / 内容精选",
+    "fieldnotesClosing": "FIELDNOTES / 留下一个想法"
+  }
+}

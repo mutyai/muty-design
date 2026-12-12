@@ -6,15 +6,17 @@ export const pluginRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
+// Keep existing projects in the original default directory.
+const legacyWorkspaceFolder = "\u5185\u5bb9\u5de5\u4f5c\u53f0";
 export const dataRoot = path.resolve(
   process.env.CONTENT_STUDIO_HOME ||
-    path.join(os.homedir(), "Documents", "内容工作台"),
+    path.join(os.homedir(), "Documents", legacyWorkspaceFolder),
 );
 export const runtimeFile = path.join(dataRoot, "runtime.json");
 
 export function expandPath(value) {
   if (typeof value !== "string" || !value.trim())
-    throw new Error("请选择文件或文件夹");
+    throw new Error("choose_files_or_folders");
   const input = value.trim();
   return path.resolve(
     input.startsWith("~/") ? path.join(os.homedir(), input.slice(2)) : input,

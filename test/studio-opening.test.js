@@ -23,7 +23,7 @@ async function fixture(name){
  const first=await action('canvas_new',{title:name});const p=await loadProject(first.id);
  p.draft.slides=[0,1,2].map((_,i)=>({...structuredClone(p.draft.slides[0]),kind:i?'content':'cover',title:name+' '+(i+1)}));
  p.outline={draft:structuredClone(p.draft),pages:p.draft.slides.map(()=>({expression:'editorial',visual:'Native shapes'})),stage:'done',method:'ai'};
- p.creation={prompt:'已保存的创作要求',pageCount:3,attachments:[]};return writeProject(p);
+ p.creation={prompt:'Saved creative brief',pageCount:3,attachments:[]};return writeProject(p);
 }
 async function embedded(result,{delayed=false,textOnly=false,fullscreen=true,chinese=true}={}){
  const page=await browser.newPage({viewport:{width:520,height:900}}),errors=[],links=[],actions=[];
@@ -55,7 +55,7 @@ async function lightweight(v){
  assert.ok(v.actions.every(p=>p.name==='studio_action'&&p.arguments.action==='studio_status'||p.name==='open_studio'));
 }
 test('completed work is a carousel; editor opens only on explicit click, to the same work',{timeout:60000},async()=>{
- const p=await fixture('已完成的小鸟图文');
+ const p=await fixture('Finished bird design');
  const saved=await action('studio_status',{workId:p.id});
  assert.equal(saved.creationStage,'complete');
  assert.equal(saved.editorReady,true);
@@ -63,11 +63,11 @@ test('completed work is a carousel; editor opens only on explicit click, to the 
  assert.deepEqual(saved.pages,[]);
  const open=await call('open_studio',{workId:p.id}),v=await embedded({structuredContent:open},{delayed:true,textOnly:true});
  try{
-  await v.frame.locator('.preview img').waitFor({timeout:30000});assert.match(await v.frame.locator('h1').innerText(),/已完成的小鸟图文/);
+  await v.frame.locator('.preview img').waitFor({timeout:30000});assert.match(await v.frame.locator('h1').innerText(),/Finished bird design/);
   assert.equal(await v.frame.locator('[data-page]').count(),3);assert.match(await v.frame.locator('.carousel-nav').innerText(),/1 \/ 3/);
-  await v.frame.locator('[data-next]').click();assert.match(await v.frame.locator('.preview img').getAttribute('alt'),/第2页/);
-  await v.frame.locator('.preview').focus();await v.page.keyboard.press('ArrowRight');assert.match(await v.frame.locator('.preview img').getAttribute('alt'),/第3页/);
-  await v.frame.locator('[data-next]').click();assert.match(await v.frame.locator('.preview img').getAttribute('alt'),/第1页/);
+  await v.frame.locator('[data-next]').click();assert.match(await v.frame.locator('.preview img').getAttribute('alt'),/\u7b2c2\u9875/);
+  await v.frame.locator('.preview').focus();await v.page.keyboard.press('ArrowRight');assert.match(await v.frame.locator('.preview img').getAttribute('alt'),/\u7b2c3\u9875/);
+  await v.frame.locator('[data-next]').click();assert.match(await v.frame.locator('.preview img').getAttribute('alt'),/\u7b2c1\u9875/);
   assert.equal(v.links.length,0);await lightweight(v);
   const edit=v.frame.locator('.preview [data-edit]'),pic=await v.frame.locator('.preview img').boundingBox();
   const button=await edit.boundingBox();assert.ok(button.x>pic.x+pic.width/2&&button.y<pic.y+20);
@@ -83,22 +83,22 @@ test('completed work is a carousel; editor opens only on explicit click, to the 
  }finally{await v.page.close();}
 });
 test('legacy URL result and explicit outline/export destinations remain lightweight inline',{timeout:60000},async()=>{
- const p=await fixture('检查大纲');
+ const p=await fixture('Check outline');
  for(const step of ['outline','export']){
-  const open=await call('open_studio',{workId:p.id,step}),v=await embedded({content:[{type:'text',text:'工作台地址：'+open.url}]});
+  const open=await call('open_studio',{workId:p.id,step}),v=await embedded({content:[{type:'text',text:'Workbench URL: '+open.url}]});
   try{await v.frame.locator('.preview img').waitFor({timeout:30000});await lightweight(v);assert.equal(v.links.length,0);await v.frame.locator('[data-edit]').click();await v.frame.locator('#app').waitFor();await v.page.waitForFunction(step=>document.querySelector('iframe').contentWindow.mutyStudioHost?.entry.step===step,step);assert.equal(v.links[0],'fullscreen');}finally{await v.page.close();}
  }
 });
 test('outline stage shows status only; completion becomes a carousel without opening editor',{timeout:60000},async()=>{
- const p=await fixture('生成中的图文'),key='a'.repeat(64);
- p.draft=null;p.job={id:randomUUID(),type:'outline',status:'running',startedAt:new Date().toISOString(),progress:{phase:'writing',message:'正在生成图文大纲'}};await writeProject(p);
+ const p=await fixture('Design in progress'),key='a'.repeat(64);
+ p.draft=null;p.job={id:randomUUID(),type:'outline',status:'running',startedAt:new Date().toISOString(),progress:{phase:'writing',message:'\u6b63\u5728\u751f\u6210\u56fe\u6587\u5927\u7eb2'}};await writeProject(p);
  const open=await call('open_studio',{workId:p.id}),v=await embedded({structuredContent:open});
  try{
-  await v.frame.locator('.status').filter({hasText:'正在生成图文大纲'}).waitFor();assert.equal(await v.frame.locator('.preview img').count(),0);assert.equal(await v.frame.locator('[data-edit]').count(),0);await lightweight(v);
-  const completed=await fixture('即将完成');p.draft=completed.draft;p.job={...p.job,type:'outline-render',progress:{phase:'designing',message:'正在生成第2页配图',completedPages:1,totalPages:3,pageStates:[{phase:'completed',previewKey:key},{phase:'images'},{phase:'queued'}]}};
+  await v.frame.locator('.status').filter({hasText:'\u6b63\u5728\u751f\u6210\u56fe\u6587\u5927\u7eb2'}).waitFor();assert.equal(await v.frame.locator('.preview img').count(),0);assert.equal(await v.frame.locator('[data-edit]').count(),0);await lightweight(v);
+  const completed=await fixture('Almost complete');p.draft=completed.draft;p.job={...p.job,type:'outline-render',progress:{phase:'designing',message:'Generating artwork for page 2',completedPages:1,totalPages:3,pageStates:[{phase:'completed',previewKey:key},{phase:'images'},{phase:'queued'}]}};
   const cache=path.join(projectDir(p.id),'design-cache');await fs.mkdir(cache,{recursive:true});await fs.writeFile(path.join(cache,key+'.json'),JSON.stringify({draft:{slides:[p.draft.slides[0]]},pages:[{canvas:p.draft.slides[0].canvas,assets:{}}]}));await writeProject(p);
-  await v.frame.locator('.preview img').waitFor({timeout:20000});assert.equal(await v.frame.locator('[data-edit]').count(),0);assert.match(await v.frame.locator('.page-states').innerText(),/第2页 · 生成配图/);assert.equal(await v.frame.locator('progress').getAttribute('value'),'1');assert.equal(await v.frame.locator('progress').getAttribute('max'),'3');assert.equal(v.links.length,0);
-  p.job.status='completed';await writeProject(p);await v.frame.locator('[data-page]').nth(2).waitFor({timeout:20000});assert.match(await v.frame.locator('.status').innerText(),/已生成/);assert.equal(v.links.length,0);await lightweight(v);
+  await v.frame.locator('.preview img').waitFor({timeout:20000});assert.equal(await v.frame.locator('[data-edit]').count(),0);assert.match(await v.frame.locator('.page-states').innerText(),/\u7b2c2\u9875 · \u751f\u6210\u914d\u56fe/);assert.equal(await v.frame.locator('progress').getAttribute('value'),'1');assert.equal(await v.frame.locator('progress').getAttribute('max'),'3');assert.equal(v.links.length,0);
+  p.job.status='completed';await writeProject(p);await v.frame.locator('[data-page]').nth(2).waitFor({timeout:20000});assert.match(await v.frame.locator('.status').innerText(),/\u5df2\u751f\u6210/);assert.equal(v.links.length,0);await lightweight(v);
   const before=await v.frame.locator('.preview img').getAttribute('src');p.draft.slides[0].canvas.background='#123456';await writeProject(p);
   await v.page.waitForFunction(before=>document.querySelector('iframe').contentDocument.querySelector('.preview img')?.src!==before,before,{timeout:20000});await lightweight(v);
  }finally{await v.page.close();}
@@ -107,10 +107,10 @@ test('error and new work do not expose inline forms; inline-only hosts can edit 
  const missingId=randomUUID(),result=await client.callTool({name:'open_studio',arguments:{workId:missingId}}),v=await embedded(result);
  try{await v.frame.locator('[role="alert"]').waitFor();await lightweight(v);}finally{await v.page.close();}
  const n=await embedded({structuredContent:await call('open_studio',{newWork:true})});try{await n.frame.locator('[data-workbench]').waitFor();assert.equal(await n.frame.locator('[data-edit]').count(),0);await lightweight(n);assert.equal(n.links.length,0);}finally{await n.page.close();}
- const p=await fixture('链接重试'),w=await embedded({structuredContent:await call('open_studio',{workId:p.id})},{fullscreen:false});try{await w.frame.locator('[data-edit]').waitFor();await w.frame.locator('[data-edit]').click();await w.frame.locator('.cs-page-strip button').nth(2).waitFor();assert.equal(w.links.length,0);}finally{await w.page.close();}
+ const p=await fixture('Retry link'),w=await embedded({structuredContent:await call('open_studio',{workId:p.id})},{fullscreen:false});try{await w.frame.locator('[data-edit]').waitFor();await w.frame.locator('[data-edit]').click();await w.frame.locator('.cs-page-strip button').nth(2).waitFor();assert.equal(w.links.length,0);}finally{await w.page.close();}
 });
 test('local browser still opens the full editor and explicit creation form',{timeout:60000},async()=>{
- const p=await fixture('浏览器直接打开'),open=await call('open_studio',{workId:p.id}),page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const p=await fixture('Open directly in browser'),open=await call('open_studio',{workId:p.id}),page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{await page.goto(open.url);await page.locator('.cs-page-strip button').nth(2).waitFor({timeout:30000});assert.equal(await page.locator('#card').count(),0);await page.goto((await call('open_studio',{newWork:true})).url);await page.locator('#creation-idea').waitFor();assert.deepEqual(errors,[]);}finally{await page.close();}
 });
 test('generation tools advertise the lightweight resource without editor bundles',async()=>{
@@ -118,13 +118,13 @@ test('generation tools advertise the lightweight resource without editor bundles
  assert.ok(!html.includes('Fabric'));assert.ok(!html.includes('class CanvasEditor'));assert.ok(html.length<45000);
 });
 test('direct card has no outline step and shows all editable result pages without opening editor',{timeout:60000},async()=>{
- const p=await fixture('直接创作卡片');p.job={id:randomUUID(),type:'quick-design',status:'running',startedAt:new Date().toISOString(),progress:{phase:'images',message:'正在统一生成独立素材',totalPages:3}};await writeProject(p);
+ const p=await fixture('Direct creation card');p.job={id:randomUUID(),type:'quick-design',status:'running',startedAt:new Date().toISOString(),progress:{phase:'images',message:'\u6b63\u5728\u7edf\u4e00\u751f\u6210\u72ec\u7acb\u7d20\u6750',totalPages:3}};await writeProject(p);
  const v=await embedded({structuredContent:await call('open_studio',{workId:p.id})});
- try{await v.frame.locator('.status').filter({hasText:'统一生成'}).waitFor();assert.doesNotMatch(await v.frame.locator('.stages').innerText(),/大纲/);assert.equal(await v.frame.locator('.stages li').count(),3);assert.equal(v.links.length,0);p.job.status='completed';await writeProject(p);await v.frame.locator('[data-page]').nth(2).waitFor({timeout:20000});await lightweight(v);assert.equal(v.links.length,0);}finally{await v.page.close();}
+ try{await v.frame.locator('.status').filter({hasText:'\u7edf\u4e00\u751f\u6210'}).waitFor();assert.doesNotMatch(await v.frame.locator('.stages').innerText(),/\u5927\u7eb2/);assert.equal(await v.frame.locator('.stages li').count(),3);assert.equal(v.links.length,0);p.job.status='completed';await writeProject(p);await v.frame.locator('[data-page]').nth(2).waitFor({timeout:20000});await lightweight(v);assert.equal(v.links.length,0);}finally{await v.page.close();}
 });
 
 test('conversation card switches language and keeps the project title', {timeout:60000}, async () => {
-  const work = await fixture('保留对话标题');
+  const work = await fixture('Keep the conversation title');
   const open = await call('open_studio', {workId:work.id});
   const v = await embedded({structuredContent:open}, {fullscreen:false,chinese:false});
   try {
@@ -132,7 +132,7 @@ test('conversation card switches language and keeps the project title', {timeout
     assert.equal(await v.frame.locator('html').getAttribute('lang'),'en');
     const pick=async value=>{await language.click();await v.frame.locator(`.studio-language-menu:popover-open [data-language="${value}"]`).click();};
     await pick('zh-CN');
-    await v.frame.getByRole('img', {name:'第1页图文预览'}).waitFor();
+    await v.frame.getByRole('img', {name:'\u7b2c1\u9875\u56fe\u6587\u9884\u89c8'}).waitFor();
     await pick('en');
     await v.frame.getByRole('img', {name:'Preview of page 1',exact:true}).waitFor();
     await v.frame.getByText('Design ready. Browse the pages below.', {exact:true}).waitFor();
@@ -141,15 +141,15 @@ test('conversation card switches language and keeps the project title', {timeout
     await v.frame.getByRole('navigation', {name:'Design Tools'}).waitFor();
     await v.frame.locator('.sidebar-footer .studio-language').click();
     await v.frame.locator('.sidebar-footer .studio-language-menu [data-language=zh-CN]').click();
-    await v.frame.getByRole('navigation', {name:'设计工具'}).waitFor();
-    await v.frame.getByRole('button', {name:'返回预览'}).click();
-    await v.frame.getByRole('img', {name:'第1页图文预览'}).waitFor();
+    await v.frame.getByRole('navigation', {name:'\u8bbe\u8ba1\u5de5\u5177'}).waitFor();
+    await v.frame.getByRole('button', {name:'\u8fd4\u56de\u9884\u89c8'}).click();
+    await v.frame.getByRole('img', {name:'\u7b2c1\u9875\u56fe\u6587\u9884\u89c8'}).waitFor();
     assert.deepEqual(v.errors, []);
   } finally { await v.page.close(); }
 });
 
 test('returning to the preview and clicking Edit reopens the canvas from Idea', {timeout:60000}, async () => {
-  const work = await fixture('恢复画布入口');
+  const work = await fixture('Restore the canvas entry');
   const open = await call('open_studio', {workId:work.id});
   const v = await embedded({structuredContent:open}, {fullscreen:false});
   try {
@@ -171,8 +171,8 @@ test('returning to the preview and clicking Edit reopens the canvas from Idea', 
 });
 
 test('embedded Works and Template Library scroll inside the viewport', {timeout:60000}, async()=>{
- const work=await fixture('滚动检查');
- for(let i=0;i<10;i++)await fixture('滚动作品 '+i);
+ const work=await fixture('Scroll check');
+ for(let i=0;i<10;i++)await fixture('Scrollable project '+i);
  const v=await embedded({structuredContent:await call('open_studio',{workId:work.id})},{fullscreen:false});
  try {
   await v.page.setViewportSize({width:1200,height:760});

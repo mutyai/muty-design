@@ -29,7 +29,7 @@ const call = async (name, args) => {
   assert.ok(!r.isError, JSON.stringify(r.content));
   return r.structuredContent?.data || r.structuredContent;
 };
-test("正式工具可发现，参数具体，旧动作只留给界面且不暴露旧选题流程", async () => {
+test("Named tools expose explicit schemas and keep legacy UI actions private", async () => {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name);
   for (const n of [
@@ -57,15 +57,15 @@ test("正式工具可发现，参数具体，旧动作只留给界面且不暴�
   );
   const invalid = await client.callTool({
     name: "create_work",
-    arguments: { prompt: "无效页数", pageCount: 16 },
+    arguments: { prompt: "Invalid page count", pageCount: 16 },
   });
   assert.equal(invalid.isError, true);
 });
-test("只用工具新建、读取并深链打开指定作品，版本冲突不会覆盖", async () => {
-  const p = await call("create_work", { prompt: "宇宙探索测试", pageCount: 3 });
+test("Named tools create, read, and deep-link designs without overwriting a newer revision", async () => {
+  const p = await call("create_work", { prompt: "Space exploration test", pageCount: 3 });
   const got = await call("get_work", { workId: p.workId });
   assert.equal(got.creation.pageCount, 3);
-  assert.equal(got.creation.prompt, "宇宙探索测试");
+  assert.equal(got.creation.prompt, "Space exploration test");
   const open = await call("open_studio", { workId: p.workId, step: "idea" });
   const u = new URL(open.url);
   assert.equal(u.searchParams.get("work"), p.workId);
@@ -81,6 +81,6 @@ test("只用工具新建、读取并深链打开指定作品，版本冲突不�
   assert.equal(stale.isError, true);
   assert.equal(
     (await call("get_work", { workId: p.workId })).creation.prompt,
-    "宇宙探索测试",
+    "Space exploration test",
   );
 });

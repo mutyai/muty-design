@@ -1,5 +1,5 @@
 const limit = 20;
-export function rememberEdit(project, next, label = "编辑稿件") {
+export function rememberEdit(project, next, label = "edit_draft_history_label") {
   if (JSON.stringify(project.draft) === JSON.stringify(next)) return false;
   if (project.draft) {
     project.editorBaseline ||= structuredClone(project.draft);
@@ -22,16 +22,16 @@ export function historyState(project) {
 }
 export function historyTarget(project, action) {
   if (action === "restore_design") {
-    if (!project.editorBaseline) throw new Error("当前已经是初始稿件");
+    if (!project.editorBaseline) throw new Error("already_at_original_draft");
     return structuredClone(project.editorBaseline);
   }
   const stack = action === "undo_edit" ? "undo" : "redo";
   const entry = project.draftHistory?.[stack].at(-1);
-  if (!entry) throw new Error(stack === "undo" ? "没有可以撤销的修改" : "没有可以重做的修改");
+  if (!entry) throw new Error(stack === "undo" ? "nothing_to_undo" : "nothing_to_redo");
   return structuredClone(entry.draft);
 }
 export function applyHistory(project, action, next) {
-  if (action === "restore_design") return rememberEdit(project, next, "恢复初始稿件");
+  if (action === "restore_design") return rememberEdit(project, next, "restore_original_draft_history_label");
   const stack = action === "undo_edit" ? "undo" : "redo", other = stack === "undo" ? "redo" : "undo";
   const entry = project.draftHistory[stack].pop();
   project.draftHistory[other].push({ ...entry, draft: structuredClone(project.draft) });

@@ -38,12 +38,13 @@ function legacyAnchor(project) {
     const previous = canvases(draft);
     if (previous.length !== next.length || previous.some(canvas => !canvas)) break;
     if (isDeepStrictEqual(previous, next)) continue;
-    if (['按新比例重新排版', 'Reflow for this ratio'].includes(label) &&
+    // Older workspaces persisted translated labels in their undo snapshots.
+    if (['\u6309\u65b0\u6bd4\u4f8b\u91cd\u65b0\u6392\u7248', 'Reflow for this ratio'].includes(label) &&
       previous.every((canvas,i) => isDeepStrictEqual(editableContent(canvas),editableContent(next[i])))) {
       anchor = next = previous;
       continue;
     }
-    if (!['编辑自由画布', 'Edit Canvas'].includes(label) || canvasRatio(previous[0]) === canvasRatio(next[0])) break;
+    if (!['\u7f16\u8f91\u81ea\u7531\u753b\u5e03', 'Edit Canvas'].includes(label) || canvasRatio(previous[0]) === canvasRatio(next[0])) break;
     if (previous.some((canvas, i) => !isDeepStrictEqual(artwork(canvas), artwork(next[i])))) break;
     anchor = next = previous;
   }

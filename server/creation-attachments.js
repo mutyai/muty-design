@@ -6,11 +6,11 @@ import sharp from 'sharp';
 import {dataRoot} from './paths.js';
 const directory=path.join(dataRoot,'attachments');
 export async function stageAttachments(paths){
- if(!Array.isArray(paths)||!paths.length||paths.length>100)throw Error('请选择文件或文件夹');
+ if(!Array.isArray(paths)||!paths.length||paths.length>100)throw Error('choose_files_or_folders');
  const results=[];
  for(const filename of paths){
-  if(typeof filename!=='string'||!path.isAbsolute(filename))throw Error('附件路径无效');
-  const stat=await fs.stat(filename);if(!stat.isFile()&&!stat.isDirectory())throw Error('请选择文件或文件夹');
+  if(typeof filename!=='string'||!path.isAbsolute(filename))throw Error('invalid_attachment_path');
+  const stat=await fs.stat(filename);if(!stat.isFile()&&!stat.isDirectory())throw Error('choose_files_or_folders');
   const id=randomUUID(),folder=path.join(directory,id),label=path.basename(filename),target=path.join(folder,label);
   await fs.mkdir(folder,{recursive:true});
   try{
@@ -24,6 +24,6 @@ export async function stageAttachments(paths){
  return {attachments:results};
 }
 export async function readAttachments(ids){
- if(!Array.isArray(ids)||ids.length>100)throw Error('附件清单无效');
- return Promise.all([...new Set(ids)].map(async id=>{if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('附件标识无效');try{return JSON.parse(await fs.readFile(path.join(directory,id,'attachment.json'),'utf8'));}catch{throw Error('附件已不可用，请重新添加');}}));
+ if(!Array.isArray(ids)||ids.length>100)throw Error('invalid_attachment_list');
+ return Promise.all([...new Set(ids)].map(async id=>{if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('invalid_attachment_id');try{return JSON.parse(await fs.readFile(path.join(directory,id,'attachment.json'),'utf8'));}catch{throw Error('attachment_unavailable_add_again');}}));
 }

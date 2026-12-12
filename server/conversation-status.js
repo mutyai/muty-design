@@ -36,9 +36,9 @@ export async function conversationStatus(args={}){
   if(!workId&&!taskId){const entry=await openStudioEntry(args);workId=entry.workId;taskId=entry.taskId;}
   let task;
   if(taskId){
-    if(!/^[a-f0-9-]{36}$/.test(taskId))throw Error('任务编号无效');
+    if(!/^[a-f0-9-]{36}$/.test(taskId))throw Error('invalid_creation_task_id');
     task=JSON.parse(await fs.readFile(path.join(dataRoot,'creation-tasks',taskId+'.json'),'utf8'));
-    if(workId&&task.projectId&&workId!==task.projectId)throw Error('任务与作品不匹配');
+    if(workId&&task.projectId&&workId!==task.projectId)throw Error('creation_task_work_mismatch');
     workId||=task.projectId;
   }
   if(!workId)return {taskId,status:task?.status||'idle',stage:0,title:'Muty Design',message:task?.status==='running'?'preparing_your_project':'waiting_to_start',error:task?.error,pages:[]};
@@ -63,7 +63,7 @@ export async function conversationStatus(args={}){
     else if(designing)preview={pages:(await studioProgress(workId)).pages};
   }catch{preview={previewError:'preview_unavailable_refresh_or_open_the_studio'};}
   return {workId,editorReady:ready,outlineReady:!!p.outline,...(taskId?{taskId}:{}),title:p.name,
-    revision:p.revision,status,stage,creationStage,message,phase:progress.phase||task?.phase,pageCount,
+    revision:p.revision,status,stage,creationStage,message,messageValues:active?progress.messageValues:undefined,phase:progress.phase||task?.phase,pageCount,
     completedPages:ready?pageCount:progress.completedPages,progressPageCount:progress.totalPages,
     pageStates:designing?progress.pageStates?.map(({phase})=>({phase})):[],pages:[],...preview,error:failure?.error};
 }

@@ -24,6 +24,6 @@ test('default opens remembered or recent work; only explicit newWork opens an em
  const p=await createProject({sources:[],packages:[]},'Saved birds');p.draft={slides:[{}]};await writeProject(p);
  assert.equal((await openStudioEntry()).workId,p.id);assert.equal((await openStudioEntry()).step,'canvas');
  const q=await createProject({sources:[],packages:[]},'Other work');await rememberStudioEntry({workId:p.id});assert.equal((await openStudioEntry()).workId,p.id);
- assert.equal((await openStudioEntry({workId:q.id})).view,'progress');await assert.rejects(openStudioEntry({workId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}),/不存在/);
+ assert.equal((await openStudioEntry({workId:q.id})).view,'progress');await assert.rejects(openStudioEntry({workId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}),{message:"project_not_found"});
  }finally{await fs.rm(dir,{recursive:true,force:true});}
 });

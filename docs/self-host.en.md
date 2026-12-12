@@ -1,6 +1,6 @@
 # Self-hosting Muty Design
 
-**English** · [简体中文](self-host.md) · [Français](self-host.fr.md) · [Deutsch](self-host.de.md) · [Español](self-host.es.md) · [日本語](self-host.ja.md)
+**English** · [Simplified Chinese](../web/locales/documentation/self-host.zh-CN.md) · [Français](self-host.fr.md) · [Deutsch](self-host.de.md) · [Español](self-host.es.md) · [Japanese](../web/locales/documentation/self-host.ja.md)
 
 [Back to the README](../README.md)
 

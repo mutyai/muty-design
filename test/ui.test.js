@@ -8,13 +8,13 @@ import { rememberEdit, historyState, historyTarget, applyHistory } from "../serv
 
 // Exercise the shipped UI in Chrome without touching the user's projects.
 const project = {
-  id: "filter-fixture", mode: "jihu", name: "筛选回归测试", revision: 1,
+  id: "filter-fixture", mode: "jihu", name: "Filter regression test", revision: 1,
   inputPaths: [], selectedSourceIds: [], topics: [], warnings: [],
   audience: "", brief: "", topic: "",
   sources: Array.from({ length: 47 }, (_, i) => ({
-    id: `source-${i}`, title: i < 45 ? `English ${i}` : `国际 ${i}`,
-    content: i < 45 ? "English vocabulary" : "国际知识", category: i < 45 ? "英语" : "中文",
-    origin: { packageName: "测试卡包" }, images: [],
+    id: `source-${i}`, title: i < 45 ? `English ${i}` : `\u56fd\u9645 ${i}`,
+    content: i < 45 ? "English vocabulary" : "\u56fd\u9645\u77e5\u8bc6", category: i < 45 ? "\u82f1\u8bed" : "\u4e2d\u6587",
+    origin: { packageName: "Test deck" }, images: [],
   })),
 };
 const projects = new Map([[project.id, project]]);
@@ -33,10 +33,10 @@ before(async () => {
       let data;
       if (action === "preview" && current?.failPreview) {
         res.writeHead(400, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: "第 1 页内容过长，请缩短正文或拆成两页" }));
+        res.end(JSON.stringify({ error: "\u7b2c 1 \u9875\u5185\u5bb9\u8fc7\u957f，\u8bf7\u7f29\u77ed\u6b63\u6587\u6216\u62c6\u6210\u4e24\u9875" }));
         return;
       }
-      if (action === "init") data = { projects: summaries(), starterTemplates:[], canvasSupport:req.headers.referer?.includes('work=draft-canvas') ? {templates:[]} : null, dataRoot: "/test", defaultJihuPath: "", codexStatus: "测试" };
+      if (action === "init") data = { projects: summaries(), starterTemplates:[], canvasSupport:req.headers.referer?.includes('work=draft-canvas') ? {templates:[]} : null, dataRoot: "/test", defaultJihuPath: "", codexStatus: "\u6d4b\u8bd5" };
       else if (action === "list" || action === "recent_works") data = summaries();
       else if (action === "preview") data = { images: current.draft.slides.map((_, index) => ({ index, dataUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="108" height="144"><rect width="108" height="144" fill="#edf2e9"/></svg>') })) };
       else if (action === "studio_open") {
@@ -75,16 +75,16 @@ async function composerFixture() {
 async function draftFixture(status = "idle", { invalid = false, editor = false, wide = false, canvas = false } = {}) {
   const current = structuredClone(project);
   current.id = canvas ? "draft-canvas" : `draft-${status}`;
-  current.name = "发布与导出验证";
+  current.name = "Publication and export check";
   current.draft = {
-    title: invalid ? "字".repeat(21) : "三个熟词搭配", body: "先回忆，再核对。", tags: ["学习"], alternatives: [],
-    slides: Array.from({ length: 3 }, (_, index) => ({ kind: index ? "content" : "cover", title: `第 ${index + 1} 页`, body: "来自素材的内容", note: "", sourceIds: [], imageSourceId: null })),
+    title: invalid ? "\u5b57".repeat(21) : "Three vocabulary examples", body: "Recall first, then check.", tags: ["Learning"], alternatives: [],
+    slides: Array.from({ length: 3 }, (_, index) => ({ kind: index ? "content" : "cover", title: `\u7b2c ${index + 1} \u9875`, body: "Source content", note: "", sourceIds: [], imageSourceId: null })),
   };
   if (wide) {
     current.exportPath = "/test/export";
     for (const slide of current.draft.slides) slide.canvas = { version: 1, width: 1920, height: 1080, objects: [] };
   }
-  if (status !== "idle") current.xhsPreparation = { id: `task-${status}`, status, title: current.draft.title, message: status === "failed" ? "locator.click: Timeout 3000ms exceeded. Call log: diagnostic" : "当前准备状态" };
+  if (status !== "idle") current.xhsPreparation = { id: `task-${status}`, status, title: current.draft.title, message: status === "failed" ? "locator.click: Timeout 3000ms exceeded. Call log: diagnostic" : "Current preparation status" };
   if (current.xhsPreparation) current.xhsPreparation.contentHash = publicationContentHash(current);
   if (status === "published") current.xhsPublications = [{ ...current.xhsPreparation, taskId: current.xhsPreparation.id }];
   projects.set(current.id, current);
@@ -104,11 +104,11 @@ async function toEditor(page) {
   await page.locator("#to-delivery:not([disabled])").waitFor();
 }
 
-test("发布页先展示稿件和本地导出，再提供四个手动发布入口", async () => {
+test("The publish step lists the draft and local exports before manual publication actions", async () => {
   const page = await draftFixture("ready");
   try {
     assert.deepEqual(await page.locator(".delivery-summary, .delivery-export-options > section, .delivery-channels").evaluateAll(nodes => nodes.map(node =>
-      node.querySelector("h2,h3").textContent)), ["稿件摘要", "导出到本地", "导出成 PDF", "PowerPoint", "手动发布"]);
+      node.querySelector("h2,h3").textContent)), ["\u7a3f\u4ef6\u6458\u8981", "\u5bfc\u51fa\u5230\u672c\u5730", "\u5bfc\u51fa\u6210 PDF", "PowerPoint", "\u624b\u52a8\u53d1\u5e03"]);
     assert.equal(await page.locator("#save-pptx").isDisabled(), true);
     assert.equal(await page.locator(".summary-copy #copy-text").count(), 1);
     const links = await page.locator(".delivery-channel-links a").evaluateAll(nodes =>
@@ -118,7 +118,7 @@ test("发布页先展示稿件和本地导出，再提供四个手动发布入�
     ]);
     assert.equal(await page.locator("#xhs-prepare, #xhs-open").count(), 0);
     await page.locator("#edit-delivery-copy").click();
-    await page.locator(".delivery-copy-dialog input[name=title]").fill("编辑后的标题");
+    await page.locator(".delivery-copy-dialog input[name=title]").fill("Edited title");
     await page.locator(".delivery-copy-dialog button[type=submit]").click();
     await page.locator(".delivery-copy-dialog").waitFor({state:"detached"});
     const start = calls.length;
@@ -129,16 +129,16 @@ test("发布页先展示稿件和本地导出，再提供四个手动发布入�
     assert.ok(calls.slice(start).some(call => call.action === "save_pdf"));
     assert.ok(calls.slice(start).some(call => call.action === "save"));
     assert.equal(calls.slice(start).some(call => call.action.startsWith("xhs_")), false);
-    assert.equal(projects.get("draft-ready").draft.title, "编辑后的标题");
+    assert.equal(projects.get("draft-ready").draft.title, "Edited title");
     await page.goto(origin + "/?work=draft-ready&step=export");
-    await page.getByAltText("稿件封面预览").waitFor();
+    await page.getByAltText("\u7a3f\u4ef6\u5c01\u9762\u9884\u89c8").waitFor();
     assert.ok(await page.locator(".project-navigation .stepper").isVisible());
     assert.equal(await page.locator("#back-to-editor").count(), 0);
     assert.equal(await page.locator(".stage-heading").count(), 0);
   } finally { await page.close(); }
 });
 
-test("三种导出按钮始终在同一水平线上，横版画布可导出 PowerPoint", async () => {
+test("Export buttons stay aligned and landscape canvases export to PowerPoint", async () => {
   const page = await draftFixture("ready", { wide: true });
   const start = calls.length;
   try {
@@ -157,7 +157,7 @@ test("三种导出按钮始终在同一水平线上，横版画布可导出 Powe
   } finally { await page.close(); }
 });
 
-test("编辑与发布分为第三、第四步：切换保存修改和生成摘要，校验失败留在编辑页且不上传", async () => {
+test("Moving to publish saves edits and generates the summary, while validation failures stay in the editor", async () => {
   const page = await draftFixture("idle", { editor: true });
   try {
     assert.equal(await page.locator("[data-step]").count(), 4);
@@ -165,29 +165,29 @@ test("编辑与发布分为第三、第四步：切换保存修改和生成摘�
     assert.equal(await page.locator(".delivery-panel").count(), 0);
     assert.equal(await page.locator("#save").count(), 0);
     const start = calls.length;
-    await page.locator("#slide-note").fill("下一步自动保存");
+    await page.locator("#slide-note").fill("Saved by moving to the next step");
     await page.locator('[data-step="3"]').click();
     await page.locator(".delivery-export-options").waitFor();
     assert.equal(await page.locator('[data-step="3"]').getAttribute("aria-current"), "step");
     assert.equal(await page.locator("#slide-note").count(), 0);
-    assert.equal(await page.locator(".delivery-summary h3").innerText(), "三个熟词搭配");
-    assert.ok(await page.getByAltText("稿件封面预览").isVisible());
-    assert.equal(projects.get("draft-idle").draft.slides[0].note, "下一步自动保存");
+    assert.equal(await page.locator(".delivery-summary h3").innerText(), "Three vocabulary examples");
+    assert.ok(await page.getByAltText("\u7a3f\u4ef6\u5c01\u9762\u9884\u89c8").isVisible());
+    assert.equal(projects.get("draft-idle").draft.slides[0].note, "Saved by moving to the next step");
     assert.deepEqual(calls.slice(start).map((call) => call.action), ["edit", "preview"]);
     await toEditor(page);
-    assert.equal(await page.locator("#slide-note").inputValue(), "下一步自动保存");
+    assert.equal(await page.locator("#slide-note").inputValue(), "Saved by moving to the next step");
     projects.get("draft-idle").failPreview = true;
-    await page.locator("#slide-body").fill("需要调整的图文页");
+    await page.locator("#slide-body").fill("Page to adjust");
     await page.locator("#to-delivery").click();
     await page.getByRole("alert").waitFor();
-    assert.match(await page.getByRole("alert").innerText(), /内容过长/);
+    assert.match(await page.getByRole("alert").innerText(), /\u5185\u5bb9\u8fc7\u957f/);
     assert.equal(await page.locator('[data-step="2"]').getAttribute("aria-current"), "step");
     assert.equal(await page.locator(".delivery-panel").count(), 0);
     assert.equal(calls.slice(start).some((call) => call.action === "xhs_prepare"), false);
   } finally { await page.close(); }
 });
 
-test('创作输入支持逐字输入和光标中间编辑', async () => {
+test('The brief supports incremental typing and mid-string editing', async () => {
   const page = await composerFixture();
   try {
     const input = page.locator('#creation-idea');
@@ -199,7 +199,7 @@ test('创作输入支持逐字输入和光标中间编辑', async () => {
   } finally { await page.close(); }
 });
 
-test('Chrome 原生 IME 连续组合拼音后提交中文，不重建输入框、不重复字母', async () => {
+test('Chrome pinyin composition commits Chinese text without recreating the field or duplicating letters', async () => {
   const page = await composerFixture();
   try {
     const input=page.locator('#creation-idea');
@@ -210,13 +210,13 @@ test('Chrome 原生 IME 连续组合拼音后提交中文，不重建输入框�
       assert.equal(await input.inputValue(),text);
       assert.ok(await page.evaluate(() => document.activeElement===window.originalInput && window.originalInput.isConnected));
     }
-    await cdp.send('Input.insertText',{text:'国际'});
+    await cdp.send('Input.insertText',{text:'\u56fd\u9645'});
     await input.pressSequentially('abc');
-    assert.equal(await input.inputValue(),'国际abc');
+    assert.equal(await input.inputValue(),'\u56fd\u9645abc');
   } finally { await page.close(); }
 });
 
-test('第三步画布保存后可跨刷新撤销和重做', async () => {
+test('Canvas undo and redo survive saving and reloading', async () => {
   const page = await draftFixture('idle',{editor:true,wide:true,canvas:true});
   try {
     const canvas=page.locator('canvas.upper-canvas');

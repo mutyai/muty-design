@@ -4,12 +4,12 @@ export const outlinePreference={
   enabled(){try{return localStorage.getItem('muty-design.auto-outline')==='true';}catch{return false;}},
   set(value){localStorage.setItem('muty-design.auto-outline',String(value));},
 };
-const outlinePreferenceLabel='新作品跳过大纲确认，直接生成画布';
-const modes={light:'浅色',dark:'深色',auto:'自动'};
+const outlinePreferenceLabel='skip_outline_review_and_go_straight_to_canvas';
+const modes={light:'light',dark:'dark',auto:'auto'};
 const accents={
-  rose:'玫红',coral:'珊瑚红',amber:'琥珀',olive:'橄榄绿',
-  teal:'青绿',sky:'天蓝',ocean:'海蓝',indigo:'靛蓝',plum:'紫罗兰',graphite:'石墨黑',
-  slate:'板岩灰',navy:'藏青蓝',pine:'松柏绿',burgundy:'勃艮第红',
+  rose:'rose',coral:'coral',amber:'amber',olive:'olive',
+  teal:'teal',sky:'sky',ocean:'ocean',indigo:'indigo',plum:'plum',graphite:'graphite',
+  slate:'slate',navy:'navy',pine:'pine',burgundy:'burgundy',
 };
 const icons={
   creation:'<path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="19" r="2"/>',
@@ -54,7 +54,7 @@ export function openWorkspaceSettings({host,account,connection,languageButton,bi
   const find=selector=>page.querySelector(selector);
   const pane=find('.settings-pane');
   const nav=find('nav');
-  const tabs={general:'常规',providers:'模型供应商',creation:'创作偏好'};
+  const tabs={general:'general',providers:'model_providers',creation:'creation_preferences'};
   const requestedSection=['account','appearance'].includes(section)?'general':section;
   let selected=focusModel?'providers':Object.hasOwn(tabs,requestedSection)?requestedSection:'general';
   const providerPane=document.createElement('div');

@@ -39,7 +39,7 @@ const server = http.createServer(async (request, response) => {
       response.writeHead(401);
       response.end(
         JSON.stringify({
-          error: "本地会话已过期，请从 Codex 插件重新打开工作台",
+          error: "local_workbench_session_expired",
         }),
       );
       return;
@@ -51,7 +51,7 @@ const server = http.createServer(async (request, response) => {
       origin !== `http://localhost:${server.address().port}`
     ) {
       response.writeHead(403);
-      response.end(JSON.stringify({ error: "不允许此来源访问本地工作台" }));
+      response.end(JSON.stringify({ error: "local_workbench_origin_denied" }));
       return;
     }
     response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -67,7 +67,7 @@ const server = http.createServer(async (request, response) => {
     const chunks = [];let receivedBytes=0;
     for await (const chunk of request) {
       receivedBytes += chunk.length;chunks.push(chunk);
-      if (receivedBytes > 32 * 1024 * 1024) throw new Error("请求过大");
+      if (receivedBytes > 32 * 1024 * 1024) throw new Error("local_workbench_request_too_large");
     }
     const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     const data = await action(input.action, input.args);
@@ -94,7 +94,7 @@ server.listen(
       startedAt: new Date().toISOString(),
     });
     await fs.chmod(runtimeFile, 0o600);
-    console.log(`Muty Design已启动 http://127.0.0.1:${port}/#token=${token}`);
+    console.log(`Muty Design is running at http://127.0.0.1:${port}/#token=${token}`);
   },
 );
 server.on("error", (error) => {

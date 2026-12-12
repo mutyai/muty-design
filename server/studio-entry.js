@@ -13,13 +13,13 @@ export async function rememberStudioEntry({workId,taskId}={}) {
   await atomicJson(contextFile,{...(validId(workId)?{workId}:{}),...(validId(taskId)?{taskId}:{}),updatedAt:new Date().toISOString()});
 }
 async function readTask(id) {
-  if(!validId(id)) throw Error('任务编号无效');
+  if(!validId(id)) throw Error('invalid_creation_task_id');
   return JSON.parse(await fs.readFile(path.join(dataRoot,'creation-tasks',id+'.json'),'utf8'));
 }
 export async function openStudioEntry(args={}) {
   if(args.newWork) return {view:'new',step:'idea',newWork:true};
   let {workId,taskId}=args;
-  if(workId&&!validId(workId)) throw Error('作品编号无效');
+  if(workId&&!validId(workId)) throw Error('invalid_work_id');
   if(!workId&&!taskId) {
     const previous=await fs.readFile(contextFile,'utf8').then(JSON.parse).catch(()=>null);
     if(previous) ({workId,taskId}=previous);
@@ -33,7 +33,7 @@ export async function openStudioEntry(args={}) {
     taskId=tasks.filter(t=>t?.projectId===workId&&t.status==='running').sort((a,b)=>b.createdAt.localeCompare(a.createdAt))[0]?.id;
   }
   const task=taskId?await readTask(taskId):null;
-  if(workId&&task?.projectId&&workId!==task.projectId)throw Error('任务与作品不匹配，请重新打开目标项目');
+  if(workId&&task?.projectId&&workId!==task.projectId)throw Error('creation_task_work_mismatch');
   workId ||= task?.projectId;
   if(!workId) return task?{view:'progress',step:'outline',taskId,task:publicTask(task)}:{view:'works',step:'auto'};
   const project=await loadProject(workId);
@@ -54,7 +54,7 @@ export async function studioProgress(id) {
       const output=path.join(projectDir(id),'previews','progress',state.previewKey+'.png');
       if(!await fs.stat(output).then(()=>true,()=>false)) await renderCanvasPages(p,[cached.draft.slides[0]],[output],{width:270,resolveAsset:ref=>cached.pages[0].assets[JSON.stringify(ref)]||canvasAsset(p,ref)});
       pages.push({index,dataUrl:'data:image/png;base64,'+(await fs.readFile(output)).toString('base64')});
-    }catch(error){ console.warn('进度预览暂不可用',id,index,error.message); }
+    }catch(error){ console.warn('Progress preview is unavailable',id,index,error.message); }
   }
   return {projectId:id,pages};
 }

@@ -8,27 +8,27 @@ const home=process.env.CONTENT_STUDIO_HOME;after(()=>fs.rm(home,{recursive:true,
 const id='tpl-12345678-1234-1234-1234-123456789abc',url='https://example.com/templates/catalog.json',key='test-publishing-secret';
 async function fixture(){
  const asset=await sharp({create:{width:16,height:16,channels:4,background:'#5399ab'}}).png().toBuffer(),hash=digest(asset),thumb=await sharp(asset).webp().toBuffer();
- const entry={id,version:1,name:'公开测试模板',tags:['测试'],category:'知识干货',origin:'imported',provenance:{provider:'canva',sourceDesignId:'design-test'},variants:[{id:'cover',name:'封面',kind:'cover',canvas:{version:1,width:1080,height:1440,background:'#ffffff',objects:[{id:'text',type:'Textbox',text:'模板示例',fontSize:60,fontFamily:'PingFang SC',left:80,top:100,width:800,height:100,binding:'title'},{id:'image',type:'Image',assetRef:{kind:'design',id:hash},left:50,top:500,width:16,height:16}]},slots:[{objectId:'text',field:'title',height:200}]}]};
+ const entry={id,version:1,name:'Public sample template',tags:['Sample'],category:'\u77e5\u8bc6\u5e72\u8d27',origin:'imported',provenance:{provider:'canva',sourceDesignId:'design-test'},variants:[{id:'cover',name:'Cover',kind:'cover',canvas:{version:1,width:1080,height:1440,background:'#ffffff',objects:[{id:'text',type:'Textbox',text:'Template example',fontSize:60,fontFamily:'PingFang SC',left:80,top:100,width:800,height:100,binding:'title'},{id:'image',type:'Image',assetRef:{kind:'design',id:hash},left:50,top:500,width:16,height:16}]},slots:[{objectId:'text',field:'title',height:200}]}]};
  const doc=Buffer.from(JSON.stringify(entry)),descriptor=(p,b)=>({path:p,bytes:b.length,sha256:digest(b)}),assetInfo={id:hash,...descriptor('assets/'+hash+'.png',asset)};
- const catalog={format:'content-studio-catalog',version:1,templates:[{id,version:1,name:entry.name,tags:entry.tags,category:entry.category,document:descriptor('templates/'+id+'/v1.json',doc),assetIds:[hash],variants:[{id:'cover',name:'封面',kind:'cover',thumbnail:descriptor('thumbnails/'+id+'/cover.webp',thumb)}]}],assets:[assetInfo]},files=new Map([['catalog.json',Buffer.from(JSON.stringify(catalog))],[catalog.templates[0].document.path,doc],[assetInfo.path,asset],[catalog.templates[0].variants[0].thumbnail.path,thumb]]);
+ const catalog={format:'content-studio-catalog',version:1,templates:[{id,version:1,name:entry.name,tags:entry.tags,category:entry.category,document:descriptor('templates/'+id+'/v1.json',doc),assetIds:[hash],variants:[{id:'cover',name:'Cover',kind:'cover',thumbnail:descriptor('thumbnails/'+id+'/cover.webp',thumb)}]}],assets:[assetInfo]},files=new Map([['catalog.json',Buffer.from(JSON.stringify(catalog))],[catalog.templates[0].document.path,doc],[assetInfo.path,asset],[catalog.templates[0].variants[0].thumbnail.path,thumb]]);
  return {entry,asset,hash,catalog,files};
 }
-test('目录与缩略图不下载设计；套用资源缓存、离线重开、损坏缓存重取并验证哈希',async()=>{
+test('Catalog and thumbnails load separately and template files are cached and verified',async()=>{
  const f=await fixture(),root=path.join(home,'cache-test'),calls=[];let offline=false,corrupt=false;
  const fetcher=async input=>{calls.push(input);if(offline)throw Error('offline');const p=new URL(input).pathname.replace('/templates/',''),bytes=f.files.get(p);if(!bytes)throw Error('not found');return {buffer:corrupt&&p.endsWith('v1.json')?Buffer.from('broken'):bytes};};
  const make=()=>createCloudLibrary({root,config:async()=>({enabled:true,catalogUrl:url}),fetcher,ttl:0});let cloud=make();
  const meta=await cloud.metadata();assert.equal(meta.templates[0].id,'cloud-'+id);assert.equal(calls.length,1);const preview=await cloud.thumbnail('cloud-'+id);assert.match(preview.previewImage,/^data:image\/webp;base64,/);assert.ok(!calls.some(c=>c.endsWith('v1.json')));
- const entry=await cloud.entry('cloud-'+id);assert.equal(entry.origin,'cloud');assert.equal(entry.variants[0].canvas.objects[0].text,'模板示例');assert.deepEqual(await cloud.asset(f.hash),f.asset);
+ const entry=await cloud.entry('cloud-'+id);assert.equal(entry.origin,'cloud');assert.equal(entry.variants[0].canvas.objects[0].text,'Template example');assert.deepEqual(await cloud.asset(f.hash),f.asset);
  offline=true;cloud=make();assert.equal((await cloud.metadata()).offline,true);assert.equal((await cloud.entry('cloud-'+id)).name,f.entry.name);assert.deepEqual(await cloud.asset(f.hash),f.asset);assert.match((await cloud.thumbnail('cloud-'+id)).previewImage,/^data:/);
- offline=false;const dest=path.join(root,digest(url),'objects',f.catalog.templates[0].document.sha256);await fs.writeFile(dest,'partial');corrupt=true;await assert.rejects(cloud.entry('cloud-'+id),/校验失败/);corrupt=false;assert.equal((await cloud.entry('cloud-'+id)).name,f.entry.name);
+ offline=false;const dest=path.join(root,digest(url),'objects',f.catalog.templates[0].document.sha256);await fs.writeFile(dest,'partial');corrupt=true;await assert.rejects(cloud.entry('cloud-'+id),{message:"public_template_file_integrity_check_failed"});corrupt=false;assert.equal((await cloud.entry('cloud-'+id)).name,f.entry.name);
  const disabled=createCloudLibrary({root,config:async()=>({enabled:false,catalogUrl:url}),fetcher});assert.deepEqual((await disabled.metadata()).templates,[]);
 });
-test('索引拒绝路径逃逸、重复ID、未知素材和错误类型，目录不能覆盖缓存位置',async()=>{
+test('The index rejects invalid paths, duplicate IDs, unknown assets, and unsupported types',async()=>{
  const f=await fixture();for(const mutate of [c=>c.templates[0].document.path='../../secret.json',c=>c.templates.push(c.templates[0]),c=>c.templates[0].assetIds=['bad'],c=>c.templates[0].tags={},c=>c.assets[0].sha256='no']){const c=structuredClone(f.catalog);mutate(c);assert.throws(()=>validateCatalog(c));}
- await assert.rejects(cloudConfig({enabled:true,catalogUrl:'http://127.0.0.1/catalog.json'}),/HTTPS/);
+ await assert.rejects(cloudConfig({enabled:true,catalogUrl:'http://127.0.0.1/catalog.json'}),{message:"public_catalog_requires_safe_https"});
 });
-test('发布只含选中公共设计与被引用素材，每个页型有缩略图；上传预检、断点与索引最后发布',async()=>{
- const f=await fixture(),source=path.join(home,'source'),output=path.join(home,'release');await fs.mkdir(source+'/entries',{recursive:true});await fs.mkdir(source+'/assets');await fs.writeFile(source+'/entries/'+id+'.json',JSON.stringify(f.entry));await fs.writeFile(source+'/entries/tpl-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json',JSON.stringify({...f.entry,id:'tpl-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',name:'私人模板',origin:'personal',provenance:undefined}));await fs.writeFile(source+'/assets/'+f.hash+'.png',f.asset);await fs.writeFile(source+'/preferences.json','PRIVATE FAVORITES');
+test('Publishing stages only selected templates, validates assets, and uploads the index last',async()=>{
+ const f=await fixture(),source=path.join(home,'source'),output=path.join(home,'release');await fs.mkdir(source+'/entries',{recursive:true});await fs.mkdir(source+'/assets');await fs.writeFile(source+'/entries/'+id+'.json',JSON.stringify(f.entry));await fs.writeFile(source+'/entries/tpl-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json',JSON.stringify({...f.entry,id:'tpl-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',name:'Private template',origin:'personal',provenance:undefined}));await fs.writeFile(source+'/assets/'+f.hash+'.png',f.asset);await fs.writeFile(source+'/preferences.json','PRIVATE FAVORITES');
  const report=await buildLibrary({source,output,onProgress(){},render:async(project,slides,paths)=>{for(const p of paths){await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,f.asset);}}});assert.equal(report.templates,1);assert.equal(report.pages,1);assert.equal(report.assets,1);const catalog=validateCatalog(JSON.parse(await fs.readFile(output+'/catalog.json')));assert.equal(catalog.templates[0].name,f.entry.name);assert.ok(!(await fs.readdir(output)).includes('preferences.json'));assert.ok(!(await fs.readFile(output+'/catalog.json','utf8')).includes(home));
  assert.ok(Number.isFinite(Date.parse(catalog.templates[0].publishedAt)));
  await buildLibrary({source,output,onProgress(){},render:async(project,slides,paths)=>{for(const p of paths){await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,f.asset);}}});
@@ -36,23 +36,23 @@ test('发布只含选中公共设计与被引用素材，每个页型有缩略�
  const requests=[],remote=new Map();const fetcher=async(input,options={})=>{const u=new URL(input),p=u.pathname.split('/lex-template/')[1];requests.push({p,method:options.method||'GET',headers:options.headers});if(options.method==='POST'){remote.set(p,options.body);return new Response('{}');}if(options.method==='HEAD')return new Response(null,{status:remote.has(p)?200:404,headers:{'content-length':String(remote.get(p)?.length||0)}});return new Response(remote.get(p));};
  const opts={directory:output,projectUrl:'https://templates.example.test',key,fetcher,onProgress(){}};await assert.rejects(uploadLibrary({...opts,projectUrl:'',upload:true}),/MUTY_SUPABASE_URL/);assert.equal(requests.length,0);const dry=await uploadLibrary(opts);assert.equal(dry.dryRun,true);assert.equal(requests.length,0);const first=await uploadLibrary({...opts,upload:true});assert.equal(first.uploaded,4);assert.equal(requests.filter(r=>r.method==='POST').at(-1).p,'catalog.json');assert.ok(requests.filter(r=>r.method!=='POST').every(r=>!r.headers));assert.ok(!(await fs.readFile(output+'.upload-state.json','utf8')).includes(key));
  const second=await uploadLibrary({...opts,upload:true});assert.equal(second.skipped,3);assert.equal(second.uploaded,1);
- await fs.writeFile(output+'/'+catalog.assets[0].path,'corrupt');const count=requests.length;await assert.rejects(uploadLibrary({...opts,upload:true}),/已变化/);assert.equal(requests.length,count);
+ await fs.writeFile(output+'/'+catalog.assets[0].path,'corrupt');const count=requests.length;await assert.rejects(uploadLibrary({...opts,upload:true}),/Release file changed or is incomplete/);assert.equal(requests.length,count);
 });
-test('实际服务列表、缩略图、套用保存、收藏和离线作品预览贯通；公共模板不可改母版', {timeout:60000},async()=>{
+test('Public templates support previews, favorites, and offline use while the master stays read-only', {timeout:60000},async()=>{
  const f=await fixture(),{cloudLibrary}=await import('../server/template-cloud.js'),original={...cloudLibrary};let offline=false;
  const c=createCloudLibrary({root:path.join(home,'integration-cache'),config:async()=>({enabled:true,catalogUrl:url}),fetcher:async input=>{if(offline)throw Error('offline');const p=new URL(input).pathname.replace('/templates/','');return {buffer:f.files.get(p)};},ttl:0});Object.assign(cloudLibrary,c);
  try{
   const list=await action('template_list'),item=list.templates.find(t=>t.id==='cloud-'+id);assert.ok(item);assert.equal(item.origin,'cloud');assert.ok(!(await action('template_list',{tab:'mine'})).templates.some(t=>t.id===item.id));
   const thumb=await action('template_thumbnail',{templateId:item.id});assert.match(thumb.previewImage,/^data:image\/webp/);
   await action('template_preference',{templateId:item.id,favorite:true});assert.ok((await action('template_list',{tab:'favorites'})).templates.some(t=>t.id===item.id));
-  await assert.rejects(action('template_update',{templateId:item.id,name:'不允许修改公共母版'}),/另存/);
-  let p=await action('canvas_new',{title:'云端模板自己的标题'});const before=structuredClone(p.draft),preview=await prepareFixtureTemplate(p.id,{templateId:item.id,scope:'deck'});assert.equal(preview.warnings.length,0);
-  p=await savePreparedFixture(p.id,await prepareFixtureTemplate(p.id,{templateId:item.id,scope:'deck'}));assert.equal(p.draft.slides[0].title,'云端模板自己的标题');const ref=p.draft.slides[0].canvas.objects.find(o=>o.type==='Image').assetRef;assert.ok(p.designAssets.some(a=>a.id===ref.id));
-  offline=true;Object.assign(cloudLibrary,{...c,catalog:async()=>({enabled:false,templates:[],assets:[]}),asset:async()=>{throw Error('不应回源公共库');}});const rendered=await action('preview',{id:p.id});assert.ok(rendered.images[0].dataUrl.startsWith('data:image/png'));
+  await assert.rejects(action('template_update',{templateId:item.id,name:'Attempt to update the public master'}),/\u53e6\u5b58/);
+  let p=await action('canvas_new',{title:'Own title for a cloud template'});const before=structuredClone(p.draft),preview=await prepareFixtureTemplate(p.id,{templateId:item.id,scope:'deck'});assert.equal(preview.warnings.length,0);
+  p=await savePreparedFixture(p.id,await prepareFixtureTemplate(p.id,{templateId:item.id,scope:'deck'}));assert.equal(p.draft.slides[0].title,'Own title for a cloud template');const ref=p.draft.slides[0].canvas.objects.find(o=>o.type==='Image').assetRef;assert.ok(p.designAssets.some(a=>a.id===ref.id));
+  offline=true;Object.assign(cloudLibrary,{...c,catalog:async()=>({enabled:false,templates:[],assets:[]}),asset:async()=>{throw Error('Should not fetch the public library again');}});const rendered=await action('preview',{id:p.id});assert.ok(rendered.images[0].dataUrl.startsWith('data:image/png'));
   const undo=await action('undo_edit',{id:p.id,revision:p.revision});assert.deepEqual(undo.draft,before);
  }finally{Object.assign(cloudLibrary,original);}
 });
-test('模板中心重新查询时在缓存有效期内也读取新目录，并与同时发起的筛选共用结果',async()=>{
+test('Explicit template refresh fetches the catalog even within the cache lifetime and coalesces requests',async()=>{
  const f=await fixture();
  const requests=[];
  let payload=f.catalog,offline=false,unblock;
@@ -69,9 +69,9 @@ test('模板中心重新查询时在缓存有效期内也读取新目录，并�
  const {cloudLibrary}=await import('../server/template-cloud.js'),original={...cloudLibrary};
  Object.assign(cloudLibrary,cloud);
  try{
-  const query={query:'新增模板',tab:'recommended'};
+  const query={query:'Aurora refresh 9Q7',tab:'recommended'};
   assert.equal((await action('template_list',query)).templates.length,0);
-  payload={...f.catalog,templates:[...f.catalog.templates,{...f.catalog.templates[0],id:'tpl-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',name:'新增模板'}]};
+  payload={...f.catalog,templates:[...f.catalog.templates,{...f.catalog.templates[0],id:'tpl-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',name:'Aurora refresh 9Q7'}]};
   assert.equal((await action('template_list',query)).templates.length,0);
   let release;
   unblock={promise:new Promise(resolve=>{release=resolve;})};
@@ -79,7 +79,7 @@ test('模板中心重新查询时在缓存有效期内也读取新目录，并�
   while(requests.length<2)await new Promise(resolve=>setImmediate(resolve));
   const filtered=action('template_list',{...query,pageCount:1});
   release();
-  for(const pending of [refreshed,filtered])assert.equal((await pending).templates[0].name,'新增模板');
+  for(const pending of [refreshed,filtered])assert.equal((await pending).templates[0].name,'Aurora refresh 9Q7');
   assert.equal(requests.length,2);
   assert.ok(requests[1].searchParams.has('refresh'));
   offline=true;
@@ -89,7 +89,7 @@ test('模板中心重新查询时在缓存有效期内也读取新目录，并�
  }finally{Object.assign(cloudLibrary,original);}
 });
 
-test('公共 16:9 套装直接发布全部 19 页，并能读取旧版九页兼容索引',async()=>{
+test('Public 16:9 suites publish all 19 pages and still read legacy nine-page indexes',async()=>{
  const {entry,asset,hash}=await fixture();
  const source=path.join(home,'wide-source'),output=path.join(home,'wide-output');
  await fs.mkdir(source+'/entries',{recursive:true});await fs.mkdir(source+'/assets',{recursive:true});

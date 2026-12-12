@@ -59,7 +59,7 @@ export async function previewCutout(source) {
   pick.append(image);
   const footer = document.createElement('footer');
   const button = label => Object.assign(document.createElement('button'), {type:'button',textContent:t(label)});
-  const retry = button('重新选主体'), cancel = button('取消'), apply = button('应用');
+  const retry = button('choose_again'), cancel = button('cancel'), apply = button('apply_2');
   apply.className = 'primary';
   retry.hidden = true;
   apply.disabled = true;

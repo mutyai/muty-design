@@ -6,7 +6,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 const exec=promisify(execFile);
 export const defaultCanvasFonts=['PingFang SC','Songti SC','STKaiti','Arial','Georgia'];
-const labels={'PingFang SC':'苹方','Songti SC':'宋体',STKaiti:'楷体'};
+const labels={'PingFang SC':'pingfang','Songti SC':'songti',STKaiti:'kaiti'};
 export function parseMacFonts(report){
  return (report.SPFontsDataType||[]).filter(file=>file.enabled!=='no'&&file.valid!=='no').flatMap(file=>(file.typefaces||[]).filter(face=>face.enabled!=='no'&&face.valid!=='no').map(face=>face.family));
 }
@@ -25,7 +25,7 @@ export async function systemFonts({refresh=false}={}){
    const families=normalizeFontNames(names);if(!families.length)throw Error('empty font catalog');
    localFamilies=families;allowed=new Set(families);warning='';
    await fs.mkdir(dataRoot,{recursive:true});const temporary=cacheFile+'.tmp-'+process.pid;await fs.writeFile(temporary,JSON.stringify({version:1,families}),{mode:0o600});await fs.rename(temporary,cacheFile);
-  }catch{warning='暂时无法读取系统字体，已保留可用字体，可点击刷新重试。';}
+  }catch{warning='system_font_catalog_retained';}
   catalog=[...new Set([...defaultCanvasFonts,...localFamilies])].map(family=>({family,label:labels[family]||family})).sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
   return {fonts:catalog,warning};
  })().finally(()=>{pending=null;});return pending;

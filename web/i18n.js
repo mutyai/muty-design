@@ -1,7 +1,8 @@
 // Translate stable English message IDs. Use named placeholders for dynamic values.
 const studioLanguageKey = 'muty-design.language';
 const studioLanguageEvent = 'muty-design:language';
-const studioLanguages = {en:'English', 'zh-CN':'简体中文', fr:'Français', de:'Deutsch', es:'Español', ja:'日本語'};
+const simplifiedChineseLanguageName = () => studioMessages['zh-CN']?.simplified_chinese_language ?? 'Simplified Chinese';
+const studioLanguages = {en:'English', get 'zh-CN'(){return simplifiedChineseLanguageName();}, fr:'Français', de:'Deutsch', es:'Español', get ja(){return studioMessages.ja?.japanese_language ?? 'Japanese';}};
 
 function studioLanguage() {
   const language=globalThis.document?.documentElement?.lang;
@@ -130,9 +131,12 @@ const studioProgressLabels = {
   completed: "complete_2",
 };
 
-function studioProgressText(message, phase) {
+function studioProgressText(message, phase, values) {
   if (studioLanguage() !== 'zh-CN' && !Object.hasOwn(studioMessages.en, message) && !studioLegacyIds.has(message) && studioProgressLabels[phase]) {
     return studioText(studioProgressLabels[phase]);
   }
-  return studioText(message);
+  if (message === "outline_design_page_progress" && values) {
+    return studioText(message, {...values, detail:studioText(values.detail)});
+  }
+  return studioText(message, values);
 }

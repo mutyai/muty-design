@@ -90,7 +90,7 @@ func main(){
         const popupPromise=page.waitForEvent('popup');await page.locator('#connect').click();const popup=await popupPromise;
         await popup.waitForURL(url=>url.pathname==='/authorize',{waitUntil:'domcontentloaded'});
         assert.equal(await popup.locator('html').getAttribute('lang'),'zh');
-        assert.equal(await popup.locator('h1').textContent(),'连接本机 AI');
+        assert.equal(await popup.locator('h1').textContent(),'\u8fde\u63a5\u672c\u673a AI');
         assert.equal(await popup.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--light-accent').trim()),'#d32b59');
         if(process.env.MUTY_CONNECTOR_SCREENSHOT_DIR)await popup.screenshot({animations:'disabled',path:path.join(process.env.MUTY_CONNECTOR_SCREENSHOT_DIR,'muty-authorization-light.png')});
         const appearance=await context.newPage();
@@ -101,7 +101,7 @@ func main(){
         await appearance.setViewportSize({width:520,height:680});
         if(process.env.MUTY_CONNECTOR_SCREENSHOT_DIR)await appearance.screenshot({animations:'disabled',path:path.join(process.env.MUTY_CONNECTOR_SCREENSHOT_DIR,'muty-authorization-dark.png')});
         const invalid=await appearance.goto(local+'/authorize?lang=zh');assert.equal(invalid.status(),400);
-        assert.equal(await appearance.locator('h1').textContent(),'连接尚未完成');
+        assert.equal(await appearance.locator('h1').textContent(),'\u8fde\u63a5\u5c1a\u672a\u5b8c\u6210');
         assert.equal(await appearance.locator('[data-return]').count(),1);
         if(process.env.MUTY_CONNECTOR_SCREENSHOT_DIR)await appearance.screenshot({animations:'disabled',path:path.join(process.env.MUTY_CONNECTOR_SCREENSHOT_DIR,'muty-authorization-error.png')});
         await appearance.close();
@@ -141,7 +141,7 @@ func main(){
     const catalogue=await(await request('connect',origin,code)).json();
     assert.equal(catalogue.version,2);assert.equal(catalogue.terminals.length,11,JSON.stringify(catalogue.terminals));
     assert.equal(catalogue.terminals.filter(t=>t.imageGeneration).length,1);
-    const prompt='旅行中文\nQuotes " & $HOME `hello`';
+    const prompt='\u65c5\u884c\u4e2d\u6587\nQuotes " & $HOME `hello`';
     for(const terminal of catalogue.terminals){
       for(const route of (terminal.search?['generate','search']:['generate'])){
         const response=await request(route,origin,code,{terminal:terminal.id,prompt,images:[]});

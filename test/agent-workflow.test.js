@@ -18,7 +18,7 @@ after(async () => {
   });
 });
 const request = {
-  prompt: "宇宙探索",
+  prompt: "Space exploration",
   pageCount: 3,
   attachments: [],
   templateId: "",
@@ -50,7 +50,7 @@ function backend({ failDesign = false, hold = false, cancelled=false } = {}) {
         }
         if (fails) {
           fails = false;
-          p.job = { status: "failed", error: "模拟生图失败" };
+          p.job = { status: "failed", error: "Simulated artwork failure" };
           break;
         }
         p.outline ||= {pages:[{},{},{}]};
@@ -81,7 +81,7 @@ async function finished(id, invoke) {
   }
   throw Error("test timeout");
 }
-test("卡片创作直接生成可编辑设计和导出，不启动独立大纲任务", async () => {
+test("Card creation generates an editable design and export in one flow", async () => {
   const { invoke, calls } = backend();
   const t = await agentWorkflow("creation_task_start", request, invoke),
     done = await finished(t.id, invoke);
@@ -98,12 +98,12 @@ test("卡片创作直接生成可编辑设计和导出，不启动独立大纲�
     ],
   );
 });
-test("失败重试在原作品续做，复用大纲并保留错误；运行中重试不另开任务", async () => {
+test("Retry resumes the existing work and outline, preserves failures, and avoids duplicate jobs", async () => {
   const { invoke, calls } = backend({ failDesign: true });
   const t = await agentWorkflow("creation_task_start", request, invoke);
   const failed = await finished(t.id, invoke);
   assert.equal(failed.status, "failed");
-  assert.match(failed.error, /生图失败/);
+  assert.match(failed.error, /artwork failure/);
   await agentWorkflow("creation_task_retry", { taskId: t.id }, invoke);
   await agentWorkflow("creation_task_retry", { taskId: t.id }, invoke);
   const done = await finished(t.id, invoke);
@@ -113,7 +113,7 @@ test("失败重试在原作品续做，复用大纲并保留错误；运行中�
   assert.equal(calls.filter((x) => x === "outline_generate").length, 0);
   assert.equal(calls.filter((x) => x === "quick_design").length, 2);
 });
-test("取消自动创作也停止当前生成，保留作品，不继续导出", async () => {
+test("Cancelling stops generation and preserves the work without exporting", async () => {
   const { invoke, calls } = backend({ hold: true });
   const t = await agentWorkflow("creation_task_start", request, invoke);
   for (let i = 0; i < 100 && !calls.includes("quick_design"); i++)
@@ -126,4 +126,4 @@ test("取消自动创作也停止当前生成，保留作品，不继续导出",
   assert.ok(!calls.includes("save"));
 });
 
-test('在工作台停止当前生成也会停止整条自动任务，不误报失败或继续导出',async()=>{const {invoke,calls}=backend({cancelled:true});const t=await agentWorkflow('creation_task_start',request,invoke),done=await finished(t.id,invoke);assert.equal(done.status,'cancelled');assert.ok(!calls.includes('save'));});
+test('Stopping generation in the workbench cancels automation without a failure or export',async()=>{const {invoke,calls}=backend({cancelled:true});const t=await agentWorkflow('creation_task_start',request,invoke),done=await finished(t.id,invoke);assert.equal(done.status,'cancelled');assert.ok(!calls.includes('save'));});

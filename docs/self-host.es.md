@@ -1,6 +1,6 @@
 # Alojar tu propia instancia de Muty Design
 
-[English](self-host.en.md) · [简体中文](self-host.md) · [Français](self-host.fr.md) · [Deutsch](self-host.de.md) · **Español** · [日本語](self-host.ja.md)
+[English](self-host.en.md) · [Simplified Chinese](../web/locales/documentation/self-host.zh-CN.md) · [Français](self-host.fr.md) · [Deutsch](self-host.de.md) · **Español** · [Japanese](../web/locales/documentation/self-host.ja.md)
 
 [Volver al README](README.es.md)
 También puedes desplegar la aplicación con Docker Compose, un almacenamiento S3 privado y tu propia instancia de Supabase. Consulta las variables en el archivo de ejemplo y los comandos y ajustes del proxy en la [guía de Docker en inglés](self-host.en.md#run-the-cloud-workspace-with-docker).

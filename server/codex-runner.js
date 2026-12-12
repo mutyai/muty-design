@@ -41,10 +41,10 @@ export async function generationEnvironment() {
   return env;
 }
 
-export async function runCodexJson({ prompt, schema, runDir, images = [], signal, label = "内容生成", allowImageGeneration = false, timeoutMs = 240000, reasoningEffort }) {
+export async function runCodexJson({ prompt, schema, runDir, images = [], signal, label = "Generate content", allowImageGeneration = false, timeoutMs = 240000, reasoningEffort }) {
   signal?.throwIfAborted();
   if (prompt.length > analysisLimits.characters || images.length > analysisLimits.images)
-    throw new Error("处理批次超出内部边界，请重试；原资料和已完成的阅读结果已保留");
+    throw new Error("codex_reading_batch_too_large");
   await fs.mkdir(runDir, { recursive: true });
   const schemaFile = path.join(runDir, "schema.json"), answerFile = path.join(runDir, "result.json");
   await fs.rm(answerFile,{force:true});
@@ -61,7 +61,7 @@ export async function runCodexJson({ prompt, schema, runDir, images = [], signal
     "-c", "features.plugins=false", "-c", "features.apps=false", "-c", "features.shell_tool=false", "-c", "features.multi_agent=false", "-c", "features.hooks=false", "-c", 'web_search="disabled"', "-c", "mcp_servers={}",
     "-c", `features.image_generation=${allowImageGeneration}`,
     "--output-schema", schemaFile, "--output-last-message", answerFile];
-  if(reasoningEffort){if(!['low','medium','high'].includes(reasoningEffort))throw new Error('推理设置无效');args.push('-c',`model_reasoning_effort="${reasoningEffort}"`);}
+  if(reasoningEffort){if(!['low','medium','high'].includes(reasoningEffort))throw new Error('Unsupported reasoning effort');args.push('-c',`model_reasoning_effort="${reasoningEffort}"`);}
   for (const image of attachments) args.push("-i", image);
   args.push("-");
   const env = await generationEnvironment();
@@ -95,7 +95,7 @@ export async function runCodexJson({ prompt, schema, runDir, images = [], signal
         }
       }catch{}
     });
-    child.once("error", (error) => { clearTimeout(timer); reject(new Error(error.code === "ENOENT" ? "未找到 Codex CLI，请安装并登录，或设置 CODEX_BIN" : error.name === "AbortError" ? "任务已停止，已完成的阅读结果可以复用" : error.message)); });
+    child.once("error", (error) => { clearTimeout(timer); reject(new Error(error.code === "ENOENT" ? "codex_cli_unavailable" : error.name === "AbortError" ? "codex_task_stopped_reading_kept" : error.message)); });
     child.once("close", async (code) => {
       clearTimeout(timer);clearTimeout(escalation);signal?.removeEventListener('abort',aborted);
       if(completedAnswer)try{await fs.writeFile(answerFile,completedAnswer);}catch(error){reject(error);return;}
@@ -103,7 +103,7 @@ export async function runCodexJson({ prompt, schema, runDir, images = [], signal
       const events=output.split('\n').flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}});
       const detail=events.filter(e=>e.type==='error'||e.type==='turn.failed').map(e=>e.message||e.error?.message||'').filter(Boolean).join('; ')||(output||errors);
       if (code === 0 || outputReady) resolve();
-      else reject(new Error(signal?.aborted ? "任务已停止，已完成的阅读结果可以复用" : timedOut ? `${label}等待超过 ${Math.round(timeoutMs / 60000)} 分钟；原稿未被覆盖，请重试当前任务` : `${label}失败：${detail.slice(-1400)}`));
+      else reject(new Error(signal?.aborted ? "codex_task_stopped_reading_kept" : timedOut ? `${label} timed out after ${Math.round(timeoutMs / 60000)} minutes. Your original draft was kept. Retry this task.` : `${label} failed: ${detail.slice(-1400)}`));
     });
     child.stdin.on("error", () => {}); child.stdin.end(prompt);
   });

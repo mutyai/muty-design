@@ -21,19 +21,19 @@ export async function xhsAction(name, args) {
   if (name === "xhs_status") return xhsBrowser.inspect();
   if (name === "xhs_manage") {
     await xhsBrowser.openManager();
-    return { message: "已打开小红书笔记管理，可查看已发布内容" };
+    return { message: "opened_manage_posts_in_xiaohongshu" };
   }
   if (name === "xhs_confirm_published") {
     return withProject(args.id, async (project) => {
       checkRevision(project, args.revision);
       const task = project.xhsPreparation;
-      if (!task || task.id !== args.taskId) throw new Error("上传记录已变化，请刷新后确认对应稿件");
+      if (!task || task.id !== args.taskId) throw new Error("xiaohongshu_upload_record_changed");
       if (task.status === "published") return project;
-      if (!["ready", "review_needed"].includes(task.status)) throw new Error("请先完成上传并确认在小红书发布，再标记已发布");
+      if (!["ready", "review_needed"].includes(task.status)) throw new Error("confirm_xiaohongshu_post_before_marking_published");
       const confirmedAt = new Date().toISOString();
       const contentHash = await uploadedContentHash(project, task);
       Object.assign(task, {
-        status: "published", message: "你已确认这篇笔记发布完成，可在小红书笔记管理中查看",
+        status: "published", message: "publication_confirmed_you_can_find_it_under_manage",
         confirmationSource: "user", confirmedAt, updatedAt: confirmedAt, manualPublishRequired: false, contentHash,
       });
       project.xhsPublications ||= [];
@@ -47,7 +47,7 @@ export async function xhsAction(name, args) {
     const task = project?.xhsPreparation;
     if (task?.status === "published") {
       await xhsBrowser.openManager();
-      return { message: "这篇笔记已标记为发布完成，已打开小红书笔记管理" };
+      return { message: "marked_as_published_and_opened_manage_posts" };
     }
     if (["ready", "review_needed"].includes(task?.status)) {
       let expected;
@@ -57,12 +57,12 @@ export async function xhsAction(name, args) {
       } catch { /* Older projects may not have a readable upload snapshot. */ }
       const review = await xhsBrowser.review(expected);
       const messages = {
-        matching: "已找到上次上传的稿件，请在小红书检查并发布",
-        empty: "小红书窗口中已没有上次上传的稿件。若已发布，请标记“我已发布”；也可先到笔记管理核实。",
-        different: "窗口中的稿件与本项目上次上传的版本不同，已保留浏览器内容。请确认原稿是否已发布。",
-        login_required: "需要先登录小红书，才能检查上次上传的稿件。",
-        unavailable: "暂时无法确认上次上传的稿件，请检查小红书窗口；如果已发布，可标记“我已发布”。",
-        unverified: "当前页面无法确认上次上传的稿件。可到笔记管理核实，或在发布后标记“我已发布”。",
+        matching: "xiaohongshu_previous_draft_found",
+        empty: "xiaohongshu_previous_draft_gone",
+        different: "xiaohongshu_previous_draft_differs",
+        login_required: "xiaohongshu_sign_in_to_check_draft",
+        unavailable: "xiaohongshu_previous_draft_unavailable",
+        unverified: "xiaohongshu_previous_draft_unverified",
       };
       const updated = await withProject(project.id, async (current) => {
         // A slower browser check must not overwrite a new upload or confirmation.
@@ -78,14 +78,14 @@ export async function xhsAction(name, args) {
       return { project: updated, message: messages[review.state] };
     }
     await xhsBrowser.open();
-    return { message: "小红书 Chrome 窗口已打开，请登录并保持窗口打开" };
+    return { message: "sign_in_to_xiaohongshu_in_chrome_and_keep" };
   }
   if (name === "xhs_cancel") {
     return withProject(args.id, async (project) => {
       if (preparationActive(project.xhsPreparation)) {
         controllers.get(project.xhsPreparation.id)?.abort();
         Object.assign(project.xhsPreparation, {
-          status: "cancelled", message: "已停止准备，Chrome 中已上传的图片或文案保留供你处理",
+          status: "cancelled", message: "preparation_stopped_uploaded_images_and_copy_are_still",
           updatedAt: new Date().toISOString(),
         });
         await writeProject(project);
@@ -100,18 +100,18 @@ export async function xhsAction(name, args) {
     await withProject(args.id, async (project) => {
       checkRevision(project, args.revision);
       if (project.job?.status === "running" || preparationActive(project.xhsPreparation))
-        throw new Error("当前项目正在处理任务，请等待完成或先取消");
-      if (!project.draft) throw new Error("请先生成图文");
+        throw new Error("xiaohongshu_project_busy");
+      if (!project.draft) throw new Error("generate_post_before_upload");
       if (project.xhsPreparation?.status === "published" && args.newPublication !== true)
-        throw new Error("这篇稿件已标记为发布完成。如需另发一篇，请选择“作为新帖发布”或“再次发布相同内容”");
+        throw new Error("xiaohongshu_already_published");
       if (args.requireChanges === true && (await publicationVersion(project))?.changed !== true)
-        throw new Error("当前内容与上次发布一致或暂时无法比较版本。请刷新后查看；如需重复发布，可选择“再次发布相同内容”");
+        throw new Error("xiaohongshu_no_verified_publication_changes");
       const draft = draftSchema.parse(project.draft);
       validateSources(project, draft);
       validatePublishCopy(publishCopy(draft));
       xhsBrowser.claim(taskId);
       project.xhsPreparation = {
-        id: taskId, status: "rendering", message: "正在保存本次稿件并生成有序图片",
+        id: taskId, status: "rendering", message: "saving_the_project_and_preparing_the_images",
         startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         title: draft.title, imageCount: draft.slides.length,
         draftHash: createHash("sha256").update(JSON.stringify(draft)).digest("hex"),
@@ -138,22 +138,22 @@ export async function xhsAction(name, args) {
       const images = snapshot.draft.slides.map((_, index) =>
         path.join(directory, `${String(index + 1).padStart(2, "0")}.png`),
       );
-      await progress(snapshot.id, taskId, "opening", "正在打开工作台专用 Chrome");
+      await progress(snapshot.id, taskId, "opening", "opening_dedicated_xiaohongshu_chrome");
       const page = await xhsBrowser.open();
       controller.signal.throwIfAborted();
       await fillXhsComposer(page, { ...publishCopy(snapshot.draft), images }, {
         signal: controller.signal,
         onProgress: (status, message) => progress(snapshot.id, taskId, status, message),
       });
-      await progress(snapshot.id, taskId, "ready", "图片和文案已填好，请在 Chrome 检查并手动点击“发布”");
+      await progress(snapshot.id, taskId, "ready", "xiaohongshu_ready_for_manual_publish");
     } catch (error) {
       await progress(snapshot.id, taskId, controller.signal.aborted ? "cancelled" : "failed",
-        controller.signal.aborted ? "准备已停止，浏览器中的内容已保留" : error.message);
+        controller.signal.aborted ? "xiaohongshu_preparation_stopped_content_kept" : error.message);
     } finally {
       controllers.delete(taskId);
       xhsBrowser.release(taskId);
     }
-  })().catch((error) => console.error("小红书准备状态保存失败", error.message));
+  })().catch((error) => console.error("Could not save Xiaohongshu preparation status", error.message));
   return snapshot;
 }
 

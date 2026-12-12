@@ -16,7 +16,7 @@ test('web workbench configures a browser model and saves an editable result', {t
   const localization=await localizationScript();
   const files={
     'studio.js':module,'studio.css':css,
-    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText};',
+    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,simplifiedChineseLanguageName,bindStudioLanguagePicker,studioProgressText};',
   };
   const id='2e4f28ea-4cba-44d2-840b-7430bb162bf7';
   const jobId='20387c26-2182-4fcf-854e-3a673d27cb68';

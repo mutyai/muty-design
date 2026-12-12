@@ -5,7 +5,7 @@ import { dataRoot } from "./paths.js";
 
 const locks = new Map();
 export function projectDir(id) {
-  if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("无效项目标识");
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("invalid_project_id");
   return path.join(dataRoot, "projects", id);
 }
 
@@ -31,7 +31,7 @@ export async function loadProject(id) {
     }
     return project;
   } catch (error) {
-    if (error.code === "ENOENT") throw new Error("项目不存在");
+    if (error.code === "ENOENT") throw new Error("project_not_found");
     throw error;
   }
 }
@@ -58,14 +58,14 @@ export async function withProject(id, callback) {
 
 export function checkRevision(project, revision) {
   if (revision !== undefined && project.revision !== revision)
-    throw new Error("项目已更新，请重新打开最新版本再保存");
+    throw new Error("project_revision_changed");
 }
 
 export async function createProject(imported, name) {
   const selection = extendSelection(imported.sources);
   const project = {
     id: randomUUID(),
-    name: (name?.trim() || imported.packages[0]?.name || imported.sources[0]?.origin?.title || (imported.sources[0]?.origin?.path ? path.basename(imported.sources[0].origin.path).replace(/\.[^.]+$/, "") : imported.sources[0]?.title) || "新的图文项目").slice(0, 120),
+    name: (name?.trim() || imported.packages[0]?.name || imported.sources[0]?.origin?.title || (imported.sources[0]?.origin?.path ? path.basename(imported.sources[0].origin.path).replace(/\.[^.]+$/, "") : imported.sources[0]?.title) || "Untitled design").slice(0, 120),
     createdAt: new Date().toISOString(),
     revision: 0,
     ...imported,
@@ -133,7 +133,7 @@ export async function appendSources(project, imported) {
   project.sources.push(...fresh);
   const selection = extendSelection([...fresh, ...restored], project.selectedSourceIds);
   const warnings = [...(imported.warnings || [])];
-  if (fresh.length + restored.length < imported.sources.length) warnings.push(`已跳过 ${imported.sources.length - fresh.length - restored.length} 条重复素材，原有内容保持不变`);
+  if (fresh.length + restored.length < imported.sources.length) warnings.push(`Skipped ${imported.sources.length - fresh.length - restored.length} duplicate sources. Existing material was kept.`);
   project.selectedSourceIds = selection;
   project.inputPaths = [...new Set([...(project.inputPaths || []), ...(imported.inputPaths || [])])];
   project.warnings = [...new Set([...(project.warnings || []), ...warnings])];
@@ -173,12 +173,12 @@ export async function recoverJobs() {
     await withProject(item.id, async (project) => {
       if (project.job?.status === "running") {
         project.job.status = "failed";
-        project.job.error = "服务已重新启动，任务中断。重试会复用已完成的阅读结果";
+        project.job.error = "project_job_interrupted_by_restart";
         await writeProject(project);
       }
       if (["rendering", "opening", "waiting_login", "uploading", "filling"].includes(project.xhsPreparation?.status)) {
         project.xhsPreparation.status = "failed";
-        project.xhsPreparation.message = "服务已重新启动，准备中断。请先检查 Chrome 中已有稿件再重试";
+        project.xhsPreparation.message = "publication_preparation_interrupted";
         await writeProject(project);
       }
     });
@@ -186,8 +186,8 @@ export async function recoverJobs() {
 }
 
 export async function trashProject(id,revision,{permanent=false}={}){
- return withProject(id,async p=>{checkRevision(p,revision);if(p.job?.status==='running'||['uploading','filling','waiting_login'].includes(p.xhsPreparation?.status))throw Error('项目有任务正在进行，请先停止任务');
-  const ai=path.join(dataRoot,'template-library','ai-jobs');for(const f of await fs.readdir(ai).catch(()=>[])){if(!f.endsWith('.json'))continue;const j=JSON.parse(await fs.readFile(path.join(ai,f),'utf8'));if(j.projectId===id&&j.status==='running')throw Error('请先停止此项目的 AI 模板任务');}
+ return withProject(id,async p=>{checkRevision(p,revision);if(p.job?.status==='running'||['uploading','filling','waiting_login'].includes(p.xhsPreparation?.status))throw Error('stop_work_before_deleting_project');
+  const ai=path.join(dataRoot,'template-library','ai-jobs');for(const f of await fs.readdir(ai).catch(()=>[])){if(!f.endsWith('.json'))continue;const j=JSON.parse(await fs.readFile(path.join(ai,f),'utf8'));if(j.projectId===id&&j.status==='running')throw Error('stop_template_task_before_deleting_project');}
   if(permanent){await fs.rm(projectDir(id),{recursive:true});return {id,deleted:true};}
   const dest=path.join(dataRoot,'project-trash',id);await fs.mkdir(path.dirname(dest),{recursive:true});await atomicJson(path.join(projectDir(id),'trash-info.json'),{deletedAt:new Date().toISOString()});await fs.rename(projectDir(id),dest);return {id,trashed:true};
  });
@@ -196,5 +196,5 @@ export async function listProjectTrash(){
  const dir=path.join(dataRoot,'project-trash'),items=[];for(const id of await fs.readdir(dir).catch(()=>[])){if(!/^[a-f0-9-]{36}$/.test(id))continue;const p=JSON.parse(await fs.readFile(path.join(dir,id,'project.json'),'utf8'));const info=JSON.parse(await fs.readFile(path.join(dir,id,'trash-info.json'),'utf8'));items.push({id,name:p.name,deletedAt:info.deletedAt});}return items.sort((a,b)=>b.deletedAt.localeCompare(a.deletedAt));
 }
 export async function restoreProject(id){
- const target=projectDir(id),source=path.join(dataRoot,'project-trash',id);if(await fs.stat(target).then(()=>true,()=>false))throw Error('项目已存在，无需重复恢复');await fs.mkdir(path.dirname(target),{recursive:true});await fs.rename(source,target);await fs.rm(path.join(target,'trash-info.json'),{force:true});return {id,restored:true};
+ const target=projectDir(id),source=path.join(dataRoot,'project-trash',id);if(await fs.stat(target).then(()=>true,()=>false))throw Error('project_already_restored');await fs.mkdir(path.dirname(target),{recursive:true});await fs.rename(source,target);await fs.rm(path.join(target,'trash-info.json'),{force:true});return {id,restored:true};
 }

@@ -10,11 +10,11 @@ function example() {
   const style = {...quickDesignFixture.style,titleFont:'Georgia',direction:'A field journal with wide margins and quiet captions.'};
   delete style.motif;
   const page = {
-    ...quickDesignFixture.pages[1],kicker:'城市观察 / STADTNOTIZEN',footer:'阅读以后，写下一处你还想再去的地方。',
-    title:'上海散步：从街角的一幢大楼走到树影深处\nEin Wochenende in Shanghai',
+    ...quickDesignFixture.pages[1],kicker:'\u57ce\u5e02\u89c2\u5bdf / STADTNOTIZEN',footer:'\u9605\u8bfb\u4ee5\u540e\uff0c\u5199\u4e0b\u4e00\u5904\u4f60\u8fd8\u60f3\u518d\u53bb\u7684\u5730\u65b9\u3002',
+    title:'\u4e0a\u6d77\u6563\u6b65\uff1a\u4ece\u8857\u89d2\u7684\u4e00\u5e62\u5927\u697c\u8d70\u5230\u6811\u5f71\u6df1\u5904\nEin Wochenende in Shanghai',
     blocks:[
-      {heading:'从街角开始',body:'在十字路口停一下，找一找建筑上不同年代留下的痕迹。'.repeat(3),imageBrief:'street'},
-      {heading:'透过窗户看街区',body:'Wochenendspaziergang durch die Stadt. '.repeat(2),imageBrief:''},
+      {heading:'\u4ece\u8857\u89d2\u5f00\u59cb',body:'\u5728\u5341\u5b57\u8def\u53e3\u505c\u4e00\u4e0b\uff0c\u627e\u4e00\u627e\u5efa\u7b51\u4e0a\u4e0d\u540c\u5e74\u4ee3\u7559\u4e0b\u7684\u75d5\u8ff9\u3002'.repeat(3),imageBrief:'street'},
+      {heading:'\u900f\u8fc7\u7a97\u6237\u770b\u8857\u533a',body:'Wochenendspaziergang durch die Stadt. '.repeat(2),imageBrief:''},
     ],imageBrief:'skyline',composition:{rows:[{cells:['image']},{cells:['title']},{cells:['block1','block2'],firstShare:.54},{cells:['art1']}],treatment:'edge'},
   };
   return { ...quickDesignFixture,style,pages:[page]};
@@ -24,8 +24,8 @@ test('cloud creation persists the original brief, page plan and only visible edi
   let inserted;
   const user={client:{from:()=>({insert:record=>{inserted=record;return {select:()=>({single:async()=>({data:record})})}}})}};
   const designPlan=example();
-  const result=await createFromPlan(user,{designPlan,prompt:'我想做一套城市观察图文'});
-  assert.equal(inserted.studio.creation.prompt,'我想做一套城市观察图文');
+  const result=await createFromPlan(user,{designPlan,prompt:'Make an illustrated city notebook'});
+  assert.equal(inserted.studio.creation.prompt,'Make an illustrated city notebook');
   assert.deepEqual(inserted.studio.outline.pages[0].composition,designPlan.pages[0].composition);
   assert.equal(result.unfilledIllustrations.length,2);
   assert.equal(inserted.document.pages[0].objects.filter(o=>o.type==='Image').length,0);

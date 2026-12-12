@@ -171,7 +171,7 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
   const runBrowserJob=(workId,jobId,settings)=>{
     if(browserJobs.has(jobId))return;
     const controller=new AbortController();
-    const job={controller,progress:{phase:'preparing',message:'正在准备…'}};
+    const job={controller,progress:{phase:'preparing',message:'preparing'}};
     browserJobs.set(jobId,job);
     const address={workId,jobId};
     void (async()=>{
@@ -215,7 +215,7 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
           },
         });
         if(!controller.signal.aborted){
-          job.progress={...job.progress,phase:'validating',message:'校验保存'};
+          job.progress={...job.progress,phase:'validating',message:'checking_and_saving'};
           await finish(result);
         }
       }catch(error){

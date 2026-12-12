@@ -1,4 +1,6 @@
 import sharp from "sharp";
+import english from "../web/locales/en.json" with {type:"json"};
+import chinese from "../web/locales/zh-CN.json" with {type:"json"};
 import { wrapText } from "./render.js";
 import { backgroundPath } from "./design.js";
 
@@ -31,7 +33,7 @@ function fitted(text, { x, y, width, height, size = 42, min = 26, lineHeight = 1
     if (lines.length * size * lineHeight <= height || size <= min) break;
     size--;
   }
-  if (lines.length * size * lineHeight > height + 1) throw new Error("内容过长，请缩短文字、选择图文叙事版式或拆成两页");
+  if (lines.length * size * lineHeight > height + 1) throw new Error("legacy_render_copy_overflow");
   return {
     height: lines.length * size * lineHeight,
     svg: lines.map((line, i) => `<text x="${x}" y="${y + size + i * size * lineHeight}" fill="${color}" font-family="${family}" font-size="${size}" font-weight="${weight}">${esc(line)}</text>`).join(""),
@@ -78,22 +80,24 @@ export async function renderDesignedSlide(slide, index, count, project, filename
   if (bg === "grid" || (bg === "theme" && theme === "diagram")) {
     out += `<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="${accent}" stroke-opacity="0.09"/></pattern></defs>${rect(0, 0, 1080, 1440, "url(#grid)")}`;
   }
-  const labels = { cover: "本期专题", content: "展开聊聊", quiz: "想一想", answer: "一起核对", summary: "带走这些" };
+  const copy = /\p{Script=Han}/u.test([slide.title, slide.body, slide.note].join(" ")) ? chinese : english;
+  const labels = {cover:copy.editorial_cover_label, content:copy.editorial_content_label, quiz:copy.editorial_quiz_label,
+    answer:copy.editorial_answer_label, summary:copy.editorial_summary_label};
   let left = 88, width = 904;
   if (theme === "magazine") {
     out += rect(88, 70, 904, 7, ink);
-    out += fitted("FIELDNOTES / 内容精选", { x: 88, y: 91, width: 730, height: 48, size: 25, min: 25, color: accent, weight: 600 }).svg;
+    out += fitted(copy.editorial_fieldnotes_label, { x: 88, y: 91, width: 730, height: 48, size: 25, min: 25, color: accent, weight: 600 }).svg;
     out += `<text x="992" y="126" text-anchor="end" font-size="25" fill="${muted}">${String(index + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}</text>`;
   } else if (theme === "notebook") {
     left = 144; width = 792;
-    out += `<g transform="rotate(-3 240 111)">${rect(144, 78, 260, 62, tint, 4)}<text x="169" y="119" font-size="28" fill="${accent}" font-weight="600">${labels[slide.kind] || "我的笔记"}</text></g>`;
+    out += `<g transform="rotate(-3 240 111)">${rect(144, 78, 260, 62, tint, 4)}<text x="169" y="119" font-size="28" fill="${accent}" font-weight="600">${labels[slide.kind] || copy.editorial_notes_label}</text></g>`;
     out += `<text x="935" y="123" text-anchor="end" font-size="27" fill="${accent}">${index + 1} / ${count}</text>`;
   } else if (theme === "diagram") {
     out += rect(0, 0, 1080, 164, ink);
-    out += `<text x="88" y="107" font-size="29" fill="${paper}" font-weight="600">${labels[slide.kind] || "内容拆解"}</text><text x="992" y="112" text-anchor="end" font-size="43" fill="${paper}">${String(index + 1).padStart(2, "0")}</text>`;
+    out += `<text x="88" y="107" font-size="29" fill="${paper}" font-weight="600">${labels[slide.kind] || copy.editorial_breakdown_label}</text><text x="992" y="112" text-anchor="end" font-size="43" fill="${paper}">${String(index + 1).padStart(2, "0")}</text>`;
   } else {
     out += rect(88, 78, 240, 58, tint, 29);
-    out += `<text x="118" y="117" font-size="28" fill="${ink}">${labels[slide.kind] || "内容精选"}</text>`;
+    out += `<text x="118" y="117" font-size="28" fill="${ink}">${labels[slide.kind] || copy.editorial_highlights_label}</text>`;
   }
   const titleY = cover && layout === "focus" ? 272 : 210;
   const title = fitted(slide.title, { x: left, y: titleY, width, height: cover ? 340 : 260, size: cover ? 86 : 65, min: 38, lineHeight: 1.28, color: ink, weight: 700, family: font });
@@ -122,7 +126,7 @@ export async function renderDesignedSlide(slide, index, count, project, filename
       if (rows * size * 1.65 <= available - 54 || size <= 26) break;
       size--;
     }
-    if (rows * size * 1.65 > available - 54) throw new Error("内容过长，请缩短文字、选择图文叙事版式或拆成两页");
+    if (rows * size * 1.65 > available - 54) throw new Error("legacy_render_copy_overflow");
     for (let c = 0; c < 2; c++) {
       const x = left + c * (colWidth + gap);
       out += rect(x, bodyY, colWidth, bodyBottom - bodyY, tint, theme === "diagram" ? 20 : 3, 'fill-opacity="0.62"');

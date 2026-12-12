@@ -6,7 +6,7 @@ export const protocols={
 export const providers={
   muty:{name:'Muty AI',models:[['muty-ai',true]]},
   openai:{name:'OpenAI',base:'https://api.openai.com/v1',models:[['gpt-4.1-mini',true],['gpt-5.2',true]]},
-  localcodex:{name:'本地 AI 终端',base:'http://127.0.0.1:49321',models:[]},
+  localcodex:{name:'local_ai_terminals_2',base:'http://127.0.0.1:49321',models:[]},
   anthropic:{name:'Anthropic',base:'https://api.anthropic.com/v1',protocol:'anthropic',models:[]},
   gemini:{name:'Google Gemini',base:'https://generativelanguage.googleapis.com/v1beta',protocol:'gemini',models:[['gemini-2.5-flash',true]]},
   openrouter:{name:'OpenRouter',base:'https://openrouter.ai/api/v1',models:[['openai/gpt-4.1-mini',true]]},

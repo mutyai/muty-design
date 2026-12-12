@@ -1,6 +1,6 @@
 # Auto-héberger Muty Design
 
-[English](self-host.en.md) · [简体中文](self-host.md) · **Français** · [Deutsch](self-host.de.md) · [Español](self-host.es.md) · [日本語](self-host.ja.md)
+[English](self-host.en.md) · [Simplified Chinese](../web/locales/documentation/self-host.zh-CN.md) · **Français** · [Deutsch](self-host.de.md) · [Español](self-host.es.md) · [Japanese](../web/locales/documentation/self-host.ja.md)
 
 [Retour au README](README.fr.md)
 Vous pouvez aussi déployer l’application avec Docker Compose, un stockage S3 privé et votre propre instance Supabase. Le fichier d’exemple explique les variables et le [guide Docker en anglais](self-host.en.md#run-the-cloud-workspace-with-docker) fournit les commandes et la configuration du proxy.

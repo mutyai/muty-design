@@ -31,7 +31,7 @@ async function optionalJson(filename, fallback) {
     return JSON.parse(await fs.readFile(filename, "utf8"));
   } catch (error) {
     if (error.code === "ENOENT") return fallback;
-    throw new Error(`${filename} 读取失败：${error.message}`);
+    throw new Error(`Could not read ${filename}: ${error.message}`);
   }
 }
 
@@ -41,12 +41,12 @@ async function walk(root, extensions, maxFiles = 500) {
   const packages = [];
   async function visit(directory, depth) {
     if (depth > 8) {
-      skipped.push(`目录层级过深，已跳过 ${directory}`);
+      skipped.push(`Skipped ${directory} because the folder nesting is too deep.`);
       return;
     }
     if (await fs.stat(path.join(directory, "data", "cards.json")).then((stat) => stat.isFile()).catch(() => false)) {
       packages.push(directory);
-      if (packages.length > maxFiles) throw new Error(`卡包超过 ${maxFiles} 个，请选择更具体的目录`);
+      if (packages.length > maxFiles) throw new Error(`Found more than ${maxFiles} card packages. Select a more specific folder.`);
       return;
     }
     for (const entry of (
@@ -55,21 +55,21 @@ async function walk(root, extensions, maxFiles = 500) {
       if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
       const filename = path.join(directory, entry.name);
       if (entry.isSymbolicLink()) {
-        skipped.push(`已跳过符号链接 ${entry.name}`);
+        skipped.push(`Skipped symbolic link ${entry.name}.`);
         continue;
       }
       if (entry.isDirectory()) await visit(filename, depth + 1);
       else if (extensions.has(path.extname(entry.name).toLowerCase()) || !path.extname(entry.name)) {
         if (files.length >= maxFiles)
-          throw new Error(`文件超过 ${maxFiles} 个，请选择更具体的素材目录`);
+          throw new Error(`Found more than ${maxFiles} files. Select a more specific source folder.`);
         files.push(filename);
-      } else skipped.push(`已跳过暂不支持的文件 ${entry.name}`);
+      } else skipped.push(`Skipped unsupported file ${entry.name}.`);
     }
   }
   const stat = await fs.stat(root);
   if (stat.isDirectory()) await visit(root, 0);
   else if (extensions.has(path.extname(root).toLowerCase()) || !path.extname(root)) files.push(root);
-  else throw new Error(`暂不支持 ${path.extname(root) || "此"} 类型，支持 ${localFormatSummary}`);
+  else throw new Error(`Unsupported file type: ${path.extname(root) || "unknown"}. Supported formats: ${localFormatSummary}`);
   return { files, skipped, packages };
 }
 
@@ -103,7 +103,7 @@ async function parseJihu(directory) {
     null,
   );
   if (!Array.isArray(cards))
-    throw new Error(`${path.basename(directory)} 缺少有效的 data/cards.json`);
+    throw new Error(`${path.basename(directory)} is missing a valid data/cards.json file.`);
   const cats = await optionalJson(
     path.join(directory, "data", "cats.json"),
     [],
@@ -111,7 +111,7 @@ async function parseJihu(directory) {
   const categories = new Map(
     (Array.isArray(cats) ? cats : []).map((cat) => [
       String(cat.sn ?? cat.aid ?? cat.id),
-      cat.name || "未分类",
+      cat.name || "Uncategorized",
     ]),
   );
   const warnings = [];
@@ -119,25 +119,25 @@ async function parseJihu(directory) {
   for (const [index, card] of cards.entries()) {
     const fields = card.data;
     if (!fields || typeof fields !== "object") {
-      warnings.push(`第 ${index + 1} 张卡片缺少内容字段`);
+      warnings.push(`Card ${index + 1} has no content fields.`);
       continue;
     }
     const cardId = String(card.sn ?? card.cid ?? index);
     const question = plainText(
-      fields["问题"] ?? fields.word ?? fields.front ?? fields.question ?? "",
+      fields["\u95ee\u9898"] ?? fields.word ?? fields.front ?? fields.question ?? "",
     );
     const answer = plainText(
-      fields["答案"] ?? fields.definition ?? fields.back ?? fields.answer ?? "",
+      fields["\u7b54\u6848"] ?? fields.definition ?? fields.back ?? fields.answer ?? "",
     );
     const extras = Object.entries(fields)
       .filter(
         ([key]) =>
           ![
-            "问题",
+            "\u95ee\u9898",
             "word",
             "front",
             "question",
-            "答案",
+            "\u7b54\u6848",
             "definition",
             "back",
             "answer",
@@ -156,13 +156,13 @@ async function parseJihu(directory) {
       if (image) images.push(image);
       else
         warnings.push(
-          `卡片 ${cardId} 的图片未能读取 ${match[1].slice(0, 120)}`,
+          `Could not read card ${cardId} image ${match[1].slice(0, 120)}.`,
         );
     }
     const category =
       categories.get(String(card.category_sn ?? card.aid)) ||
-      plainText(fields["扩展"]) ||
-      "未分类";
+      plainText(fields["\u6269\u5c55"]) ||
+      "Uncategorized";
     const content = [
       question,
       answer,
@@ -171,13 +171,13 @@ async function parseJihu(directory) {
       .filter(Boolean)
       .join("\n\n");
     if (!content && !images.length) {
-      warnings.push(`卡片 ${cardId} 没有可用图文`);
+      warnings.push(`Card ${cardId} has no usable text or images.`);
       continue;
     }
     sources.push({
       id: idFor(`${directory}:${cardId}`),
       kind: "card",
-      title: question.slice(0, 100) || `卡片 ${index + 1}`,
+      title: question.slice(0, 100) || `Card ${index + 1}`,
       question,
       answer,
       content,
@@ -216,7 +216,7 @@ export async function importJihu(input) {
       .stat(path.join(directory, "data", "cards.json"))
       .catch(() => null);
     if (!exists) {
-      warnings.push(`已跳过非卡包目录 ${path.basename(directory)}`);
+      warnings.push(`Skipped ${path.basename(directory)} because it is not a card package.`);
       continue;
     }
     const parsed = await parseJihu(directory);
@@ -225,7 +225,7 @@ export async function importJihu(input) {
   }
   const sources = packages.flatMap((item) => item.sources);
   if (!sources.length)
-    throw new Error("目录中没有可读取的记乎卡片，请选择卡包目录或卡包父目录");
+    throw new Error("no_readable_jihu_cards");
   return {
     mode: "jihu",
     inputPaths: [root],
@@ -242,18 +242,18 @@ export async function importJihu(input) {
 function decodeText(buffer, warnings, filename) {
   if (buffer[0] === 0xff && buffer[1] === 0xfe) return new TextDecoder("utf-16le").decode(buffer);
   if (buffer[0] === 0xfe && buffer[1] === 0xff) return new TextDecoder("utf-16be").decode(buffer);
-  if (buffer.includes(0)) throw new Error("文件包含二进制数据，无法作为文本读取");
+  if (buffer.includes(0)) throw new Error("This file contains binary data and cannot be read as text.");
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); }
   catch {
     const decoded = new TextDecoder("gb18030", { fatal: true }).decode(buffer);
-    warnings.push(`${path.basename(filename)} 不是 UTF-8，已按 GB18030 读取`);
+    warnings.push(`${path.basename(filename)} is not UTF-8. It was read as GB18030.`);
     return decoded;
   }
 }
 
 export async function importLocal(inputs) {
   if (!Array.isArray(inputs) || !inputs.length)
-    throw new Error("请至少选择一个素材文件或文件夹");
+    throw new Error("select_a_material_file_or_folder");
   const sources = [], warnings = [], roots = [], packages = [];
   const visited = new Set(), imageCache = new Map();
   const image = async (filename) => {
@@ -270,8 +270,8 @@ export async function importLocal(inputs) {
         const label = section.label ? ` · ${section.label}` : "";
         sources.push({
           id: idFor(`${filename}:${sectionIndex}:${index}`), kind: isImage ? "image" : "document",
-          title: `${path.basename(filename)}${label}${chunks.length > 1 ? ` 第 ${index + 1} 段` : ""}`,
-          question: "", answer: "", content: chunk, category: "本地素材",
+          title: `${path.basename(filename)}${label}${chunks.length > 1 ? ` · Section ${index + 1}` : ""}`,
+          question: "", answer: "", content: chunk, category: "Local source",
           images: index === 0 ? pictures.slice(0, 8) : [],
           origin: { path: filename, section: sectionIndex + 1, chunk: index + 1, ...section.origin },
         });
@@ -279,8 +279,8 @@ export async function importLocal(inputs) {
       for (const [index, picture] of pictures.slice(8).entries()) {
         sources.push({
           id: idFor(`${filename}:${sectionIndex}:image:${index + 9}`), kind: "image",
-          title: `${path.basename(filename)} · ${section.label || "文档"} 配图 ${index + 9}`,
-          question: "", answer: "", content: "来自原文档的配图，可与相应正文一起选择。", category: "本地素材", images: [picture],
+          title: `${path.basename(filename)} · ${section.label || "Document"} · Image ${index + 9}`,
+          question: "", answer: "", content: "Image from the source document. Select it with the corresponding text if needed.", category: "Local source", images: [picture],
           origin: { path: filename, section: sectionIndex + 1, image: index + 9, ...section.origin },
         });
       }
@@ -302,7 +302,7 @@ export async function importLocal(inputs) {
           sources.push(...parsed.sources);
           warnings.push(...parsed.warnings);
           packages.push({ name: parsed.name, count: parsed.sources.length, description: parsed.description });
-        } catch (error) { warnings.push(`${path.basename(directory)} 卡包读取失败：${error.message}`); }
+        } catch (error) { warnings.push(`${path.basename(directory)} card package could not be read: ${error.message}`); }
       }
     } catch (error) { warnings.push(`${input}：${error.message}`); continue; }
     for (const filename of files) {
@@ -314,7 +314,7 @@ export async function importLocal(inputs) {
         const isDocument = documentExtensions.has(extension);
         const limit = isImage ? localImportLimits.imageMB : isDocument ? localImportLimits.documentMB : localImportLimits.textMB;
         if ((await fs.stat(filename)).size > limit * 1024 * 1024)
-          throw new Error(`文件超过 ${limit} MB，请压缩或拆分后导入`);
+          throw new Error(`The file exceeds ${limit} MB. Compress it or split it before importing.`);
         if (isImage) {
           addSections(filename, [{ content: "", images: [await image(filename)] }], true);
         } else if (isDocument) {
@@ -324,12 +324,12 @@ export async function importLocal(inputs) {
             const normalized = [];
             for (const picture of section.images || []) {
               try { normalized.push(await image(picture)); }
-              catch (error) { warnings.push(`${path.basename(filename)} 一张配图未读取：${error.message}`); }
+              catch (error) { warnings.push(`${path.basename(filename)} has an image that could not be read: ${error.message}`); }
             }
             section.images = normalized;
           }
           if (!(result.sections || []).some((section) => section.content?.trim() || section.images?.length))
-            throw new Error("没有提取到可用文字或图片，请确认文档非空且未加密");
+            throw new Error("No text or images could be extracted. Check that the document is nonempty and unlocked.");
           addSections(filename, result.sections, false);
         } else {
           const raw = decodeText(await fs.readFile(filename), warnings, filename);
@@ -339,18 +339,18 @@ export async function importLocal(inputs) {
             const referenced = await localImage(path.dirname(filename), match[1] || match[2]);
             if (referenced) {
               try { pictures.push(await image(referenced)); }
-              catch (error) { warnings.push(`${path.basename(filename)} 引用的图片未读取：${error.message}`); }
-            } else warnings.push(`文档 ${path.basename(filename)} 引用的图片未读取 ${match[1] || match[2]}`);
+              catch (error) { warnings.push(`${path.basename(filename)} has a referenced image that could not be read: ${error.message}`); }
+            } else warnings.push(`Could not read an image referenced by ${path.basename(filename)}: ${match[1] || match[2]}`);
           }
-          if (!content && !pictures.length) throw new Error("文件为空，未导入空白素材");
+          if (!content && !pictures.length) throw new Error("The file is empty.");
           addSections(filename, [{ content, images: pictures }], false);
         }
       } catch (error) {
         if(error.feature)throw error;
-        warnings.push(`${path.basename(filename)} 导入失败：${error.message}`);
+        warnings.push(`${path.basename(filename)} could not be imported: ${error.message}`);
       }
     }
   }
-  if (!sources.length) throw new Error(`没有成功导入素材。${warnings.slice(0, 4).join("；") || `支持 ${localFormatSummary}`}`);
+  if (!sources.length) throw new Error(`Could not import any material. ${warnings.slice(0, 4).join("; ") || `Supported formats: ${localFormatSummary}`}`);
   return { mode: "local", inputPaths: roots, sources, warnings, packages };
 }

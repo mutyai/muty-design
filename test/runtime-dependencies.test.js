@@ -15,13 +15,13 @@ import {
   DependencyNeeded,
 } from "../server/runtime-dependencies.js";
 const exec = promisify(execFile);
-test("按文件类型检查解析库；非文档不要求解析库", () => {
+test("Parser dependencies depend on the document type", () => {
   assert.deepEqual(pythonModules("Report.PDF"), ["pypdf"]);
   assert.deepEqual(pythonModules("deck.pptx"), ["pptx"]);
   assert.deepEqual(pythonModules("notes.docx"), ["docx"]);
   assert.deepEqual(pythonModules("photo.jpg"), []);
 });
-test("已有 Python 按需验证并缓存，不重复执行每条资料的环境检查", async () => {
+test("Existing Python checks run on demand and are cached", async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "muty-probe-")),
     bin = path.join(tmp, "python3"),
     log = path.join(tmp, "calls");
@@ -36,14 +36,14 @@ test("已有 Python 按需验证并缓存，不重复执行每条资料的环境
     assert.equal(await findPython(["pypdf"]), bin);
     assert.equal(await findPython(["pypdf"]), bin);
     assert.equal((await fs.readFile(log, "utf8")).trim(), "checked");
-    await assert.rejects(findPython(["not-a-parser"]), /无效/);
+    await assert.rejects(findPython(["not-a-parser"]), {message:"Invalid document parser component"});
   } finally {
     if (before === undefined) delete process.env.CONTENT_STUDIO_PYTHON;
     else process.env.CONTENT_STUDIO_PYTHON = before;
     await fs.rm(tmp, { recursive: true, force: true });
   }
 });
-test("首页、暂存附件、读取作品不检测浏览器；绘图探测失败会关闭进程并返回准备入口", async () => {
+test("Opening and staging work avoid probing the browser and failed render probes close cleanly", async () => {
   const original = chromium.launch;
   let launches = 0,
     closed = 0;
@@ -72,7 +72,7 @@ test("首页、暂存附件、读取作品不检测浏览器；绘图探测失�
     chromium.launch = original;
   }
 });
-test("取消准备会终止整个安装进程组，防止后台继续下载", async () => {
+test("Cancelling setup terminates the installation process group", async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "muty-cancel-")),
     marker = path.join(tmp, "late-write"),
     controller = new AbortController();
@@ -100,7 +100,7 @@ test("取消准备会终止整个安装进程组，防止后台继续下载", as
   }
 });
 test(
-  "启动器在系统无 Node 时使用分发包运行环境，且不提前准备 Python/浏览器",
+  "The launcher uses the bundled Node runtime without preparing optional components",
   { skip: process.platform !== "darwin" },
   async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "muty-bootstrap-"));

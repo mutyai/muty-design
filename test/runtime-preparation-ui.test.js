@@ -11,7 +11,7 @@ const src = await fs.readFile("web/app.js", "utf8"),
   );
 function setup(handler) {
   const { document } = parseHTML(
-    "<html><body><textarea>原创作内容</textarea></body></html>",
+    "<html><body><textarea>Original brief</textarea></body></html>",
   );
   const create = document.createElement.bind(document);
   document.createElement = (tag) => {
@@ -49,7 +49,7 @@ function setup(handler) {
   return { api, document, calls, timers };
 }
 const tick = () => new Promise((r) => setImmediate(r));
-test("组件准备完成后复用原请求，阶段进度真实显示，输入保持原样", async () => {
+test("Completing component setup retries the original request and preserves the input", async () => {
   let ready = false;
   const ui = setup(({ action }) =>
     action === "generate"
@@ -60,15 +60,15 @@ test("组件准备完成后复用原请求，阶段进度真实显示，输入�
         ? { data: { id: "job" } }
         : {
             data: ready
-              ? { status: "completed", message: "已就绪", progress: {} }
+              ? { status: "completed", message: "Ready", progress: {} }
               : {
                   status: "running",
-                  message: "正在下载",
+                  message: "Downloading",
                   progress: { downloadedBytes: 10, totalBytes: 100 },
                 },
           },
   );
-  const pending = ui.api("generate", { idea: "当前想法", paths: ["/doc.pdf"] });
+  const pending = ui.api("generate", { idea: "Current idea", paths: ["/doc.pdf"] });
   await tick();
   const d = ui.document.querySelector("dialog");
   assert.ok(d);
@@ -79,13 +79,13 @@ test("组件准备完成后复用原请求，阶段进度真实显示，输入�
   await ui.timers.shift()();
   assert.equal(await pending, "done");
   assert.equal(ui.document.querySelector("dialog"), null);
-  assert.equal(ui.document.querySelector("textarea").textContent, "原创作内容");
+  assert.equal(ui.document.querySelector("textarea").textContent, "Original brief");
   assert.equal(
     JSON.stringify(ui.calls[0].args),
     JSON.stringify(ui.calls.at(-1).args),
   );
 });
-test("取消会停止后台准备且不重发生成请求；失败可在原弹窗重试", async () => {
+test("Cancellation stops setup without retrying generation, and failures can retry in place", async () => {
   let fail = true;
   const ui = setup(({ action }) =>
     action === "generate"
@@ -97,19 +97,19 @@ test("取消会停止后台准备且不重发生成请求；失败可在原弹�
           : {
               data: {
                 status: fail ? "failed" : "running",
-                message: "下载失败，请重试",
+                message: "Download failed. Try again.",
                 progress: {},
               },
             },
   );
   const pending = ui.api("generate");
-  const rejected = assert.rejects(pending, /取消/);
+  const rejected = assert.rejects(pending, /\u53d6\u6d88/);
   await tick();
   const d = ui.document.querySelector("dialog"),
     button = d.querySelector("[data-start]");
   await button.onclick();
   await tick();
-  assert.equal(button.textContent, "重试");
+  assert.equal(button.textContent, "\u91cd\u8bd5");
   assert.equal(button.disabled, false);
   fail = false;
   await button.onclick();
@@ -118,13 +118,13 @@ test("取消会停止后台准备且不重发生成请求；失败可在原弹�
   await rejected;
   assert.ok(ui.calls.some((c) => c.action === "dependency_cancel"));
   assert.equal(ui.calls.filter((c) => c.action === "generate").length, 1);
-  assert.equal(ui.document.querySelector("textarea").textContent, "原创作内容");
+  assert.equal(ui.document.querySelector("textarea").textContent, "Original brief");
 });
 
-test('批量附件取消一次准备后停止读取队列，不为每份附件重复弹窗，附件可重试',async()=>{
- const state={idea:'原想法',imports:[{stageId:'first',status:'queued',args:{paths:['/first.pdf']}},{stageId:'second',status:'queued',args:{paths:['/second.pdf']}}]};let calls=0;
- const context=vm.createContext({...chineseUI,state,refreshCollection(){},activeSources:()=>[],api:async()=>{calls++;throw Object.assign(Error('准备取消'),{code:'DEPENDENCY_CANCELLED'});}});
+test('Cancelling batch setup stops the queue and leaves attachments available for retry',async()=>{
+ const state={idea:'Original idea',imports:[{stageId:'first',status:'queued',args:{paths:['/first.pdf']}},{stageId:'second',status:'queued',args:{paths:['/second.pdf']}}]};let calls=0;
+ const context=vm.createContext({...chineseUI,state,refreshCollection(){},activeSources:()=>[],api:async()=>{calls++;throw Object.assign(Error('Setup was cancelled'),{code:'DEPENDENCY_CANCELLED'});}});
  const queue=src.slice(src.indexOf('async function processMaterialQueue()'),src.indexOf('async function receiveDroppedFiles('));
  await vm.runInContext('let processingMaterials=false;'+queue+';processMaterialQueue()',context);
- assert.equal(calls,1);assert.equal(state.imports[0].status,'failed');assert.equal(state.imports[1].status,'attached');assert.equal(state.idea,'原想法');
+ assert.equal(calls,1);assert.equal(state.imports[0].status,'failed');assert.equal(state.imports[1].status,'attached');assert.equal(state.idea,'Original idea');
 });

@@ -1,21 +1,21 @@
 ObjC.import('Cocoa');
 
-function createPicker(kind) {
+function createPicker(kind, title, prompt) {
   var panel = $.NSOpenPanel.openPanel;
   panel.canChooseFiles = kind !== 'folder';
   panel.canChooseDirectories = kind !== 'files';
   panel.allowsMultipleSelection = true;
   panel.canCreateDirectories = false;
   panel.treatsFilePackagesAsDirectories = false;
-  panel.title = kind === 'files' ? '选择素材文件' : kind === 'folder' ? '选择素材文件夹' : '选择文件或文件夹';
-  panel.prompt = '添加';
+  panel.title = title || (kind === 'files' ? 'Choose source files' : kind === 'folder' ? 'Choose source folders' : 'Choose files or folders');
+  panel.prompt = prompt || 'Add';
   return panel;
 }
 
 function run(argv) {
   var describe = argv[0] === '--describe';
   var kind = argv[describe ? 1 : 0] || 'mixed';
-  var panel = createPicker(kind);
+  var panel = createPicker(kind, describe ? undefined : argv[1], describe ? undefined : argv[2]);
   if (describe) return JSON.stringify({
     canChooseFiles: Boolean(panel.canChooseFiles),
     canChooseDirectories: Boolean(panel.canChooseDirectories),

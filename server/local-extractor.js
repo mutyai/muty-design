@@ -10,7 +10,7 @@ const execute = promisify(execFile);
 export async function localPython(required=[]) {
   const {findPython,DependencyNeeded}=await import('./runtime-dependencies.js');
   const python=await findPython(required);if(python)return python;
-  throw new DependencyNeeded('python','首次读取此类文档需要准备解析组件');
+  throw new DependencyNeeded('python','document_parser_required');
 }
 
 export async function extractionDirectory(filename) {
@@ -39,8 +39,8 @@ export async function extractDocument(filename) {
     await fs.rename(temporary, cached);
     return result;
   } catch (error) {
-    if (error.killed) throw new Error("解析超时，请拆分文档或选择更小的文件");
-    if (error.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") throw new Error("文档内容过多，请拆分文件后导入");
+    if (error.killed) throw new Error("document_parsing_timed_out");
+    if (error.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") throw new Error("document_exceeds_import_capacity");
     throw error;
   }
 }
@@ -56,7 +56,7 @@ export async function normalizeLocalImage(filename) {
   } catch {
     const result = await extractDocument(filename);
     const image = result.sections?.[0]?.images?.[0];
-    if (!image) throw new Error("图片无法解码，请确认文件完整或另存为 PNG/JPEG 后重试");
+    if (!image) throw new Error("image_could_not_be_decoded");
     await sharp(image).rotate().resize(2400, 2400, { fit: "inside", withoutEnlargement: true }).png().toFile(output);
     return output;
   }

@@ -47,7 +47,7 @@ export function repairTemplateTextRegions(canvas,slots){
   // A prose-only page needs a real title region, rather than treating the prose as a title.
   if(changed&&!slots.some(s=>s.field==='title')){
     const o=prose[0],b=box(o),height=100,top=Math.max(70,b.y-height-30);
-    const heading={type:'Textbox',id:randomUUID(),name:'页面标题',originX:'left',originY:'top',left:b.x,top,width:Math.min(940,b.w),height,scaleX:1,scaleY:1,angle:0,text:'',fontSize:48,fontFamily:o.fontFamily,fill:o.fill,lineHeight:1.2,styles:[],binding:'title',role:'title'};
+    const heading={type:'Textbox',id:randomUUID(),name:'page_title',originX:'left',originY:'top',left:b.x,top,width:Math.min(940,b.w),height,scaleX:1,scaleY:1,angle:0,text:'',fontSize:48,fontFamily:o.fontFamily,fill:o.fill,lineHeight:1.2,styles:[],binding:'title',role:'title'};
     canvas.objects.push(heading);assign(heading,'title');
   }
   // Imported pages often contain several prose blocks but only one declared body slot.

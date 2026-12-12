@@ -38,7 +38,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
       .replace('    await ensureCanvas();\n    return runtime', '    await new Promise(resolve=>setTimeout(resolve,180));\n    await ensureCanvas();\n    return runtime'),
     'canvas-fonts.js':(await readFile(new URL('../web/canvas-fonts.js',import.meta.url),'utf8'))
       .replace('const priorityFonts = [', "const priorityFonts = [['Muty Missing Family', 'english', 'ArialMT'],"),
-    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationProgressMarkup,applyStudioHostLocale,studioLanguageEvent};',
+    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,simplifiedChineseLanguageName,bindStudioLanguagePicker,studioProgressText,studioCreationProgressMarkup,applyStudioHostLocale,studioLanguageEvent};',
   };
   const paths={
     'mcp-app.js':'node_modules/@modelcontextprotocol/ext-apps/dist/src/app-with-deps.js',
@@ -140,7 +140,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
           return {content:[],_meta:{data:{asset:{...asset,ref:{kind:'source',sourceId:asset.id,imageIndex:0}},project:{revision:2,sources:[]}}}};
         }
         if(payload.action==='template_restyle_check' && testState.templateUnavailable){
-          return {isError:true,content:[{type:'text',text:'这套模板的可编辑文件暂时无法读取，请选择其他模板。'}]};
+          return {isError:true,content:[{type:'text',text:'the_editable_file_for_this_template_is_unavailable'}]};
         }
         if(payload.action==='template_thumbnail')return {content:[],_meta:{data:{previewImage:'data:image/webp;base64,AAAA'}}};
         if(action==='work_preview')await firstPreview.promise;
@@ -468,7 +468,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
   await stage.focus();
   await stage.press('ArrowRight');
   await stage.press('Enter');
-  await page.keyboard.insertText('航天员 Editable locked title');
+  await page.keyboard.insertText('\u822a\u5929\u5458 Editable locked title');
   await page.keyboard.press('Escape');
   const doc=await stage.evaluate(()=>{
     const editor=window.testEditor;
@@ -477,7 +477,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
   });
   const savedTitle=normalizeCanvasDocument(doc).objects.find(o=>o.id===initial.id);
   assert.ok(savedTitle.layoutLocked);
-  assert.equal(savedTitle.text,'航天员 Editable locked title');
+  assert.equal(savedTitle.text,'\u822a\u5929\u5458 Editable locked title');
   for(const key of ['left','top','width','fontSize'])assert.equal(savedTitle[key],initial[key]);
 
   await frame.getByRole('button',{name:'Unlock layout',exact:true}).click();
@@ -494,7 +494,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
     assert.equal(await frame.locator('[data-font="Arial"]').count(),1);
     assert.equal(await frame.locator('[data-font="PingFang SC"]').count(),0);
   }
-  await search.fill('日本語');
+  await search.fill('\u65e5\u672c\u8a9e');
   assert.equal(await frame.locator('[data-font="Arial"]').count(),0);
   await frame.locator('[data-cs="drawer-close"]').click();
   assert.equal(await fontPicker.inputValue(),'Songti SC');

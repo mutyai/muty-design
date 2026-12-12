@@ -13,7 +13,7 @@ export async function canvasScripts() {
 }
 // A browser per render batch is closed in finally, including failed and cancelled exports.
 export async function renderCanvasPages(project, slides, outputs, {width:requestedWidth,resolveAsset=ref=>canvasAsset(project,ref),animationOutputs=[]}={}) {
-  if(requestedWidth!==undefined&&(!Number.isInteger(requestedWidth)||requestedWidth<160||requestedWidth>MAX_CANVAS_EDGE))throw Error('渲染宽度无效');
+  if(requestedWidth!==undefined&&(!Number.isInteger(requestedWidth)||requestedWidth<160||requestedWidth>MAX_CANVAS_EDGE))throw Error('invalid_render_width');
   const browser = await launchRenderBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1440 }, deviceScaleFactor: 1 });
@@ -63,7 +63,7 @@ export async function renderCanvasPages(project, slides, outputs, {width:request
       if(outputs[i])await fs.writeFile(outputs[i],Buffer.from(data.split(',')[1],'base64'));
       if(animationOutputs[i]){
         const duration=await page.evaluate(()=>canvasRuntime.motionDuration(exportCanvas));
-        if(!duration)throw Error('画布动效缺少可播放帧');
+        if(!duration)throw Error('animation_has_no_playable_frames');
         const motionWidth=Math.min(width,720),height=Math.round(motionWidth*doc.height/doc.width);
         const cycle=Math.min(duration,10000),frameCount=Math.max(2,Math.ceil(cycle*12/1000));
         const delay=Math.round(cycle/frameCount),frames=[];
@@ -100,10 +100,10 @@ export async function fitTemplateDocuments(pages) {
           const o=nodes.find(o=>o.id===slot.objectId);if(!o||!o.text)continue;
           const {type,styles,...options}=o;
           const text=new fabric.Textbox(o.text,{...options,styles:fabric.util.stylesFromArray(styles||[],o.text),objectCaching:false}),maxHeight=slot.height||o.height,min=slot.minFontSize||(slot.field==='source'?8:slot.field==='title'?36:slot.field==='body'?24:16);
-          const orphan=()=>text.textLines.some((line,i)=>text._styleMap?.[i]?.offset>0&&(/^[，。！？、；：）》】〉」』…,.!?;:)\]}]+$/.test(line.trim())||slot.minLastLine&&line.trim().length<slot.minLastLine));
+          const orphan=()=>text.textLines.some((line,i)=>text._styleMap?.[i]?.offset>0&&(/^[\uff0c\u3002\uff01\uff1f\u3001\uff1b\uff1a\uff09\u300b\u3011\u3009\u300d\u300f…,.!?;:)\]}]+$/.test(line.trim())||slot.minLastLine&&line.trim().length<slot.minLastLine));
           while((text.height>maxHeight+1||orphan())&&text.fontSize>min){const next=Math.max(min,text.fontSize-1),ratio=next/text.fontSize;for(const row of Object.values(text.styles))for(const style of Object.values(row))if(style.fontSize)style.fontSize*=ratio;text.set('fontSize',next);text.initDimensions();}
           o.fontSize=text.fontSize;o.height=text.height;o.styles=fabric.util.stylesToArray(text.styles,text.text);
-          if(text.height>maxHeight+2)page.warnings.push({objectId:o.id,field:slot.field,severity:'error',message:`${slot.field==='title'?'标题':slot.field==='body'?'正文':'文字'}超过可读排版范围，请换一个文字容量更大的模板或缩短内容。`});
+          if(text.height>maxHeight+2)page.warnings.push({objectId:o.id,field:slot.field,severity:'error',message:slot.field==='title'?'template_title_overflow':slot.field==='body'?'template_body_overflow':'template_text_overflow'});
           text.dispose();
         }
       }return pages;

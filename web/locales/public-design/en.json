@@ -1,0 +1,172 @@
+{
+  "labels": {
+    "overview": "Overview",
+    "social": "Social posts",
+    "canvas": "Canvas editor",
+    "open": "Open design workspace",
+    "templates": "Browse templates",
+    "plans": "Membership plans",
+    "details": "What you can make",
+    "workflow": "How it works",
+    "support": "Support",
+    "privacy": "Privacy",
+    "visualAlt": "Three editable pages from a Muty Design pottery workshop carousel template",
+    "nav": "Product navigation",
+    "related": "Explore Muty Design",
+    "channelHeading": "Design formats for 12 social channels",
+    "channelLead": "Choose a canvas preset for your channel, then export images or a PDF to upload. These are starting formats available in Muty Design.",
+    "languageName": "English"
+  },
+  "pages": {
+    "overview": {
+      "title": "Muty Design by Muty AI | AI Design for Posts & Slides",
+      "heading": "AI design for posts, carousels, and presentations",
+      "lead": "Muty Design is Muty AI’s browser-based design workspace. Turn an idea into copy, illustrations, and editable pages for social media, marketing campaigns, and presentations.",
+      "features": [
+        [
+          "AI-assisted design",
+          "Draft an outline from a brief, review the copy and illustration ideas, and generate an editable design. Adjust text, images, and layout on the canvas."
+        ],
+        [
+          "Design with or without AI",
+          "Start with a blank canvas or an editable template for manual design. Connect a local AI terminal, use your own API key, or choose Muty AI on a paid plan."
+        ],
+        [
+          "Create for multiple channels",
+          "Prepare Instagram carousels, LinkedIn PDF posts, TikTok photo posts, YouTube thumbnails, and more. Export images, multi-page PDFs, or PowerPoint files on supported canvas sizes."
+        ]
+      ],
+      "steps": [
+        [
+          "Choose a starting point",
+          "Write a brief, open a template, or start with a blank canvas."
+        ],
+        [
+          "Make the design yours",
+          "Review the outline when using AI, then edit the pages on the canvas."
+        ],
+        [
+          "Export for your channel",
+          "Choose the format that fits your publishing or presentation workflow."
+        ]
+      ]
+    },
+    "social": {
+      "title": "AI Social Media Post & Carousel Maker | Muty Design",
+      "description": "Create social media graphics for Instagram, LinkedIn, TikTok, YouTube, and more. Make editable carousels, covers, and marketing posts with Muty Design.",
+      "heading": "Create marketing posts and social media carousels",
+      "lead": "Plan campaign copy, create illustrations, and edit every page. Make Instagram carousels, LinkedIn PDF posts, TikTok photo posts, and YouTube thumbnails from the same workspace.",
+      "features": [
+        [
+          "Product launches and offers",
+          "Give the cover a clear promise, use the following pages for benefits or examples, and end with a call to action. Update the offer or headline on the editable canvas."
+        ],
+        [
+          "How-to and educational carousels",
+          "Break an idea into steps, review the copy and illustration suggestions for each slide, and change page order before export."
+        ],
+        [
+          "Adapt one campaign to several formats",
+          "Reuse campaign copy and artwork across portrait posts, Stories, and wide thumbnails. Review each new layout before exporting images or a multi-page PDF."
+        ]
+      ],
+      "steps": [
+        [
+          "Describe the campaign",
+          "Include the audience, product or topic, intended channel, and the action readers should take."
+        ],
+        [
+          "Edit the story page by page",
+          "Review the sequence, refine the cover and supporting pages, and add your own imagery or use AI illustrations."
+        ],
+        [
+          "Check the format and export",
+          "Preview the page order and export in a format your publishing channel accepts."
+        ]
+      ]
+    },
+    "canvas": {
+      "title": "Online Marketing Canvas Editor & Resize Tool | Muty Design",
+      "heading": "Edit and resize your marketing canvas",
+      "lead": "Build multi-page designs in an online canvas editor. Refine text and image layers, adapt a design to different channel sizes, and export it as images, PDF, or PowerPoint.",
+      "features": [
+        [
+          "Edit individual elements",
+          "Change headlines, fonts, photos, and shapes on each page. Use alignment and layer controls, crop or replace images, and rearrange pages from the thumbnail strip."
+        ],
+        [
+          "Adapt a layout to a new aspect ratio",
+          "Use square (1:1), portrait (3:4 or 4:5), vertical (9:16), or wide (16:9) formats. After resizing, adjust the layout by hand or use AI to reflow the current page or whole design."
+        ],
+        [
+          "Export the format you need",
+          "Download images for social posts or a multi-page PDF for sharing. Export to PowerPoint when all pages use the same supported ratio. Some PowerPoint layers are exported as images."
+        ]
+      ],
+      "steps": [
+        [
+          "Open a design",
+          "Start from a template, a blank canvas, or a design generated from an outline."
+        ],
+        [
+          "Choose your channel size",
+          "Set the canvas aspect ratio and inspect placements and margins page by page."
+        ],
+        [
+          "Check your export",
+          "Confirm the page order and choose an image, PDF, or PowerPoint export."
+        ]
+      ]
+    }
+  },
+  "channels": {
+    "Instagram": {
+      "name": "Instagram",
+      "description": "Portrait posts, square carousels, Stories and Reels covers."
+    },
+    "LinkedIn": {
+      "name": "LinkedIn",
+      "description": "Multi-page PDF posts and square or wide feed graphics."
+    },
+    "TikTok": {
+      "name": "TikTok",
+      "description": "Full-screen photo posts, video covers, and square graphics."
+    },
+    "YouTube": {
+      "name": "YouTube",
+      "description": "Video thumbnails, Shorts covers, and square Community graphics."
+    },
+    "Facebook": {
+      "name": "Facebook",
+      "description": "Portrait, square, and wide feed graphics, plus Stories."
+    },
+    "Pinterest": {
+      "name": "Pinterest",
+      "description": "Portrait image Pins, square Pins, and full-screen inspiration graphics."
+    },
+    "X": {
+      "name": "X",
+      "description": "Wide, square, or portrait images for posts."
+    },
+    "WhatsApp": {
+      "name": "WhatsApp",
+      "description": "Status graphics and square images for chats."
+    },
+    "Xiaohongshu (RED)": {
+      "name": "Xiaohongshu (RED)",
+      "description": "Photo notes, covers, and tall graphics."
+    },
+    "Douyin": {
+      "name": "Douyin",
+      "description": "Vertical photo posts, covers, and product graphics."
+    },
+    "WeChat": {
+      "name": "WeChat",
+      "description": "Official Account covers, Moments graphics, and article illustrations."
+    },
+    "Bilibili": {
+      "name": "Bilibili",
+      "description": "Video covers, widescreen title cards, and square feed graphics."
+    }
+  }
+}

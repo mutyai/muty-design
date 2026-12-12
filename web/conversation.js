@@ -64,7 +64,7 @@ function render(){
   const progressTitle=studioText("muty_design_creation_progress");
   document.title=progressTitle;
   card.setAttribute('aria-label',progressTitle);
-  card.innerHTML=`<header><span class="brand" aria-hidden="true">M</span><div><h1>${escape(d?.title||'Muty Design')}</h1><p class="status" role="status">${escape(studioProgressText(d?.previewPending&&!failed?"complete":d?.message,d?.phase)||(initialized?studioText("waiting_for_progress"):studioText("connecting")))}</p></div>${studioLanguageButton()}</header>
+  card.innerHTML=`<header><span class="brand" aria-hidden="true">M</span><div><h1>${escape(d?.title||'Muty Design')}</h1><p class="status" role="status">${escape(studioProgressText(d?.previewPending&&!failed?"complete":d?.message,d?.phase,d?.messageValues)||(initialized?studioText("waiting_for_progress"):studioText("connecting")))}</p></div>${studioLanguageButton()}</header>
     ${d?.workId?studioCreationProgressMarkup({stage:d.creationStage,running:d.status==='running',completedPages:d.completedPages,pageCount:d.progressPageCount}):''}
     ${d?.previewPending?`<p class="hint" role="status">${studioHtml("preparing_the_preview")}</p>`:''}
     ${d?.pageStates?.length?`<div class="page-states">${d.pageStates.map((p,i)=>`<span>${studioHtml("page_page",{page:i+1})} · ${escape(({queued:studioText("queued"),layout:studioText("designing"),measuring:studioText("fitting_text"),images:studioText("image_generation"),completed:studioText("complete_2"),failed:studioText("generation_failed")})[p.phase]||studioText("queued"))}</span>`).join('')}</div>`:''}
