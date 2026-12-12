@@ -120,7 +120,7 @@ registerAppTool(
       query.set('step', step||'auto');
       if(entry.newWork) query.set('new','1');
       const url = `http://127.0.0.1:${runtime.port}/?${query}#token=${runtime.token}`;
-      return {content:[{type:'text',text:'Muty Design进度与作品预览已就绪。用户点击卡片中的「编辑」后进入右侧工作台。'},{type:'text',text:JSON.stringify({url,entry})}],structuredContent:{url,dataRoot,entry}};
+      return {content:[{type:'text',text:'The Muty Design card is ready. Choose Edit on the card to open the workbench.'},{type:'text',text:JSON.stringify({url,entry})}],structuredContent:{url,dataRoot,entry}};
     } catch(e) {
       return {...failure(e),structuredContent:{entry:{view:'error',workId,taskId,step,error:e.message}}};
     }
