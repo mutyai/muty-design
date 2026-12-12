@@ -1,0 +1,4 @@
+// Applies to reader-facing copy across both Codex plugins and local generation.
+export const creationDirection = 'Default to a platform-neutral editable post. Apply platform conventions only when the user explicitly names a publishing platform. Do not infer a platform from the topic, aspect ratio, language, or reference material. Write titles, body copy, notes, and tags in the language the user explicitly requests for the work. Otherwise use the main language of the creative brief, regardless of the interface language, tool instructions, or source material. Keep any copy the user asks to preserve verbatim.';
+
+export const revisionDirection = 'When revising an existing design, preserve the language of its copy and the explicitly selected publishing platform unless the user asks to change them.';

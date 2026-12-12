@@ -17,7 +17,7 @@ import {projectDir} from './store.js';
 import sharp from 'sharp';
 import {addOutlineImages} from './outline-images.js';
 import {outlinePageInstruction} from './creation-page-count.js';
-import {creationDirection,revisionDirection} from './creation-direction.js';
+import {creationDirection,revisionDirection} from '../cloud/creation-direction.js';
 export const outlinePageSchema=z.object({expression:z.enum(['editorial','comparison','flow','list','photo','illustration']),visual:z.string().max(1200),markdown:z.string().max(3000).optional()});
 export const outlineSchema=z.object({draft:draftSchema,pages:z.array(outlinePageSchema).min(1).max(MAX_GENERATED_PAGES),stage:z.enum(['editing','design','done']).default('editing'),style:z.string().max(2000).default(''),templateId:z.string().max(150).default('magazine'),method:z.enum(['template','ai']).default('template')});
 export function validateOutline(project,input){const outline=outlineSchema.parse(input);if(outline.pages.length!==outline.draft.slides.length)throw Error('大纲页数与画面要求不一致');validateSources(project,outline.draft);return outline;}

@@ -1,4 +1,4 @@
-import {creationDirection} from './creation-direction.js';
+import {creationDirection} from '../cloud/creation-direction.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';

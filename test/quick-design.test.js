@@ -41,10 +41,10 @@ test('quick planning keeps the original language and platform requirements in th
   const inspected=new Error('Model request inspected');
   await assert.rejects(renderQuickDesign(project,undefined,{runner:async ({prompt})=>{
    const [instructions,input]=prompt.split('\n');
-   assert.match(instructions,/默认制作通用的可编辑图文/);
-   assert.match(instructions,/仅在用户明确指定发布平台时/);
-   assert.match(instructions,/优先使用用户明确指定的作品语言；未指定时使用创作请求的主要语言/);
-   assert.doesNotMatch(instructions,/小红书/);
+   assert.match(instructions,/platform-neutral editable post/);
+   assert.match(instructions,/only when the user explicitly names a publishing platform/);
+   assert.match(instructions,/language the user explicitly requests.*Otherwise use the main language of the creative brief/);
+   assert.doesNotMatch(instructions,/小红书|Xiaohongshu/i);
    assert.equal(JSON.parse(input).request,request);
    throw inspected;
   }}),error=>error===inspected);

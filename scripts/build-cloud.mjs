@@ -37,6 +37,7 @@ for (const [from, to] of Object.entries({
   'cloud/browser-models.js': 'browser-models.js',
   'cloud/artwork-plan.js':'artwork-plan.js',
   'cloud/browser-workflow.js': 'browser-workflow.js',
+  'cloud/creation-direction.js': 'creation-direction.js',
   'node_modules/jszip/dist/jszip.min.js': 'zip.js',
   'node_modules/pptxgenjs/dist/pptxgen.bundle.js': 'powerpoint.js',
   'node_modules/jspdf/dist/jspdf.umd.min.js': 'pdf.js',
@@ -65,7 +66,7 @@ await Promise.all([
 
 const studio = await widgetAssets({ externalLocalization: true });
 await Promise.all([
-  fs.writeFile('cloud-dist/locale-runtime.js', await localizationScript()+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText};'),
+  fs.writeFile('cloud-dist/locale-runtime.js', await localizationScript()+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationStagesMarkup,studioDirectCreationStages,applyStudioHostLocale,studioLanguageEvent};'),
   fs.writeFile('cloud-dist/studio.js', studio.module),
   fs.writeFile('cloud-dist/studio.css', studio.css),
 ]);

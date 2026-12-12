@@ -5,7 +5,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { runCodexJson } from './codex-runner.js';
-import {revisionDirection} from './creation-direction.js';
+import {revisionDirection} from '../cloud/creation-direction.js';
 import { inside } from './paths.js';
 import { normalizeCanvasDocument, canvasObjects } from './canvas-document.js';
 import { templateDocument, imageNode } from './canvas-templates.js';

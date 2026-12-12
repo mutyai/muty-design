@@ -37,7 +37,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
       .replace('    await ensureCanvas();\n    return runtime', '    await new Promise(resolve=>setTimeout(resolve,180));\n    await ensureCanvas();\n    return runtime'),
     'canvas-fonts.js':(await readFile(new URL('../web/canvas-fonts.js',import.meta.url),'utf8'))
       .replace('const priorityFonts = [', "const priorityFonts = [['Muty Missing Family', 'english', 'ArialMT'],"),
-    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText};',
+    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationStagesMarkup,studioDirectCreationStages,applyStudioHostLocale,studioLanguageEvent};',
   };
   const paths={
     'mcp-app.js':'node_modules/@modelcontextprotocol/ext-apps/dist/src/app-with-deps.js',
@@ -162,7 +162,9 @@ test('cloud result previews finished pages and opens a connected editor only aft
         document.querySelector('iframe').style.height=params.height+'px';
       }
       if (method==='ui/notifications/initialized') {
-        event.source.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:result},'*');
+        window.previewResult=result;
+        event.source.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-input-partial',
+          params:{arguments:{prompt:'Weekend guide'}}},'*');
       }
       if (id===undefined) return;
       try {
@@ -170,11 +172,23 @@ test('cloud result previews finished pages and opens a connected editor only aft
         event.source.postMessage({jsonrpc:'2.0',id,result},'*');
       } catch(error) {event.source.postMessage({jsonrpc:'2.0',id,error:{code:-32603,message:error.message}},'*');}
     });
-  },{structuredContent:{workId:id,title},_meta:{browserUrl:'https://design.example.invalid/design?work='+id+'&step=canvas'}});
+  },{structuredContent:{workId:id,title,creation:true},_meta:{browserUrl:'https://design.example.invalid/design?work='+id+'&step=canvas'}});
   await page.goto('http://127.0.0.1:'+server.address().port);
   const frame=page.frameLocator('iframe');
+  const progressStage=frame.locator('.stages [aria-current="step"]');
+  await progressStage.filter({hasText:'Organize Content'}).waitFor();
+  await page.evaluate(()=>document.querySelector('iframe').contentWindow.postMessage({
+    jsonrpc:'2.0',method:'ui/notifications/tool-input',params:{arguments:{prompt:'Weekend guide',designPlan:{title:'Weekend guide'}}},
+  },'*'));
+  await progressStage.filter({hasText:'Design Pages'}).waitFor();
+  await frame.locator('progress').waitFor();
+  await page.evaluate(()=>document.querySelector('iframe').contentWindow.postMessage({
+    jsonrpc:'2.0',method:'ui/notifications/tool-result',params:window.previewResult,
+  },'*'));
   const image=frame.locator('.preview img[src^="data:image/png"]');
   await image.waitFor();
+  assert.equal(await progressStage.textContent(),'Complete');
+  assert.equal(await frame.locator('progress').count(),0);
   const cover=await image.getAttribute('src');
   assert.equal(await frame.locator('#workbench').isVisible(),false);
   assert.deepEqual(testState.calls,['work_preview']);

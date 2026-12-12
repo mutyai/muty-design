@@ -1,4 +1,5 @@
 import {t} from './browser-i18n.js';
+import {creationDirection,revisionDirection} from './creation-direction.js';
 import {artworkInstruction,artworkKey,artworkPlan} from './artwork-plan.js';
 import {requestModel,artworkCapabilities} from './browser-models.js';
 
@@ -100,7 +101,7 @@ export async function browserWorkflow(input,settings,signal,{modelRequest=reques
     report(type==='outline'?{phase:'planning',message:'正在生成图文大纲…'}
       :{phase:'revising',message:'统一调整大纲'});
     const instruction=type==='outline'?pageCountInstruction:'Keep the current number of pages unless the author asks to change it.';
-    const response=await ask(`Write a social-media outline in the language of the brief. ${instruction}
+    const response=await ask(`Write an outline for an editable post. ${type==='outline'?creationDirection:revisionDirection} ${instruction}
 Use only the artwork field to decide what imagery to include. Reassess imagery against the current directions when revising.
 ${artworkInstruction}
 Available artwork capabilities: ${JSON.stringify(capabilities)}. ${capabilities.generate?'Plan new artwork when requested.':'Ignore requests for new images. Use supplied uploads or choose none. Describe typographic layout for text-only pages.'} Never switch to search to compensate for unavailable image generation.

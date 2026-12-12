@@ -58,7 +58,7 @@ function render(){
   if(openLanguageMenu){openLanguageMenu.ontoggle=event=>{if(event.newState==='closed'&&openLanguageMenu.isConnected)render();};return;}
   const d=state.data,images=d?.pages||[],current=images.find(p=>p.index===state.index)||images[0];
   if(current)state.index=current.index;
-  const stage=d?.stage??0,labels=(d?.stageNames||stageNames).map(label=>studioText(label));
+  const stage=d?.stage??0,labels=d?.stageNames||stageNames;
   const failed=['failed','cancelled','interrupted'].includes(d?.status);
   const ready=d?.editorReady===true && current;
   const destination=state.step==='outline'?studioText("edit_outline"):state.step==='export'?studioText("open_export"):studioText("edit");
@@ -67,7 +67,7 @@ function render(){
   document.title=progressTitle;
   card.setAttribute('aria-label',progressTitle);
   card.innerHTML=`<header><span class="brand" aria-hidden="true">M</span><div><h1>${escape(d?.title||'Muty Design')}</h1><p class="status" role="status">${escape(studioProgressText(d?.message,d?.phase)||(initialized?studioText("waiting_for_progress"):studioText("connecting")))}</p></div>${studioLanguageButton()}</header>
-    ${d?.workId?`<ol class="stages" aria-label="${studioHtml("creation_stages")}">${labels.map((label,i)=>`<li class="${i<stage?'done':''}" ${i===stage?'aria-current="step"':''}>${i<stage?'✓ ':''}${escape(label)}</li>`).join('')}</ol>`:''}
+    ${d?.workId?studioCreationStagesMarkup(labels,stage):''}
     ${d?.status==='running'?`<progress aria-label="${studioHtml("generating_pages")}"></progress>`:''}
     ${d?.pageStates?.length?`<div class="page-states">${d.pageStates.map((p,i)=>`<span>${studioHtml("page_page",{page:i+1})} · ${escape(({queued:studioText("queued"),layout:studioText("designing"),measuring:studioText("fitting_text"),images:studioText("image_generation"),completed:studioText("complete_2"),failed:studioText("generation_failed")})[p.phase]||studioText("queued"))}</span>`).join('')}</div>`:''}
     ${images.length?`<figure class="preview" tabindex="0" aria-label="${studioHtml("preview_use_the_left_and_right_arrow_keys")}">${editButton}<img src="${escape(current.dataUrl)}" alt="${studioHtml("preview_of_page_page",{page:current.index+1})}"><figcaption><div class="carousel-nav"><button data-prev aria-label="${studioHtml("previous_page")}" ${images.length<2?'disabled':''}>‹</button><span>${current.index+1} / ${d.pageCount||images.length}</span><button data-next aria-label="${studioHtml("next_page")}" ${images.length<2?'disabled':''}>›</button></div><div class="dots">${images.map(p=>`<button data-page="${p.index}" aria-label="${studioHtml("view_page_page",{page:p.index+1})}" aria-current="${p.index===current.index}"></button>`).join('')}</div></figcaption></figure>`:''}
@@ -156,4 +156,4 @@ window.addEventListener('pagehide',()=>clearTimeout(pollTimer));
 new ResizeObserver(()=>parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{height:editorVisible?760:Math.ceil(document.body.getBoundingClientRect().height)+16}},'*')).observe(document.body);
 document.title = studioText("muty_design_creation_progress");
 card.setAttribute('aria-label', document.title);
-try{const host=await rpc('ui/initialize',{appInfo:{name:'content-studio-progress',version:'0.2.0-rc.5'},appCapabilities:{availableDisplayModes:['inline','fullscreen']},protocolVersion:'2026-01-26'});hostModes=host?.hostContext?.availableDisplayModes||[];openExpandedView=host?.hostContext?.displayMode==='fullscreen';initialized=true;parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');render();if(state.request)void refresh();}catch(error){state.error=error.message;render();}
+try{const host=await rpc('ui/initialize',{appInfo:{name:'content-studio-progress',version:'0.2.0-rc.5'},appCapabilities:{availableDisplayModes:['inline','fullscreen']},protocolVersion:'2026-01-26'});applyStudioHostLocale(host?.hostContext?.locale);hostModes=host?.hostContext?.availableDisplayModes||[];openExpandedView=host?.hostContext?.displayMode==='fullscreen';initialized=true;parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');render();if(state.request)void refresh();}catch(error){state.error=error.message;render();}

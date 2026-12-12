@@ -1,6 +1,8 @@
 import {createMembershipService} from './membership-client.js';
 import {workbenchUrl} from './public-address.js';
-import {t} from './browser-i18n.js';
+import {t,setStudioLanguage} from './browser-i18n.js';
+import {applyStudioHostLocale,studioLanguageEvent,studioLanguageButton,bindStudioLanguagePicker,
+  studioCreationStagesMarkup,studioDirectCreationStages} from './locale-runtime.js';
 import {App} from './mcp-app.js';
 import {createStudioRenderer, startStudio} from './studio-browser.js';
 
@@ -23,7 +25,7 @@ window.mutyMembership=createMembershipService({user:account.user,request:remote,
 const previewRenderer = createStudioRenderer(remote, {stillOnly:true});
 let entry, browserUrl, title, work, index = 0, loadVersion = 0, renderVersion = 0;
 let mode = 'inline', opening = false, editor, editorStyles, editorEntry;
-let requestError = '', showBrowserFallback = false;
+let requestError = '', showBrowserFallback = false, creationStage = null, creating = false;
 const images = new Map();
 
 async function remote(action,payload={},signal){
@@ -51,6 +53,11 @@ function button(text, onClick, className) {
 }
 
 function renderCard() {
+  const openMenu=card.querySelector('.studio-language-menu:popover-open');
+  if (openMenu) {
+    openMenu.ontoggle=event=>{if(event.newState==='closed'&&openMenu.isConnected)renderCard();};
+    return;
+  }
   const version = ++renderVersion;
   const header = element('header');
   const brand = element('img','brand');
@@ -61,6 +68,22 @@ function renderCard() {
   heading.append(element('h1','',work?.title||title||'Muty Design'));
   header.append(brand,heading);
   card.replaceChildren(header);
+  header.insertAdjacentHTML('beforeend',studioLanguageButton());
+  bindStudioLanguagePicker(header.querySelector('.studio-language'),language=>{
+    setStudioLanguage(language);
+    card.querySelector('.studio-language')?.focus();
+  });
+  if (creationStage!==null) {
+    card.insertAdjacentHTML('beforeend',studioCreationStagesMarkup(studioDirectCreationStages,creationStage));
+    if (creating) {
+      const status=element('p','status',t(creationStage===0?'planning_pages':'designing_pages'));
+      status.setAttribute('role','status');
+      heading.append(status);
+      const progress=element('progress');
+      progress.setAttribute('aria-label',t('generating_pages'));
+      card.append(progress);
+    }
+  }
 
   const pages = work?.document.pages||[];
   const edit = button(t(opening?"opening":entry?.workId?"edit":"open_studio"),openEditor,'edit');
@@ -110,7 +133,7 @@ function renderCard() {
       if (images.get(pageIndex)===pending) images.delete(pageIndex);
       if (version===renderVersion) status.textContent=t("couldn_t_open_this_project");
     });
-  } else if (entry) {
+  } else if (entry&&!creating) {
     const actions = element('div','actions');
     actions.append(edit);
     if (entry.workId&&!requestError) heading.append(element('p','status',t("preparing_the_preview")));
@@ -138,6 +161,7 @@ async function loadPreview() {
     if (version!==loadVersion) return;
     if (result.revision!==work?.revision||result.id!==work?.id) images.clear();
     work = result;
+    if (creationStage!==null) creationStage=2;
     index = Math.min(index,Math.max(0,work.document.pages.length-1));
   } catch(error) {
     if (version!==loadVersion) return;
@@ -212,11 +236,32 @@ app.onhostcontextchanged = context=>{
     if (!opening&&entry) void openEditor();
   } else if (mode==='inline') showPreview();
 };
+function showCreationInput({arguments:args},stage) {
+  if (stage===0&&creating || !args?.designPlan&&!args?.prompt) return;
+  loadVersion++;
+  work=null;entry=null;index=0;images.clear();
+  title=typeof args.designPlan?.title==='string'?args.designPlan.title:
+    typeof args.prompt==='string'?args.prompt.trim().slice(0,100):null;
+  requestError='';showBrowserFallback=false;
+  creating=true;creationStage=stage;
+  if (!card.hidden) renderCard();
+}
+app.ontoolinputpartial=params=>showCreationInput(params,0);
+app.ontoolinput=params=>showCreationInput(params,1);
+app.ontoolcancelled=()=>{
+  if (!creating) return;
+  creating=false;
+  requestError=t('request_cancelled');
+  if (!card.hidden) renderCard();
+};
+document.addEventListener(studioLanguageEvent,()=>{if (!card.hidden) renderCard();});
 app.ontoolresult = result=>{
+  creating=false;
   if (result.isError) {
     requestError=result.content?.[0]?.text||t("couldn_t_open_this_project");renderCard();return;
   }
   const data=result.structuredContent||{};
+  creationStage=data.creation?(creationStage??1):null;
   const nextEntry=data.entry||{workId:data.workId,step:'canvas'};
   if (nextEntry.workId!==entry?.workId) {work=null;index=0;images.clear();}
   entry=nextEntry;
@@ -238,4 +283,5 @@ document.addEventListener('click',event=>{
   }
 });
 await app.connect();
+applyStudioHostLocale(app.getHostContext()?.locale);
 mode=app.getHostContext()?.displayMode||mode;

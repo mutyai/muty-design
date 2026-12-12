@@ -22,6 +22,15 @@ try {
   if (Object.hasOwn(studioLanguages,preferred)) document.documentElement.lang=preferred;
 } catch {}
 
+function applyStudioHostLocale(locale) {
+  if (typeof locale!=='string') return;
+  try {
+    if (Object.hasOwn(studioLanguages,localStorage.getItem(studioLanguageKey))) return;
+  } catch {}
+  const base=locale.toLowerCase().split(/[-_]/)[0];
+  setStudioLanguage(base==='zh'?'zh-CN':base,{remember:false});
+}
+
 // Older saved jobs and API responses can contain display copy instead of an ID.
 const studioLegacyIds = new Map();
 for (const [id, text] of Object.entries(studioMessages['zh-CN'] ?? {})) {
@@ -80,6 +89,14 @@ function bindStudioLanguagePicker(button,onSelect) {
     button.focus();
     onSelect(option.dataset.language);
   };
+}
+
+// Both plugin cards render the same stages. Each backend reports its own current stage.
+const studioDirectCreationStages = ['organize_content', 'design_pages', 'complete'];
+
+function studioCreationStagesMarkup(labels, stage) {
+  return `<ol class="stages" aria-label="${studioHtml("creation_stages")}">${labels.map((label,index)=>
+    `<li${index<stage?' class="done"':''}${index===stage?' aria-current="step"':''}>${index<stage?'✓ ':''}${studioHtml(label)}</li>`).join('')}</ol>`;
 }
 
 // Progress payloads keep their phase codes across locales and older saved jobs.

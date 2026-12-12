@@ -1,4 +1,4 @@
-import {creationDirection,revisionDirection} from './creation-direction.js';
+import {creationDirection,revisionDirection} from '../cloud/creation-direction.js';
 import { targetMaterials } from './targeted-materials.js';
 import {MAX_CANVAS_PAGES} from '../web/canvas-limits.js';
 import fs from "node:fs/promises";
