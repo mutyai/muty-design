@@ -20,8 +20,7 @@
       "Write"
     ],
     "defaultPrompt": [
-      "打开Muty Design",
-      "用本地文件和在线资料制作一篇小红书图文"
+      "Use Muty Design to create an editable post from this brief:"
     ],
     "brandColor": "#FF3158",
     "composerIcon": "./web/muty-logo.png",
