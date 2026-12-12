@@ -2014,3 +2014,19 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
 .outline-photo-upload{position:relative;align-self:flex-start;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .outline-photo-upload input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .outline-photo-upload:focus-within{outline:2px solid currentColor;outline-offset:3px}
+
+.home-github-link {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  color: inherit;
+}
+.home-github-link:hover { background: var(--ui-accent-soft); }
+.home-github-link:focus-visible { outline: 2px solid var(--ui-focus-line); outline-offset: 2px; }
+@media (min-width: 741px) {
+  .main > .home-actions { display: block; position: absolute; top: 16px; inset-inline-end: 24px; }
+  .home-actions > :not(.home-github-link) { display: none; }
+}

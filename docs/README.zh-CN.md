@@ -22,8 +22,6 @@
 | 用户自有 LLM API Key | 在设置的「模型供应商」里填写自己的 LLM API Key。 |
 | 链接**使用本机 AI 终端** | 安装 macOS 或 Windows 版 Muty Connector，在「设置 → 模型供应商 → 本地 AI 终端」检测已安装的 Codex、Claude Code 或 DeepSeek Harness 等命令行工具。 [下载 Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[打开模型设置](https://www.mutyai.com/?view=settings&tab=providers)
-
 ### 做出第一份作品
 
 1. 打开官网，描述你想做的内容。比如「做一份三页的周末旅行指南，一页封面，两页配图攻略」。

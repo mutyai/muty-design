@@ -22,8 +22,6 @@ Muty Design は次の 3 つの方法から選んで使えます。
 | 自分の LLM API キー | モデルプロバイダー設定で自分の LLM API キーを登録します。 |
 | **ローカル AI ターミナル**を接続 | macOS または Windows 用の Muty Connector を入れ、設定で Codex、Claude Code、DeepSeek Harness などの CLI を検出します。 [Muty Connector をダウンロード](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[モデル設定を開く](https://www.mutyai.com/?view=settings&tab=providers)
-
 ### 最初のデザインを作る
 
 1. 公式サイトでアイデアを入力します。たとえば「週末のお出かけガイドを 3 ページで作って」と入力します。

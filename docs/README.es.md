@@ -22,8 +22,6 @@ Elige cualquiera de estas tres formas independientes de usar Muty Design.
 | Tu propia clave API de LLM | Añade tu propia clave API de LLM en los ajustes de proveedores. |
 | Conectar un **terminal de IA local** | Instala Muty Connector para macOS o Windows y detecta tu CLI de Codex, Claude Code o DeepSeek Harness en los ajustes. [Descargar Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Abrir los ajustes de modelos](https://www.mutyai.com/?view=settings&tab=providers)
-
 ### Crea tu primer diseño
 
 1. Describe tu idea en el sitio web. Por ejemplo, pide una guía de fin de semana de tres páginas.

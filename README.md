@@ -22,8 +22,6 @@ Choose any of these three independent ways to use Muty Design.
 | Your own LLM API key | Add your provider and key in **Settings → Model Providers**. |
 | Connect a **local AI terminal** | Install Muty Connector on macOS or Windows. In **Settings → Model Providers → Local AI terminals**, detect an installed CLI such as Codex, Claude Code, or DeepSeek Harness. [Download Muty Connector](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Open model settings](https://www.mutyai.com/?view=settings&tab=providers)
-
 ### Create your first design
 
 1. Open the website and describe what you want to make. Try “Create a three-page weekend guide with a cover and two illustrated pages.”

@@ -22,8 +22,6 @@ Wähle eine dieser drei unabhängigen Möglichkeiten, Muty Design zu nutzen.
 | Eigener LLM-API-Schlüssel | Hinterlege deinen eigenen LLM-API-Schlüssel in den Anbietereinstellungen. |
 | Ein **lokales KI-Terminal** verbinden | Installiere Muty Connector für macOS oder Windows und erkenne deine Codex-, Claude-Code- oder DeepSeek-Harness-CLI in den Einstellungen. [Muty Connector herunterladen](https://www.mutyai.com/?view=settings&tab=providers) |
 
-[Öffne die Modelleinstellungen](https://www.mutyai.com/?view=settings&tab=providers)
-
 ### Erstelle dein erstes Design
 
 1. Beschreibe deine Idee auf der Website. Probiere zum Beispiel einen dreiseitigen Wochenendführer.
