@@ -9,7 +9,7 @@
   "mcpServers": "./.mcp.json",
   "requires_local_executor": true,
   "interface": {
-    "displayName": "Muty Design 桌面版",
+    "displayName": "Muty Design Desktop",
     "shortDescription": "Create editable social media posts",
     "longDescription": "表达创作想法，按需添加参考资料和模板，生成可编辑大纲与分层设计。作品和个人模板保存在本机。",
     "developerName": "Muty Design contributors",
