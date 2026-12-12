@@ -1869,7 +1869,7 @@ body :is(.idea-composer.dragging,.attachment-chip.template-chip) {
 .remote-account:has([data-plan-badge]:not([hidden])){width:auto;gap:6px;padding-inline:4px}
 [data-plan-badge]{border-radius:99px;padding:3px 8px;font-size:11px;font-weight:650;color:var(--ui-accent-ink,#932344);background:var(--ui-accent-soft,#f9e9ef);white-space:nowrap}
 [data-plan-badge][hidden]{display:none}
-.shell.sidebar-collapsed .remote-account:has([data-plan-badge]:not([hidden])){height:auto;display:flex;flex-direction:column;gap:3px;padding-inline:0}
+.shell.sidebar-collapsed .sidebar-footer .remote-account:has([data-plan-badge]:not([hidden])){height:auto;display:flex;flex-direction:column;gap:3px;padding-inline:0}
 .shell.sidebar-collapsed [data-plan-badge]{font-size:9px;padding-inline:4px}
 .membership-page{min-height:100vh;padding:0 clamp(18px,4vw,66px) 28px;color:var(--settings-ink);background:var(--settings-bg);font-family:inherit}
 .membership-page>*{max-width:1120px;margin-inline:auto}
