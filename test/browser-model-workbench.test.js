@@ -159,6 +159,9 @@ test('web workbench configures a browser model and saves an editable result', {t
     const canvas={version:1,...(/Design just page \d of 5\./.test(prompt)?reflowSize:dimensions),background:'#ffffff',objects:[{
       id:'title',type:'Textbox',left:50,top:50,width:800,height:100,fontSize:55,text:'Start here',binding:'title',
     }]};
+    if(prompt.startsWith('Design just page')&&!/of 5\./.test(prompt)){
+      canvas.objects.push({binding:'body',left:50,top:830,width:800,fontSize:36,fill:'#222222'});
+    }
     if(prompt.startsWith('Plan artwork')){
       const searchRequest=prompt.includes('Find a bridge photograph online')?'Find a bridge photograph online':'Find existing photos for both pages';
       await fulfill(JSON.stringify({pages:[
@@ -367,11 +370,13 @@ test('web workbench configures a browser model and saves an editable result', {t
   assert.ok(timing.browserBeforeSaveMs>=timing.modelMs);
   assert.equal(calls.findLast(call=>call.action==='workflow_finish').payload.timing,undefined);
   assert.equal(project.draft.slides[0].canvas.objects[0].text,'Start here');
-  assert.deepEqual(project.draft.slides[0].canvas.objects[1].assetRef,{kind:'source',sourceId:photoId,imageIndex:0});
+  assert.deepEqual(project.draft.slides[0].canvas.objects.find(o=>o.type==='Image').assetRef,{kind:'source',sourceId:photoId,imageIndex:0});
   assert.equal(project.draft.slides[1].canvas.objects.some(object=>object.type==='Image'),false);
   assert.match(modelCalls[4].body.messages.at(-1).content[1].image_url.url,/^data:image\/jpeg;base64,/);
   assert.match(modelCalls[5].body.messages.at(-1).content,/The requested real photo is unavailable/);
-  assert.equal(project.draft.slides[0].canvas.objects.length,2);
+  assert.equal(project.draft.slides[0].canvas.objects.length,3);
+  assert.equal(project.draft.slides[0].canvas.objects.find(o=>o.binding==='body').text,'Walk toward the park');
+  assert.equal(project.draft.slides[1].canvas.objects.find(o=>o.binding==='title').text,'The route');
   assert.equal(calls.findLast(c=>c.action==='workflow_finish').payload.artworkAssets[0].author,'Fixture Photographer');
   assert.equal(connectorSearches.length,0);
   assert.ok(modelCalls.some(c=>c.body.tools?.[0]?.type==='web_search'&&JSON.stringify(c.body).includes('river bridge')));
@@ -770,7 +775,7 @@ test('browser layout retries the failed page and reuses prepared artwork', {time
     if(file==='river.png')return route.fulfill({contentType:'image/png',body:png});
     if(file==='locale-runtime.js')return route.fulfill({contentType:'text/javascript',
       body:'export const studioText=value=>value,studioLanguage=()=>"en",setStudioLanguage=()=>{};'});
-    if(['browser-workflow.js','browser-models.js','browser-i18n.js','artwork-plan.js','creation-direction.js'].includes(file)){
+    if(['outline-layout.js','browser-workflow.js','browser-models.js','browser-i18n.js','artwork-plan.js','creation-direction.js'].includes(file)){
       return route.fulfill({contentType:'text/javascript',body:await readFile(new URL('../cloud/'+file,import.meta.url),'utf8')});
     }
     return route.fulfill({status:404});
@@ -809,10 +814,10 @@ test('browser layout retries the failed page and reuses prepared artwork', {time
     };
     let error;
     try{await browserWorkflow(input,settings,signal,options);}catch(failure){error=failure.message;}
-    const first=checkpoint.canvases[0].objects[1].id;
+    const first=checkpoint.canvases[0].objects.find(o=>o.type==='Image').id;
     fail=false;
     const result=await browserWorkflow({...input,canvasCheckpoint:structuredClone(checkpoint)},settings,signal,options);
-    return {error,calls,saved,batches,photos:photos.sort(),reusedFirst:result.canvases[0].objects[1].id===first,
+    return {error,calls,saved,batches,photos:photos.sort(),reusedFirst:result.canvases[0].objects.find(o=>o.type==='Image').id===first,
       sourceIds:result.artworkSourceIds.map(id=>id[0])};
   });
   assert.deepEqual(resumed,{error:'Terminal timed out',calls:[1,2,2,3],saved:[0,1,2],batches:1,photos:['2','3'],

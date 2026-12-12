@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {normalizeCanvasDocument} from '../server/canvas-document.js';
+import {syncCanvasContent} from '../server/canvas-draft.js';
+import {CANVAS_RATIOS} from '../web/canvas-limits.js';
+
+async function workbench(t){
+  const browser=await chromium.launch({channel:'chrome'});
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.route('https://layout.test/**',async route=>{
+    const name=new URL(route.request().url()).pathname.slice(1);
+    if(!name)return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
+    const body=name==='locale-runtime.js'?'export const studioText=x=>x,studioLanguage=()=>"en",setStudioLanguage=()=>{}':
+      await readFile(new URL('../cloud/'+name,import.meta.url));
+    return route.fulfill({contentType:'text/javascript',body});
+  });
+  await page.goto('https://layout.test/');
+  await page.addScriptTag({path:'node_modules/fabric/dist/index.min.js'});
+  await page.evaluate(async()=>{
+    const {artworkKey}=await import('/artwork-plan.js');
+    const {browserWorkflow}=await import('/browser-workflow.js');
+    window.runDeck=async(slides,dimensions,modelRequest,options={})=>{
+      const creation={prompt:'A field journal in forest green'};
+      const outline={draft:{slides},pages:slides.map(()=>({artwork:{mode:'none'},expression:'editorial'}))};
+      outline.artworkKey=await artworkKey(outline,creation,[]);
+      return browserWorkflow({job:{type:'outline-render'},creation,outline,dimensions,...options.input},
+        options.settings||{id:'muty'},options.signal||new AbortController().signal,{modelRequest,savePage:options.savePage});
+    };
+  });
+  return page;
+}
+
+for(const outage of [false,true])test('approved copy across formats, isolated outage: '+outage,async t=>{
+  const page=await workbench(t);
+  const slides=[
+    {title:'City walks',body:'A weekend on foot',note:'Field notes'},
+    {title:'\u6797\u95f4\u6f2b\u6b65',body:'\u8d70\u8fc7\u6797\u836b\u9053\uff0c\u542c\u98ce\u5439\u8fc7\u6811\u68a2\u3002'.repeat(12),note:'08:30'},
+    {title:'At the river',body:'Follow the river from the first bridge to the marina. '.repeat(5).trim(),note:'Bring water.'},
+    {title:'Chez Marianne',body:'Caf\u00e9 et croissants.\nPrendre le temps.',note:'10:30'},
+    {title:'Return',body:'Meet outside the library.',note:'12:00'},
+  ];
+  let retained=0,designed=0,calls=0,clean=0;
+  for(const [width,height] of Object.values(CANVAS_RATIOS)){
+    const result=await page.evaluate(async({slides,width,height,outage})=>{
+      let count=0;
+      const {canvases}=await runDeck(slides,{width,height},async(_,prompt)=>{
+        count++;
+        const i=Number(prompt.match(/Design just page (\d+)/)[1])-1;
+        if(outage&&i===1)throw new DOMException('Timeout','TimeoutError');
+        const objects=['title','body','note'].map((binding,j)=>({
+          type:'Textbox',id:'model'+j,binding,fill:'#143a2a',left:50,top:40+j*height*.28,
+          width:width-100,height:height*.26,fontSize:Math.round(Math.min(width,height)*.05),
+          text:i===2&&j===1?'Truncated':slides[i][binding],
+        }));
+        if(i===3)objects[1].top=objects[0].top;
+        return {canvases:[{background:'#fcf9ee',objects}]};
+      });
+      return {canvases,count};
+    },{slides,width,height,outage});
+    calls+=result.count;
+    const draft=syncCanvasContent({slides:result.canvases.map(canvas=>({canvas:normalizeCanvasDocument(canvas)}))});
+    for(const [i,slide] of draft.slides.entries()){
+      if(['title','body','note'].every(k=>slide[k]===slides[i][k]))retained++;
+      if(slide.canvas.objects.some(o=>o.id==='model0'))designed++;
+      const good=await page.evaluate(async canvas=>{
+        const os=await fabric.util.enlivenObjects(canvas.objects);
+        const boxes=os.filter(o=>o.type==='textbox').map(o=>o.getBoundingRect());
+        return boxes.every((a,i)=>a.left>=0&&a.top>=0&&a.left+a.width<=canvas.width+.1&&a.top+a.height<=canvas.height+.1&&
+          !boxes.slice(i+1).some(b=>a.left<b.left+b.width-.1&&b.left<a.left+a.width-.1&&a.top<b.top+b.height-.1&&b.top<a.top+a.height-.1));
+      },slide.canvas);
+      if(good)clean++;
+      else t.diagnostic('Overlap or overflow: '+width+'x'+height+' page '+(i+1));
+    }
+  }
+  t.diagnostic(JSON.stringify({retained,designed,clean,calls}));
+  assert.equal(retained,40);
+  assert.equal(clean,40);
+  assert.ok(designed>=(outage?24:32));
+  assert.equal(calls,40);
+});
+
+test('timeouts stay bounded and cancellations and account errors never become completed pages',async t=>{
+  const page=await workbench(t);
+  const summary=await page.evaluate(async()=>{
+    const slides=Array.from({length:5},(_,i)=>({title:'Stop '+i,body:'Follow the trail'}));
+    const size={width:1080,height:1440};
+    const counts=[];
+    for(const status of [429,503,401,402,403,'cancel']){
+      let calls=0,saved=0,error;
+      const controller=new AbortController();
+      try{
+        await runDeck(slides,size,async()=>{
+          calls++;
+          if(status==='cancel'){
+            controller.abort();
+            return {canvases:[{objects:[{}]}]};
+          }
+          throw Object.assign(Error('Request failed'),{status});
+        },{signal:controller.signal,savePage:()=>saved++});
+      }catch(e){error=e.status||e.name;}
+      counts.push([calls,saved,error??null]);
+    }
+    return counts;
+  });
+  assert.deepEqual(summary,[[1,5,null],[2,5,null],[1,0,401],[1,0,402],[1,0,403],[1,0,'AbortError']]);
+});
+
+test('reuse uploaded art and cover style when repairing an impossible photo region',async t=>{
+  const page=await workbench(t);
+  const {canvases,requests}=await page.evaluate(async()=>{
+    const slides=[{title:'Day one',body:'Follow the forest trail to the clearing.'},{title:'Day two',body:'Cross the bridge.'}];
+    const id='a'.repeat(64);
+    const photo=document.createElement('canvas');
+    photo.width=900;photo.height=600;
+    const requests=[];
+    const {canvases}=await runDeck(slides,{width:1080,height:1440},async(_,prompt,{web})=>{
+      requests.push({identity:prompt.includes('#112233'),web:!!web});
+      return {canvases:[{background:'#112233',objects:[
+        {binding:'title',left:80,top:80,width:920,fill:'#112233',fontFamily:'Georgia'},
+        {binding:'body',left:80,top:400,width:920,fill:'#ffffff'},
+      ]}],artworkBox:{left:10,top:100,width:1800,height:1200}};
+    },{input:{files:[{id,title:'Trail',image:true,selected:false,url:photo.toDataURL()}],
+      outline:{draft:{slides},pages:[{},{uploadedArtworkId:id}]}},settings:{id:'deepseek',vision:false}});
+    return {canvases,requests};
+  });
+  assert.deepEqual(requests,[{identity:false,web:false},{identity:true,web:false}]);
+  const [cover,second]=canvases.map(normalizeCanvasDocument);
+  assert.equal(cover.objects.find(o=>o.binding==='title').fill,'#ffffff');
+  assert.equal(cover.objects.find(o=>o.binding==='body').splitByGrapheme,false);
+  assert.equal(second.background,cover.background);
+  assert.equal(second.objects.find(o=>o.binding==='title').fontFamily,'Georgia');
+  const image=second.objects.find(o=>o.type==='Image');
+  assert.equal(image.assetRef.sourceId,'a'.repeat(64));
+  assert.ok(second.objects.filter(o=>o.type==='Textbox').every(o=>o.top>=image.top+image.height*image.scaleY));
+});
+
+test('resuming a checkpoint restores the cover without inheriting an old outage',async t=>{
+  const page=await workbench(t);
+  const state=await page.evaluate(async()=>{
+    const dimensions={width:1080,height:1440};
+    const cover={...dimensions,version:1,background:'#103040',objects:[{type:'Textbox',binding:'title',text:'Intro',id:'first'}]};
+    const slides=[{title:'Intro'},{title:'Return'}];
+    const canvasCheckpoint={canvases:[cover],useEditorialLayout:true,artwork:[{mode:'none'},{mode:'none'}],
+      sourceIds:[null,null],assets:[],includeArtwork:true};
+    const calls=[];
+    const {canvases}=await runDeck(slides,dimensions,async(_,prompt)=>{
+      calls.push(prompt.includes('Design just page 2')&&prompt.includes('#103040'));
+      return {canvases:[{objects:[{binding:'title',id:'second',left:60,top:90,width:900}]}]};
+    },{input:{canvasCheckpoint}});
+    return {calls,ids:canvases.map(canvas=>canvas.objects[0].id)};
+  });
+  assert.deepEqual(state,{calls:[true],ids:['first','second']});
+});
