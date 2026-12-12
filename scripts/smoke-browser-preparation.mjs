@@ -31,7 +31,7 @@ try {
   assert.equal(j.status, "completed", j.message);
   const b = await launchRenderBrowser();
   const page = await b.newPage();
-  await page.setContent("<h1>独立绘图测试</h1>");
+  await page.setContent("<h1>Standalone rendering test</h1>");
   const png = await page.screenshot();
   assert.ok(png.length > 100);
   await b.close();

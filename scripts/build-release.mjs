@@ -5,11 +5,11 @@ const whitelist=['.codex-plugin','.agents/plugins/marketplace.json','.mcp.json',
 for(const item of whitelist){await fs.mkdir(path.dirname(path.join(out,item)),{recursive:true});await fs.cp(path.join(root,item),path.join(out,item),{recursive:true,filter:p=>!p.endsWith('__pycache__')&&!p.endsWith('.pyc')&&!p.endsWith('.DS_Store')});}
 if(tag!=='source'){
  const cfg=JSON.parse(await fs.readFile(path.join(root,'config/runtime-downloads.json'),'utf8')),item=cfg.node[process.arch];
- if(process.platform!=='darwin'||!item)throw Error('尚未支持此平台的运行环境打包');
+ if(process.platform!=='darwin'||!item)throw Error('Runtime packaging is unavailable for this platform');
  const archive=path.join(dist,`.node-${cfg.nodeVersion||'22.23.5'}-${process.arch}.tar.gz`);
  const valid=async()=>{try{return createHash('sha256').update(await fs.readFile(archive)).digest('hex')===item.sha256;}catch{return false;}};
  if(!await valid())execFileSync('/usr/bin/curl',['-fL','--connect-timeout','15','--max-time','600','--retry','2',item.url,'-o',archive],{stdio:'inherit'});
- if(!await valid())throw Error('Node.js 运行环境校验失败');
+ if(!await valid())throw Error('Node.js runtime verification failed');
  const runtime=path.join(out,'runtime/node');await fs.mkdir(runtime,{recursive:true});execFileSync('/usr/bin/tar',['-xzf',archive,'--strip-components=1','-C',runtime]);
  await fs.cp(path.join(root,'node_modules'),path.join(out,'node_modules'),{recursive:true,filter:p=>!p.endsWith('.DS_Store')});
  if(process.platform==='darwin'){const {prepareVoiceHelper}=await import('../server/voice-input.js');const {bundle}=await prepareVoiceHelper();const folder=path.join(out,'native',`darwin-${process.arch}`);await fs.mkdir(folder,{recursive:true});await fs.cp(bundle,path.join(folder,'Muty Design Voice.app'),{recursive:true});}

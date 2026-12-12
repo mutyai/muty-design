@@ -9,7 +9,7 @@ import {renderCanvasPages} from '../server/render-canvas.js';
 import {cloudTemplateFiles,digest,validateCatalog} from '../server/template-cloud.js';
 import {fileURLToPath} from 'node:url';
 export async function buildLibrary({source=path.join(dataRoot,'template-library'),output=path.join(dataRoot,'public-template-release'),ids,render=renderCanvasPages,onProgress=console.log}={}){
- source=path.resolve(source);output=path.resolve(output);if(output===source||output.startsWith(source+path.sep))throw Error('发布目录必须位于原始模板库之外');
+ source=path.resolve(source);output=path.resolve(output);if(output===source||output.startsWith(source+path.sep))throw Error('The release directory must be outside the source template library');
  const staging=output+'.building-'+randomUUID(),catalog={format:'content-studio-catalog',version:1,publishedAt:new Date().toISOString(),templates:[],assets:[]},assetMap=new Map(),slides=[],pngPaths=[],jobs=[];
  let previousCatalog;try{previousCatalog=JSON.parse(await fs.readFile(path.join(output,'catalog.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
  await fs.mkdir(staging,{recursive:true});
@@ -19,8 +19,8 @@ export async function buildLibrary({source=path.join(dataRoot,'template-library'
   if(entry.archived||ids&&!ids.includes(entry.id)||!ids&&entry.provenance?.provider!=='canva')continue;
   const assetIds=new Set(),variants=entry.variants.map(v=>({id:v.id,name:v.name,kind:v.kind,canvas:normalizeCanvasDocument(v.canvas),slots:structuredClone(v.slots)}));
   for(const v of variants)for(const o of canvasObjects(v.canvas))if(o.type==='Image'){
-   if(o.assetRef.kind!=='design'||!/^[a-f0-9]{64}$/.test(o.assetRef.id))throw Error('模板必须使用独立图片素材');const id=o.assetRef.id;assetIds.add(id);
-   if(!assetMap.has(id)){const bytes=await fs.readFile(path.join(source,'assets',id+'.png'));if(digest(bytes)!==id)throw Error(`素材校验失败：${id}`);assetMap.set(id,{id,...await put('assets/'+id+'.png',bytes)});}
+   if(o.assetRef.kind!=='design'||!/^[a-f0-9]{64}$/.test(o.assetRef.id))throw Error('Templates must use standalone image assets');const id=o.assetRef.id;assetIds.add(id);
+   if(!assetMap.has(id)){const bytes=await fs.readFile(path.join(source,'assets',id+'.png'));if(digest(bytes)!==id)throw Error(`Asset verification failed: ${id}`);assetMap.set(id,{id,...await put('assets/'+id+'.png',bytes)});}
   }
   const provenance=entry.provenance?{provider:entry.provenance.provider,sourceDesignId:entry.provenance.sourceDesignId,sourceTitle:entry.provenance.sourceTitle,method:entry.provenance.method,license:entry.provenance.license,licenseUrl:entry.provenance.licenseUrl,sourceUrl:entry.provenance.sourceUrl}:undefined;
   const publishedAt=previousCatalog?.templates?.find(t=>t.id===entry.id)?.publishedAt||entry.publishedAt||catalog.publishedAt;
@@ -33,7 +33,7 @@ export async function buildLibrary({source=path.join(dataRoot,'template-library'
   catalog.templates.push(item);
   for(const [i,v]of variants.entries()){const png=path.join(staging,'_render',entry.id+'-'+i+'.png');slides.push({canvas:v.canvas});pngPaths.push(png);jobs.push({item,v,png});}
  }
- if(!catalog.templates.length)throw Error('没有可发布的模板');onProgress(`已整理 ${catalog.templates.length} 套模板、${assetMap.size} 张去重素材，开始生成 ${jobs.length} 张缩略图`);
+ if(!catalog.templates.length)throw Error('No templates to publish');onProgress(`Prepared ${catalog.templates.length} templates and ${assetMap.size} unique assets. Rendering ${jobs.length} thumbnails.`);
  const previewWidths=new Map();
  for(const [index,slide] of slides.entries()){
   const width=canvasRatio(slide.canvas)==='16:9'?960:480;
