@@ -1,5 +1,7 @@
 # License and assets
 
+Copyright (c) 2026 MutyAI Inc
+
 The Muty Design source code and technical documentation in this repository are available under the [MIT License](LICENSE). The built-in starter template definitions implemented in the source code are included under MIT.
 
 - **Muty Design brand.** The Muty Design and Muty AI names, logos, and other brand identifiers are reserved. The software license does not grant trademark rights or permission to present a fork or self-hosted instance as an official Muty service.

@@ -3,7 +3,7 @@
   "version": "0.2.0-rc.5",
   "description": "从创作想法到图文大纲、分层可编辑设计及本地导出，通过具名工具完成完整流程。",
   "author": {
-    "name": "Muty Design contributors"
+    "name": "MutyAI Inc"
   },
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
@@ -12,7 +12,7 @@
     "displayName": "Muty Design Desktop",
     "shortDescription": "Create editable social media posts",
     "longDescription": "表达创作想法，按需添加参考资料和模板，生成可编辑大纲与分层设计。作品和个人模板保存在本机。",
-    "developerName": "Muty Design contributors",
+    "developerName": "MutyAI Inc",
     "category": "Productivity",
     "capabilities": [
       "Interactive",

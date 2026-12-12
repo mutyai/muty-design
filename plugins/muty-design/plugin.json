@@ -4,7 +4,7 @@
   "version": "0.2.11",
   "description": "Create editable designs from an idea or a public template, and continue editing in the Muty Design workbench inside Codex.",
   "author": {
-    "name": "Muty Design contributors"
+    "name": "MutyAI Inc"
   },
   "homepage": "https://www.mutyai.com/",
   "extensions": {
@@ -13,7 +13,7 @@
         "displayName": "Muty Design",
         "shortDescription": "Create editable social media posts",
         "longDescription": "Turn an idea into an editable visual design or start with a public template. Preview the finished pages in chat and click Edit to open the connected Codex workbench to edit layers, upload images, and export. Creating and opening personal designs requires a Muty Design account.",
-        "developerName": "Muty Design contributors",
+        "developerName": "MutyAI Inc",
         "category": "Productivity",
         "capabilities": [
           "Read",
