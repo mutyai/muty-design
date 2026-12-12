@@ -5,8 +5,8 @@ usable() { "$1" -e 'process.exit(Number(process.versions.node.split(".")[0])>=22
 NODE=""
 if [ -n "${MUTY_NODE_BIN:-}" ] && usable "$MUTY_NODE_BIN"; then NODE=$MUTY_NODE_BIN; fi
 if [ -z "$NODE" ] && command -v node >/dev/null 2>&1 && usable "$(command -v node)"; then NODE=$(command -v node); fi
-ARCH=$(uname -m); case "$ARCH" in arm64) ARCH=arm64;; x86_64) ARCH=x64;; *) echo 'Muty Design 暂不支持此处理器' >&2; exit 1;; esac
-[ "$(uname -s)" = Darwin ] || { echo '本版仅支持 macOS' >&2; exit 1; }
+ARCH=$(uname -m); case "$ARCH" in arm64) ARCH=arm64;; x86_64) ARCH=x64;; *) echo 'Muty Design does not support this processor yet.' >&2; exit 1;; esac
+[ "$(uname -s)" = Darwin ] || { echo 'This release requires macOS.' >&2; exit 1; }
 CACHE="${CONTENT_STUDIO_HOME:-$HOME/Documents/内容工作台}/runtime/node/$ARCH"
 if [ -z "$NODE" ]; then
  for candidate in "$ROOT/runtime/node/bin/node" "$CACHE/bin/node"; do
@@ -14,12 +14,12 @@ if [ -z "$NODE" ]; then
  done
 fi
 if [ -z "$NODE" ]; then
- echo '正在准备 Muty Design 首次启动…' >&2
+ echo 'Preparing Muty Design for its first launch…' >&2
  mkdir -p "$(dirname "$CACHE")"
  LOCK="$CACHE.lock"
  count=0
  while ! mkdir "$LOCK" 2>/dev/null; do
-  count=$((count+1)); [ "$count" -lt 180 ] || { echo '首次准备仍被占用，请稍后重试' >&2; exit 1; }; sleep 1
+  count=$((count+1)); [ "$count" -lt 180 ] || { echo 'Setup is already in progress. Try again shortly.' >&2; exit 1; }; sleep 1
  done
  TMP=$(mktemp -d "$(dirname "$CACHE")/node-setup.XXXXXX")
  trap 'rm -rf "$TMP"; rmdir "$LOCK" 2>/dev/null || true' EXIT HUP INT TERM
@@ -29,7 +29,7 @@ if [ -z "$NODE" ]; then
   [ -n "$URL" ] && [ -n "$SHA" ] || exit 1
   /usr/bin/curl --fail --location --connect-timeout 15 --max-time 600 --retry 2 "$URL" -o "$TMP/node.tar.gz" >&2
   GOT=$(/usr/bin/shasum -a 256 "$TMP/node.tar.gz" | /usr/bin/awk '{print $1}')
-  [ "$GOT" = "$SHA" ] || { echo '启动组件校验失败，请重试' >&2; exit 1; }
+  [ "$GOT" = "$SHA" ] || { echo 'The runtime checksum did not match. Try again.' >&2; exit 1; }
   mkdir "$TMP/node"; /usr/bin/tar -xzf "$TMP/node.tar.gz" --strip-components=1 -C "$TMP/node"
   usable "$TMP/node/bin/node"
   rm -rf "$CACHE"; mv "$TMP/node" "$CACHE"; NODE="$CACHE/bin/node"

@@ -10,7 +10,7 @@ const config = JSON.parse(
 ).mcpServers.content_studio;
 assert.ok(
   !JSON.stringify(config).includes("${PLUGIN_ROOT}"),
-  "启动配置不能依赖未展开的插件路径",
+  "The launch configuration must not use an unexpanded plugin path.",
 );
 const client = new Client({ name: "muty-install-check", version: "1" });
 try {
@@ -35,16 +35,16 @@ try {
   ])
     assert.ok(
       tools.some((t) => t.name === name),
-      "缺少创作工具：" + name,
+      "Missing creation tool: " + name,
     );
   assert.deepEqual(
     tools.find((t) => t.name === "studio_action")._meta.ui.visibility,
     ["app"],
   );
   console.log(
-    "插件工具连接正常（" +
+    "Plugin tools connected (" +
       tools.filter((t) => t.name !== "studio_action").length +
-      " 项对话工具），未准备可选组件。",
+      " chat tools). Optional components were not initialized.",
   );
 } finally {
   await client.close();

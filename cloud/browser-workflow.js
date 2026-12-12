@@ -98,8 +98,8 @@ export async function browserWorkflow(input,settings,signal,{modelRequest=reques
   };
   const outlineRender=type==='outline-render';
   if(type==='outline'||type==='outline-revise'){
-    report(type==='outline'?{phase:'planning',message:'正在生成图文大纲…'}
-      :{phase:'revising',message:'统一调整大纲'});
+    report(type==='outline'?{phase:'planning',message:'creating_the_outline'}
+      :{phase:'revising',message:'revising_outline'});
     const instruction=type==='outline'?pageCountInstruction:'Keep the current number of pages unless the author asks to change it.';
     const response=await ask(`Write an outline for an editable post. ${type==='outline'?creationDirection:revisionDirection} ${instruction}
 Use only the artwork field to decide what imagery to include. Reassess imagery against the current directions when revising.
@@ -154,7 +154,7 @@ ${JSON.stringify({brief,instruction:request?.instruction,currentOutline:type==='
       });
     }
     if(artwork.some(plan=>!plan)){
-      report({phase:'planning',message:'规划逐页大纲'});
+      report({phase:'planning',message:'planning_pages'});
       const result=await ask(`Plan artwork for this entire approved outline in one pass. ${artworkInstruction}
 Available artwork capabilities: ${JSON.stringify(capabilities)}. ${capabilities.generate?'Plan new artwork when requested.':'Ignore requests for new images. Use supplied uploads or choose none. Describe typographic layout for text-only pages.'} Never switch to search to compensate for unavailable image generation.
 Return {"pages":[{"artwork":...}]} in exactly the supplied order, including pages that need no imagery.
@@ -164,7 +164,7 @@ ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map((
       if(artwork.some(plan=>!plan))throw invalidResult();
     }
     if(capabilities.generate&&outline.method==='template'&&reference&&artwork.every(plan=>plan.mode==='none')){
-      report({phase:'layout',message:'编排设计'});
+      report({phase:'layout',message:'laying_out_pages'});
       return {artwork};
     }
     // Rebuilds of an unchanged brief can lay out the already acquired originals.
@@ -189,7 +189,7 @@ ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map((
     const states=slides.map(()=>({phase:'queued'}));
     const imageProgress=(index,phase)=>{
       states[index]={phase};
-      report({phase:'images',message:phase==='photo-search'?'正在查找实景照片…':'生成配图',completedPages:0,totalPages:slides.length,pageStates:states.slice()});
+      report({phase:'images',message:phase==='photo-search'?'finding_real_photos':'image_generation',completedPages:0,totalPages:slides.length,pageStates:states.slice()});
     };
     const search=async()=>{
       if(!searches.length||!searchPhotos)return;
@@ -246,7 +246,7 @@ ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map((
   const canvases=[...(checkpoint?.canvases??[])],preparedPhotos=new Map();
   const artworkSourceIds=artwork?.map((_,i)=>checkpoint?.sourceIds[i]??prepared.get(i)?.assetRef.sourceId??null);
   const pageProgress=(completed,active)=>({
-    phase:'layout',message:'正在设计图文…',
+    phase:'layout',message:'designing_pages',
     totalPages:count,completedPages:completed,cachedPages,
     page:active<0?undefined:(outlineRender||imageTemplate||request?.scope==='deck'?active:request?.slideIndex??0)+1,
     pageStates:Array.from({length:count},(_,index)=>({phase:index<completed?'completed':index===active?'design':'queued'})),

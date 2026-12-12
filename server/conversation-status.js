@@ -31,7 +31,7 @@ async function completedPreviews(project,{retry=false}={}){
 
 // A deliberately small, read-only projection. Outline text and editor state stay in the workbench.
 export async function conversationStatus(args={}){
-  if(args.newWork)return {status:'idle',stage:0,title:'Muty Design',message:'进入工作台开始创作',pages:[]};
+  if(args.newWork)return {status:'idle',stage:0,title:'Muty Design',message:'open_the_studio_to_start_creating',pages:[]};
   let {workId,taskId}=args;
   if(!workId&&!taskId){const entry=await openStudioEntry(args);workId=entry.workId;taskId=entry.taskId;}
   let task;
@@ -41,7 +41,7 @@ export async function conversationStatus(args={}){
     if(workId&&task.projectId&&workId!==task.projectId)throw Error('任务与作品不匹配');
     workId||=task.projectId;
   }
-  if(!workId)return {taskId,status:task?.status||'idle',stage:0,title:'Muty Design',message:task?.status==='running'?'正在准备创作…':'等待开始创作',error:task?.error,pages:[]};
+  if(!workId)return {taskId,status:task?.status||'idle',stage:0,title:'Muty Design',message:task?.status==='running'?'preparing_your_project':'waiting_to_start',error:task?.error,pages:[]};
   const p=await loadProject(workId),job=p.job,progress=job?.progress||{};
   // A manually resumed generation supersedes an earlier failed automatic workflow.
   if(task?.status!=='running'&&job?.startedAt>(task?.updatedAt||task?.createdAt||''))task=null;
@@ -55,8 +55,8 @@ export async function conversationStatus(args={}){
   const stage=direct?(ready?2:['layout','measuring','images','awaiting-assets','validating','completed'].includes(progress.phase)?1:0):ready?3:designing?2:p.outline||job?.type?.startsWith('outline')||task?.phase==='outline'?1:0;
   const status=active?'running':failure?.status||(ready?'completed':'idle');
   const creationStage=ready&&!failure?'complete':(designing&&(!direct||stage===1))?'design':'organize';
-  const message=active?(progress.message||({preparing:'正在准备创作…',reading:'正在整理参考资料…',outline:'正在生成图文大纲…',designing:'正在设计图文…',exporting:'正在准备成品…'})[task?.phase]||'正在生成图文…'):
-    ready&&failure?'已保存的可编辑稿可继续使用，上次生成未完成':failure?({failed:'生成暂未完成',cancelled:'生成已停止',interrupted:'生成已中断'})[failure.status]:ready?'图文已生成，可翻页预览':p.outline?'大纲已准备好，等待生成设计':'创作要求已保存';
+  const message=active?(progress.message||({preparing:'preparing_your_project',reading:'organizing_sources',outline:'creating_the_outline',designing:'designing_pages',exporting:'preparing_the_finished_design'})[task?.phase]||'generating_pages_2'):
+    ready&&failure?'your_saved_design_is_available_the_last_generation':failure?({failed:'generation_didn_t_complete',cancelled:'generation_stopped',interrupted:'generation_interrupted'})[failure.status]:ready?'design_ready_browse_the_pages_below':p.outline?'outline_ready_waiting_to_generate_the_design':'project_brief_saved';
   let preview={};
   try{
     if(ready)preview=await completedPreviews(p,{retry:args.retryPreview});

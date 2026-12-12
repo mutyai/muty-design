@@ -48,6 +48,6 @@ export function resolveCreationPageCount(prompt, preference) {
 
 export function outlinePageInstruction(pageCount) {
   return pageCount == null
-    ? `根据用户主题、内容量和阅读节奏决定页数，采用足以完整表达内容的 1 至 ${MAX_GENERATED_PAGES} 页。`
-    : `生成恰好 ${pageCount} 页。`;
+    ? `Choose 1 to ${MAX_GENERATED_PAGES} pages based on the topic, amount of material, and reading flow.`
+    : `Generate exactly ${pageCount} pages.`;
 }

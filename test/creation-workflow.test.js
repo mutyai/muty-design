@@ -73,7 +73,7 @@ test('首页正文指定页数优先，自动大纲按内容决定页数',async(
  assert.equal(automatic.creation.pageCount,null);
  const pages=[0,1].map(()=>({expression:'list',visual:'行程清单'}));
  const result=await createIdeaOutline(automatic,undefined,{runner:async({prompt,schema})=>{
-  assert.match(prompt,/根据用户主题、内容量和阅读节奏决定页数/);
+  assert.match(prompt,/based on the topic, amount of material, and reading flow/);
   assert.equal(schema.properties.pages.minItems,1);
   assert.equal(schema.properties.pages.maxItems,15);
   return {draft:draft(2),pages};
