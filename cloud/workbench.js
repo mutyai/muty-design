@@ -1,4 +1,5 @@
 import {inject,pageview} from '@vercel/analytics';
+import {injectSpeedInsights} from '@vercel/speed-insights';
 import {createMembershipService} from './membership-client.js';
 import {t} from './browser-i18n.js';
 import {guestWorkspace} from './guest.js';
@@ -17,6 +18,17 @@ const returningFromProvider = location.pathname === socialCallback;
 const signInReturnKey = 'muty-design-sign-in-return';
 const providers = ['google', 'github'];
 const state = { client:null,user:null,features:JSON.parse(document.querySelector('#studio-configuration')?.textContent || 'null')?.features };
+const speedInsightsPath = state.features?.speedInsightsPath;
+if (branded && speedInsightsPath) {
+  injectSpeedInsights({
+    scriptSrc: speedInsightsPath + '/script.js',
+    endpoint: speedInsightsPath + '/vitals',
+    beforeSend(event) {
+      const url = new URL(event.url,location.origin);
+      return {...event,url:url.origin + url.pathname};
+    },
+  });
+}
 const analyticsPaths = new Set(['/','/create/idea','/create/outline','/create/canvas','/create/export']);
 let lastAnalyticsPath;
 function reportPageView(path){
