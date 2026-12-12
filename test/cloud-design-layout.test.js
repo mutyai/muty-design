@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { cloudDesignPlan, composeCloudPlan, DesignLayoutError } from '../cloud/design-layout.js';
 import { createFromPlan } from '../cloud/backend.js';
+import { composeQuickPlan } from '../server/quick-design-plan.js';
 import { quickDesignFixture } from './quick-design-fixture.js';
 
 function example() {
@@ -39,6 +40,23 @@ test('custom compositions validate coverage; old plans retain their illustration
   await assert.rejects(composeCloudPlan(plan),DesignLayoutError);
   const legacy=await composeCloudPlan(cloudDesignPlan.parse(quickDesignFixture));
   assert.deepEqual(legacy.art.map(a=>a.brief),[quickDesignFixture.pages[0].imageBrief,...quickDesignFixture.pages.slice(1).flatMap(p=>p.blocks.map(b=>b.imageBrief))]);
+});
+
+test('a shared plan preserves copy, editable pages, and illustration order in both renderers',async()=>{
+  const plan=structuredClone(quickDesignFixture);
+  plan.pages[0].title='Weekend in Tokyo';
+  plan.pages[1].blocks[0].body='Walk along the river.';
+  const desktop=composeQuickPlan(plan);
+  const cloud=await composeCloudPlan(cloudDesignPlan.parse(plan));
+  const copy=({draft})=>draft.slides.map(({title,body,canvas})=>({
+    title,body,width:canvas.width,height:canvas.height,
+    text:canvas.objects.filter(o=>o.type==='Textbox'&&o.binding==='title').map(o=>o.text),
+    editableBody:canvas.objects.filter(o=>o.type==='Textbox'&&o.binding==='body').map(o=>o.text).join('').replace(/\s/g,''),
+  }));
+  assert.deepEqual(copy(cloud),copy(desktop));
+  assert.equal(cloud.draft.slides.length,plan.pages.length);
+  const artwork=({art})=>art.map(({page,brief})=>({page,brief}));
+  assert.deepEqual(artwork(cloud),artwork(desktop));
 });
 
 test('real Fabric wrapping fits the allocated regions, colour rules and pictures at different densities',async t=>{

@@ -26,6 +26,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
   const project={id,name:title,revision:1,mode:'creative',sources:[],draft};
   const markup=`<!doctype html><html lang="en"><link id="card-styles" rel="stylesheet" href="/conversation.css">${loadingStyles}<body><main id="card"></main><section id="workbench" hidden><div id="app">${loadingMarkup('/muty-logo.png')}</div></section><script type="module" src="/embed.js"></script></body></html>`;
   const coverSaved=Promise.withResolvers();
+  const firstPreview=Promise.withResolvers();
   const connectedUser={id:'b0e7d155-f025-4448-9ead-9e7b60030bce',email:'plugin@example.test',user_metadata:{display_name:'Plugin user'}};
   const testState={workflows:new Map(),modelCalls:[],calls:[],hostMessages:[],externalLinks:[],expansionRequests:0,denyExpansion:true,fontDownloads:0};
   const {module,css}=await widgetAssets({externalLocalization:true});
@@ -37,7 +38,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
       .replace('    await ensureCanvas();\n    return runtime', '    await new Promise(resolve=>setTimeout(resolve,180));\n    await ensureCanvas();\n    return runtime'),
     'canvas-fonts.js':(await readFile(new URL('../web/canvas-fonts.js',import.meta.url),'utf8'))
       .replace('const priorityFonts = [', "const priorityFonts = [['Muty Missing Family', 'english', 'ArialMT'],"),
-    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationStagesMarkup,studioDirectCreationStages,applyStudioHostLocale,studioLanguageEvent};',
+    'locale-runtime.js':localization+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationProgressMarkup,applyStudioHostLocale,studioLanguageEvent};',
   };
   const paths={
     'mcp-app.js':'node_modules/@modelcontextprotocol/ext-apps/dist/src/app-with-deps.js',
@@ -88,7 +89,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
       return ready.then(()=>load.call(this));
     };
   });
-  await page.exposeFunction('appRequest',({method,params})=>{
+  await page.exposeFunction('appRequest',async ({method,params})=>{
     switch(method){
       case 'ui/initialize': return {protocolVersion:params.protocolVersion,hostInfo:{name:'Test host',version:'1'},
         hostCapabilities:{sampling:{},serverTools:{},message:{text:{}},openLinks:{},downloadFile:{}},hostContext:{displayMode:'inline',availableDisplayModes:['inline','fullscreen']}};
@@ -142,6 +143,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
           return {isError:true,content:[{type:'text',text:'这套模板的可编辑文件暂时无法读取，请选择其他模板。'}]};
         }
         if(payload.action==='template_thumbnail')return {content:[],_meta:{data:{previewImage:'data:image/webp;base64,AAAA'}}};
+        if(action==='work_preview')await firstPreview.promise;
         const data=action==='work_preview'?asset:
           ({list:[],recent_works:[],studio_remember:{remembered:true},creation_restore:null,init:{...studioConfiguration,projects:[]},studio_open:{workId:id,step:'canvas',view:'project',...(payload.args?.includeProject?{project}:{})},get:project,
             template_restyle_check:{available:true},template_restyle_start:{jobId:'job-fixture'},edit:{...project,revision:2,draft:payload.args.draft}})[payload.action];
@@ -181,11 +183,15 @@ test('cloud result previews finished pages and opens a connected editor only aft
     jsonrpc:'2.0',method:'ui/notifications/tool-input',params:{arguments:{prompt:'Weekend guide',designPlan:{title:'Weekend guide'}}},
   },'*'));
   await progressStage.filter({hasText:'Design Pages'}).waitFor();
-  await frame.locator('progress').waitFor();
+  await frame.locator('progress:not([value])').waitFor();
   await page.evaluate(()=>document.querySelector('iframe').contentWindow.postMessage({
     jsonrpc:'2.0',method:'ui/notifications/tool-result',params:window.previewResult,
   },'*'));
   const image=frame.locator('.preview img[src^="data:image/png"]');
+  await progressStage.filter({hasText:'Complete'}).waitFor();
+  await frame.getByText('Preparing the preview…',{exact:true}).waitFor();
+  assert.equal(await image.count(),0);
+  firstPreview.resolve();
   await image.waitFor();
   assert.equal(await progressStage.textContent(),'Complete');
   assert.equal(await frame.locator('progress').count(),0);
@@ -646,4 +652,14 @@ test('cloud result previews finished pages and opens a connected editor only aft
   },'*'));
   await image.waitFor();
   assert.equal(await frame.locator('#workbench').isVisible(),false);
+  await page.evaluate(()=>{
+    const result=window.previewResult;
+    document.querySelector('iframe').contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',
+      params:{...result,structuredContent:{...result.structuredContent,unfilledIllustrations:[{page:2},{page:2},{page:3}]}},
+    },'*');
+  });
+  await frame.getByText('Design saved. Pages 2 and 3 still need artwork.').waitFor();
+  await progressStage.filter({hasText:'Design Pages'}).waitFor();
+  assert.equal(await frame.locator('progress').count(),0);
+
 });

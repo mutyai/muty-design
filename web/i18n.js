@@ -92,11 +92,21 @@ function bindStudioLanguagePicker(button,onSelect) {
 }
 
 // Both plugin cards render the same stages. Each backend reports its own current stage.
-const studioDirectCreationStages = ['organize_content', 'design_pages', 'complete'];
+const studioCreationStages = ['organize_content', 'design_pages', 'complete'];
 
 function studioCreationStagesMarkup(labels, stage) {
   return `<ol class="stages" aria-label="${studioHtml("creation_stages")}">${labels.map((label,index)=>
     `<li${index<stage?' class="done"':''}${index===stage?' aria-current="step"':''}>${index<stage?'✓ ':''}${studioHtml(label)}</li>`).join('')}</ol>`;
+}
+
+function studioCreationProgressMarkup({stage,running,completedPages,pageCount}){
+  const index=['organize','design','complete'].indexOf(stage);
+  if (index<0) return '';
+  const stages=studioCreationStagesMarkup(studioCreationStages,index);
+  if (!running) return stages;
+  const measured=Number.isInteger(pageCount)&&pageCount>0&&Number.isInteger(completedPages)&&completedPages>=0&&completedPages<=pageCount;
+  const progress=`<progress aria-label="${studioHtml("generating_pages")}"${measured?` value="${completedPages}" max="${pageCount}"`:''}></progress>`;
+  return stages+progress+(measured?`<p class="status">${studioHtml("completed_page_count",{count:completedPages,total:pageCount})}</p>`:'');
 }
 
 // Progress payloads keep their phase codes across locales and older saved jobs.

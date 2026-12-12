@@ -1,4 +1,6 @@
 {
+  "completed_page_count": "已完成 {count}/{total} 页",
+  "saved_with_missing_artwork": "设计已保存。第 {pages} 页仍缺少配图。",
   "checking_muty_connector": "正在检测 Muty Connector…",
   "couldn_t_reach_muty_connector": "未能连接到 Muty Connector",
   "if_installed_open_muty_connector_and_allow_local": "如果已安装，请启动 Muty Connector 并允许浏览器访问本地网络。",

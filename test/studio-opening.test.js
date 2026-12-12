@@ -55,7 +55,13 @@ async function lightweight(v){
  assert.ok(v.actions.every(p=>p.name==='studio_action'&&p.arguments.action==='studio_status'||p.name==='open_studio'));
 }
 test('completed work is a carousel; editor opens only on explicit click, to the same work',{timeout:60000},async()=>{
- const p=await fixture('已完成的小鸟图文'),open=await call('open_studio',{workId:p.id}),v=await embedded({structuredContent:open},{delayed:true,textOnly:true});
+ const p=await fixture('已完成的小鸟图文');
+ const saved=await action('studio_status',{workId:p.id});
+ assert.equal(saved.creationStage,'complete');
+ assert.equal(saved.editorReady,true);
+ assert.equal(saved.previewPending,true);
+ assert.deepEqual(saved.pages,[]);
+ const open=await call('open_studio',{workId:p.id}),v=await embedded({structuredContent:open},{delayed:true,textOnly:true});
  try{
   await v.frame.locator('.preview img').waitFor({timeout:30000});assert.match(await v.frame.locator('h1').innerText(),/已完成的小鸟图文/);
   assert.equal(await v.frame.locator('[data-page]').count(),3);assert.match(await v.frame.locator('.carousel-nav').innerText(),/1 \/ 3/);
@@ -91,7 +97,7 @@ test('outline stage shows status only; completion becomes a carousel without ope
   await v.frame.locator('.status').filter({hasText:'正在生成图文大纲'}).waitFor();assert.equal(await v.frame.locator('.preview img').count(),0);assert.equal(await v.frame.locator('[data-edit]').count(),0);await lightweight(v);
   const completed=await fixture('即将完成');p.draft=completed.draft;p.job={...p.job,type:'outline-render',progress:{phase:'designing',message:'正在生成第2页配图',completedPages:1,totalPages:3,pageStates:[{phase:'completed',previewKey:key},{phase:'images'},{phase:'queued'}]}};
   const cache=path.join(projectDir(p.id),'design-cache');await fs.mkdir(cache,{recursive:true});await fs.writeFile(path.join(cache,key+'.json'),JSON.stringify({draft:{slides:[p.draft.slides[0]]},pages:[{canvas:p.draft.slides[0].canvas,assets:{}}]}));await writeProject(p);
-  await v.frame.locator('.preview img').waitFor({timeout:20000});assert.equal(await v.frame.locator('[data-edit]').count(),0);assert.match(await v.frame.locator('.page-states').innerText(),/第2页 · 生成配图/);assert.equal(v.links.length,0);
+  await v.frame.locator('.preview img').waitFor({timeout:20000});assert.equal(await v.frame.locator('[data-edit]').count(),0);assert.match(await v.frame.locator('.page-states').innerText(),/第2页 · 生成配图/);assert.equal(await v.frame.locator('progress').getAttribute('value'),'1');assert.equal(await v.frame.locator('progress').getAttribute('max'),'3');assert.equal(v.links.length,0);
   p.job.status='completed';await writeProject(p);await v.frame.locator('[data-page]').nth(2).waitFor({timeout:20000});assert.match(await v.frame.locator('.status').innerText(),/已生成/);assert.equal(v.links.length,0);await lightweight(v);
   const before=await v.frame.locator('.preview img').getAttribute('src');p.draft.slides[0].canvas.background='#123456';await writeProject(p);
   await v.page.waitForFunction(before=>document.querySelector('iframe').contentDocument.querySelector('.preview img')?.src!==before,before,{timeout:20000});await lightweight(v);

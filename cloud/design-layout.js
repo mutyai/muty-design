@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import { normalizeCanvasDocument } from '../server/canvas-document.js';
 import { systemCanvasFont } from '../web/canvas-fonts.js';
-import { quickPlanSchema } from '../server/quick-design-plan.js';
+import { quickPlanSchema, pagePlanBody, pageIllustrationSlots } from '../server/quick-design-plan.js';
 
 const oldPage = quickPlanSchema.shape.pages.element;
 const oldStyle = quickPlanSchema.shape.style;
@@ -94,14 +94,6 @@ function putText(objects, run, x, y, width, height, size, ink) {
     fontWeight:run.bold ? 'bold' : 'normal', lineHeight:run.lineHeight,
     textAlign:run.align || 'left', splitByGrapheme:true, fill:run.fill || ink,
   }));
-}
-
-function illustrationSlots(page) {
-  const blocks = page.blocks.flatMap((b,i) => b.imageBrief ? [{key:'art'+(i+1),brief:b.imageBrief}] : []);
-  const main = page.imageBrief ? [{key:'image',brief:page.imageBrief}] : [];
-  if (page.composition) return [...main,...blocks];
-  // Existing tool clients assigned cover and body uploads in these orders.
-  return page.kind === 'cover' ? [...main,...blocks].slice(0,1) : blocks.length ? blocks : main;
 }
 
 function pageContent(page, style, index, count) {
@@ -238,7 +230,7 @@ export async function composeCloudPlan(plan, artwork=[]) {
   const bySlot=new Map(artwork.map(ref=>[ref.slot,ref]));
   const art=[], pages=plan.pages.map((page,index)=>{
     const content=pageContent(page,plan.style,index,plan.pages.length);
-    const slots=illustrationSlots(page).map(item=>{
+    const slots=pageIllustrationSlots(page).map(item=>{
       const slot={...item,page:index,slot:art.length};art.push(slot);return slot;
     });
     return {page,index,content,slots,rows:rowsFor(page,content.cells,slots)};
@@ -249,7 +241,7 @@ export async function composeCloudPlan(plan, artwork=[]) {
     const {canvas,boxes}=drawPage({page,index,style:plan.style,content,rows,visibleArt:assigned,measure,
       dimensions:key=>{const ref=assigned.get(key);return Math.min(1.7,ref.height/ref.width)}});
     for(const item of slots) item.box=boxes.get(item.key);
-    return {kind:page.kind,title:page.title,body:page.blocks.map(b=>[b.heading,b.body].filter(Boolean).join('\n')).filter(Boolean).join('\n'),note:'',sourceIds:page.sourceIds,imageSourceId:null,canvas};
+    return {kind:page.kind,title:page.title,body:pagePlanBody(page),note:'',sourceIds:page.sourceIds,imageSourceId:null,canvas};
   });
   return {draft:{title:plan.title,alternatives:[],body:plan.caption,tags:plan.tags,slides},art};
 }

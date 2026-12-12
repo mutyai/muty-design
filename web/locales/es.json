@@ -1,4 +1,6 @@
 {
+  "completed_page_count": "{count} de {total} páginas completadas",
+  "saved_with_missing_artwork": "Diseño guardado. Faltan imágenes en las páginas {pages}.",
   "checking_muty_connector": "Comprobando Muty Connector…",
   "couldn_t_reach_muty_connector": "No se pudo conectar con Muty Connector",
   "if_installed_open_muty_connector_and_allow_local": "Si ya lo instalaste, abre Muty Connector y permite el acceso a la red local en el navegador.",

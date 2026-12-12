@@ -1,4 +1,7 @@
 {
+  "completed_page_count": "Completed {count} of {total} pages",
+  "saved_with_missing_artwork": "Design saved. Pages {pages} still need artwork.",
+  "preparing_the_preview": "Preparing the preview…",
   "muty_design_creation_progress": "Muty Design · Creation Progress",
   "muty_design_studio": "Muty Design Studio",
   "back_to_preview": "‹ Back to Preview",

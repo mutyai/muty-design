@@ -66,7 +66,7 @@ await Promise.all([
 
 const studio = await widgetAssets({ externalLocalization: true });
 await Promise.all([
-  fs.writeFile('cloud-dist/locale-runtime.js', await localizationScript()+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationStagesMarkup,studioDirectCreationStages,applyStudioHostLocale,studioLanguageEvent};'),
+  fs.writeFile('cloud-dist/locale-runtime.js', await localizationScript()+'\nexport {studioText,studioHtml,studioLanguage,setStudioLanguage,studioLanguageButton,bindStudioLanguagePicker,studioProgressText,studioCreationProgressMarkup,applyStudioHostLocale,studioLanguageEvent};'),
   fs.writeFile('cloud-dist/studio.js', studio.module),
   fs.writeFile('cloud-dist/studio.css', studio.css),
 ]);

@@ -1,4 +1,6 @@
 {
+  "completed_page_count": "{total} ページ中 {count} ページ完了",
+  "saved_with_missing_artwork": "デザインを保存しました。{pages} ページ目の画像がまだありません。",
   "checking_muty_connector": "Muty Connector を確認中…",
   "couldn_t_reach_muty_connector": "Muty Connector に接続できません",
   "if_installed_open_muty_connector_and_allow_local": "インストール済みの場合は Muty Connector を起動し、ブラウザでローカルネットワークへのアクセスを許可してください。",

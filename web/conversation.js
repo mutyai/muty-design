@@ -52,28 +52,26 @@ document.addEventListener(studioLanguageEvent, () => {
   render();
 });
 
-const stageNames=['整理资料','生成大纲','设计图文','制作完成'];
 function render(){
   const openLanguageMenu=card.querySelector('.studio-language-menu:popover-open');
   if(openLanguageMenu){openLanguageMenu.ontoggle=event=>{if(event.newState==='closed'&&openLanguageMenu.isConnected)render();};return;}
   const d=state.data,images=d?.pages||[],current=images.find(p=>p.index===state.index)||images[0];
   if(current)state.index=current.index;
-  const stage=d?.stage??0,labels=d?.stageNames||stageNames;
   const failed=['failed','cancelled','interrupted'].includes(d?.status);
-  const ready=d?.editorReady===true && current;
+  const ready=d?.editorReady===true;
   const destination=state.step==='outline'?studioText("edit_outline"):state.step==='export'?studioText("open_export"):studioText("edit");
-  const editButton=ready?`<button type="button" class="edit" data-edit disabled aria-label="${destination}">${state.opening?studioText("opening"):destination}</button>`:'';
+  const editButton=ready&&current?`<button type="button" class="edit" data-edit disabled aria-label="${destination}">${state.opening?studioText("opening"):destination}</button>`:'';
   const progressTitle=studioText("muty_design_creation_progress");
   document.title=progressTitle;
   card.setAttribute('aria-label',progressTitle);
-  card.innerHTML=`<header><span class="brand" aria-hidden="true">M</span><div><h1>${escape(d?.title||'Muty Design')}</h1><p class="status" role="status">${escape(studioProgressText(d?.message,d?.phase)||(initialized?studioText("waiting_for_progress"):studioText("connecting")))}</p></div>${studioLanguageButton()}</header>
-    ${d?.workId?studioCreationStagesMarkup(labels,stage):''}
-    ${d?.status==='running'?`<progress aria-label="${studioHtml("generating_pages")}"></progress>`:''}
+  card.innerHTML=`<header><span class="brand" aria-hidden="true">M</span><div><h1>${escape(d?.title||'Muty Design')}</h1><p class="status" role="status">${escape(studioProgressText(d?.previewPending&&!failed?"complete":d?.message,d?.phase)||(initialized?studioText("waiting_for_progress"):studioText("connecting")))}</p></div>${studioLanguageButton()}</header>
+    ${d?.workId?studioCreationProgressMarkup({stage:d.creationStage,running:d.status==='running',completedPages:d.completedPages,pageCount:d.progressPageCount}):''}
+    ${d?.previewPending?`<p class="hint" role="status">${studioHtml("preparing_the_preview")}</p>`:''}
     ${d?.pageStates?.length?`<div class="page-states">${d.pageStates.map((p,i)=>`<span>${studioHtml("page_page",{page:i+1})} · ${escape(({queued:studioText("queued"),layout:studioText("designing"),measuring:studioText("fitting_text"),images:studioText("image_generation"),completed:studioText("complete_2"),failed:studioText("generation_failed")})[p.phase]||studioText("queued"))}</span>`).join('')}</div>`:''}
     ${images.length?`<figure class="preview" tabindex="0" aria-label="${studioHtml("preview_use_the_left_and_right_arrow_keys")}">${editButton}<img src="${escape(current.dataUrl)}" alt="${studioHtml("preview_of_page_page",{page:current.index+1})}"><figcaption><div class="carousel-nav"><button data-prev aria-label="${studioHtml("previous_page")}" ${images.length<2?'disabled':''}>‹</button><span>${current.index+1} / ${d.pageCount||images.length}</span><button data-next aria-label="${studioHtml("next_page")}" ${images.length<2?'disabled':''}>›</button></div><div class="dots">${images.map(p=>`<button data-page="${p.index}" aria-label="${studioHtml("view_page_page",{page:p.index+1})}" aria-current="${p.index===current.index}"></button>`).join('')}</div></figcaption></figure>`:''}
     ${state.error||d?.error?`<p class="error" role="alert">${escape(studioText(state.error||d.error))}</p>`:''}
     ${state.previewError?`<p class="hint">${escape(studioText(state.previewError))}</p>`:''}
-    <div class="actions">${state.request?.newWork||d?.status==='idle'&&!d.workId||d?.stage===1&&d?.status==='idle'&&state.step==='outline'?`<button data-workbench>${studioHtml("open_studio")}</button>`:''}${state.error||state.previewError||failed?`<button data-retry>${studioHtml("refresh_progress")}</button>`:''}</div>`;
+    <div class="actions">${state.request?.newWork||d?.status==='idle'&&!d.workId||d?.outlineReady&&d?.status==='idle'&&state.step==='outline'||ready&&!current?`<button data-workbench>${(ready?destination:studioHtml("open_studio"))}</button>`:''}${state.error||state.previewError||failed?`<button data-retry>${studioHtml("refresh_progress")}</button>`:''}</div>`;
   const languageButton=card.querySelector('.studio-language');
   bindStudioLanguagePicker(languageButton,language=>{
     setStudioLanguage(language);
@@ -90,7 +88,7 @@ function render(){
   card.querySelectorAll('[data-page]').forEach(button=>button.onclick=()=>{state.index=Number(button.dataset.page);render();});
   const preview=card.querySelector('.preview');let touchX;
   if(preview){preview.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);card.querySelector('.preview')?.focus();}};preview.addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;},{passive:true});preview.addEventListener('touchend',e=>{const delta=e.changedTouches[0].clientX-touchX;if(Math.abs(delta)>45)move(delta>0?-1:1);},{passive:true});}
-  card.querySelector('[data-edit]')?.addEventListener('click',openEditor);card.querySelector('[data-retry]')?.addEventListener('click',()=>void refresh());
+  card.querySelector('[data-edit]')?.addEventListener('click',openEditor);card.querySelector('[data-retry]')?.addEventListener('click',()=>void refresh({retryPreview:true}));
 }
 function move(delta){const pages=state.data?.pages||[];if(pages.length<2)return;const i=pages.findIndex(p=>p.index===state.index);state.index=pages[(i+delta+pages.length)%pages.length].index;render();}
 let editorFullscreen=false;
@@ -136,10 +134,10 @@ async function openEditor(){
     if(editorVisible)editorFullscreen=alreadyExpanded||mode?.mode==='fullscreen';
   }catch(error){state.error=error.message;}finally{state.opening=false;render();}
 }
-async function refresh(){
+async function refresh({retryPreview=false}={}){
   clearTimeout(pollTimer);if(refreshBusy||editorVisible)return;refreshBusy=true;const currentVersion=version;
   try{
-    const d=await action('studio_status',state.request||{});
+    const d=await action('studio_status',{...state.request,...(retryPreview?{retryPreview:true}:{})});
     if(version!==currentVersion)return;
     const changed=JSON.stringify(state.data)!==JSON.stringify(d)||!!state.error;
     state.data=d;state.error='';state.previewError=d.previewError||'';
@@ -149,7 +147,7 @@ async function refresh(){
     if(changed)render();
     if(openExpandedView&&!editorVisible&&!state.opening&&(d.editorReady||state.request?.newWork))void openEditor();
   }catch(error){if(version===currentVersion){state.error=error.message;render();}}
-  finally{refreshBusy=false;if(!editorVisible)pollTimer=setTimeout(refresh,version!==currentVersion?0:state.data?.status==='running'?1500:5000);}
+  finally{refreshBusy=false;if(!editorVisible)pollTimer=setTimeout(refresh,version!==currentVersion?0:state.data?.status==='running'||state.data?.previewPending?1500:5000);}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&initialized)void refresh();});
 window.addEventListener('pagehide',()=>clearTimeout(pollTimer));

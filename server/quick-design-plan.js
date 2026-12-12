@@ -13,6 +13,17 @@ export const quickPlanSchema=z.object({
  }).strict()).min(1).max(15),
 }).strict();
 
+export function pagePlanBody(page){
+ return page.blocks.map(block=>[block.heading,block.body].filter(Boolean).join('\n')).filter(Boolean).join('\n');
+}
+
+export function pageIllustrationSlots(page){
+ const main=page.imageBrief?[{key:'image',brief:page.imageBrief}]:[];
+ const blocks=page.blocks.flatMap((block,index)=>block.imageBrief?[{key:'art'+(index+1),brief:block.imageBrief}]:[]);
+ if(page.composition)return [...main,...blocks];
+ return page.kind==='cover'?[...main,...blocks].slice(0,1):blocks.length?blocks:main;
+}
+
 const node=(type,values)=>({type,id:randomUUID(),originX:'left',originY:'top',...values});
 const rect=(x,y,w,h,fill,extra={})=>node('Rect',{left:x,top:y,width:w,height:h,fill,...extra});
 const text=(value,x,y,w,h,size,fill,binding,extra={})=>node('Textbox',{text:value,left:x,top:y,width:w,height:h,fontSize:size,fontFamily:'PingFang SC',lineHeight:1.25,fill,binding,role:binding==='title'?'title':binding==='body'?'body':'decoration',splitByGrapheme:true,...extra});
@@ -40,6 +51,7 @@ export function composeQuickPlan(plan){
  const draft={title:plan.title,alternatives:[],body:plan.caption,tags:plan.tags,slides:[]};
  const pages=plan.pages.map((spec,i)=>{
   const objects=frame(style),slots=[];
+  const illustrations=pageIllustrationSlots(spec);
   const addText=(value,x,y,w,h,size,binding,extra={})=>{
    if(!value)return;
    const o=text(value,x,y,w,h,size,style.ink,binding,extra);objects.push(o);slots.push({objectId:o.id,field:binding,width:w,height:h,minFontSize:binding==='body'?28:binding==='title'?54:22,...(binding==='body'?{minLastLine:4}:{})});
@@ -50,15 +62,15 @@ export function composeQuickPlan(plan){
   objects.push(highlight(cover?130:100,cover?330:295,cover?820:760,style.accent));
   addText(spec.title,100,cover?160:150,880,cover?275:235,cover?94:84,'title',{fontFamily:style.titleFont,fontWeight:'bold',textAlign:cover?'center':'left',lineHeight:1.15});
   if(cover){
-   const copy=spec.blocks.map(b=>[b.heading,b.body].filter(Boolean).join('\n')).join('\n');
+   const copy=pagePlanBody(spec);
    const lines=copy.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil([...line].reduce((n,c)=>n+(/[\x00-\x7f]/.test(c)?.6:1),0)*36/720)),0);
    const copyHeight=copy?Math.max(85,Math.min(250,lines*48+25)):0;
    if(copy){objects.push(rect(160,450,760,copyHeight,style.secondary,{rx:35,ry:35,opacity:.7}));addText(copy,180,460,720,copyHeight-15,36,'body',{textAlign:'center'});}
    const artTop=Math.max(575,450+copyHeight+30);
-   addArt(spec.imageBrief||spec.blocks.find(b=>b.imageBrief)?.imageBrief,{left:100,top:artTop,width:880,height:1210-artTop});
+   addArt(illustrations[0]?.brief,{left:100,top:artTop,width:880,height:1210-artTop});
   }else{
    const cards=spec.layout==='cards'||spec.layout==='sidebar';
-   const main=!!spec.imageBrief&&!spec.blocks.some(b=>b.imageBrief),start=420,end=spec.footer?1190:1250;
+   const main=illustrations[0]?.key==='image',start=420,end=spec.footer?1190:1250;
    const row=(end-start)/Math.max(1,spec.blocks.length);
    for(const [j,b]of spec.blocks.entries()){
     const nativeIcon=style.nativeIcons&&!b.imageBrief&&!main,y=start+j*row,hasArt=main||!!b.imageBrief||nativeIcon,artLeft=!main&&spec.kind==='summary';
@@ -67,14 +79,14 @@ export function composeQuickPlan(plan){
     else if(j)objects.push(rect(110,y-22,860,1,style.muted,{opacity:.4}));
     if(b.heading){objects.push(highlight(x,y+40,Math.min(w,b.heading.length*42+28),j%2?style.accent:style.secondary));addText(b.heading,x,y,w,78,44,'body',{fontFamily:style.titleFont,fontWeight:'bold'});}
     addText(b.body,x,y+(b.heading?92:0),w,row-(b.heading?115:20),36,'body');
-    addArt(b.imageBrief,{left:artLeft?100:715,top:y+2,width:artLeft?270:260,height:row-36});
+    addArt(illustrations.find(slot=>slot.key==='art'+(j+1))?.brief,{left:artLeft?100:715,top:y+2,width:artLeft?270:260,height:row-36});
     if(nativeIcon)objects.push(...doodle(style,j,artLeft?110:715,y+30));
    }
    if(main)addArt(spec.imageBrief,spec.layout==='sidebar'?{left:705,top:start,width:295,height:end-start}:{left:715,top:500,width:260,height:550});
   }
   if(spec.footer){objects.push(highlight(110,1280,860,style.accent));addText(spec.footer,120,1250,840,80,32,'footer',{fontFamily:style.titleFont,textAlign:'center'});}
   addText(`${String(i+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`,850,1340,135,45,26,'pageNumber',{fill:style.muted,textAlign:'right'});
-  const body=spec.blocks.map(b=>[b.heading,b.body].filter(Boolean).join('\n')).filter(Boolean).join('\n');
+  const body=pagePlanBody(spec);
   if(body.length>350)throw Error('单页内容过长，请减少文字后重试');
   const canvas=normalizeCanvasDocument({version:1,width:1080,height:1440,background:style.background,objects,templateId:'quick-design-v1',designPrompt:style.artwork});
   draft.slides.push({kind:spec.kind,title:spec.title,body,note:'',sourceIds:spec.sourceIds,imageSourceId:null,canvas});

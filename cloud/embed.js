@@ -2,7 +2,7 @@ import {createMembershipService} from './membership-client.js';
 import {workbenchUrl} from './public-address.js';
 import {t,setStudioLanguage} from './browser-i18n.js';
 import {applyStudioHostLocale,studioLanguageEvent,studioLanguageButton,bindStudioLanguagePicker,
-  studioCreationStagesMarkup,studioDirectCreationStages} from './locale-runtime.js';
+  studioCreationProgressMarkup} from './locale-runtime.js';
 import {App} from './mcp-app.js';
 import {createStudioRenderer, startStudio} from './studio-browser.js';
 
@@ -26,6 +26,7 @@ const previewRenderer = createStudioRenderer(remote, {stillOnly:true});
 let entry, browserUrl, title, work, index = 0, loadVersion = 0, renderVersion = 0;
 let mode = 'inline', opening = false, editor, editorStyles, editorEntry;
 let requestError = '', showBrowserFallback = false, creationStage = null, creating = false;
+let missingArtworkPages = [];
 const images = new Map();
 
 async function remote(action,payload={},signal){
@@ -74,17 +75,20 @@ function renderCard() {
     card.querySelector('.studio-language')?.focus();
   });
   if (creationStage!==null) {
-    card.insertAdjacentHTML('beforeend',studioCreationStagesMarkup(studioDirectCreationStages,creationStage));
+    card.insertAdjacentHTML('beforeend',studioCreationProgressMarkup({stage:creationStage,running:creating}));
     if (creating) {
-      const status=element('p','status',t(creationStage===0?'planning_pages':'designing_pages'));
+      const status=element('p','status',t(creationStage==='organize'?'planning_pages':'designing_pages'));
       status.setAttribute('role','status');
       heading.append(status);
-      const progress=element('progress');
-      progress.setAttribute('aria-label',t('generating_pages'));
-      card.append(progress);
     }
   }
 
+  if (missingArtworkPages.length) {
+    const list=new Intl.ListFormat(document.documentElement.lang).format(missingArtworkPages.map(String));
+    const notice=element('p','hint',t('saved_with_missing_artwork',{pages:list}));
+    notice.setAttribute('role','status');
+    card.append(notice);
+  }
   const pages = work?.document.pages||[];
   const edit = button(t(opening?"opening":entry?.workId?"edit":"open_studio"),openEditor,'edit');
   edit.disabled = opening;
@@ -161,7 +165,6 @@ async function loadPreview() {
     if (version!==loadVersion) return;
     if (result.revision!==work?.revision||result.id!==work?.id) images.clear();
     work = result;
-    if (creationStage!==null) creationStage=2;
     index = Math.min(index,Math.max(0,work.document.pages.length-1));
   } catch(error) {
     if (version!==loadVersion) return;
@@ -237,17 +240,17 @@ app.onhostcontextchanged = context=>{
   } else if (mode==='inline') showPreview();
 };
 function showCreationInput({arguments:args},stage) {
-  if (stage===0&&creating || !args?.designPlan&&!args?.prompt) return;
+  if ((stage==='organize'&&creating) || (!args?.designPlan&&!args?.prompt)) return;
   loadVersion++;
   work=null;entry=null;index=0;images.clear();
   title=typeof args.designPlan?.title==='string'?args.designPlan.title:
     typeof args.prompt==='string'?args.prompt.trim().slice(0,100):null;
   requestError='';showBrowserFallback=false;
-  creating=true;creationStage=stage;
+  creating=true;creationStage=stage;missingArtworkPages=[];
   if (!card.hidden) renderCard();
 }
-app.ontoolinputpartial=params=>showCreationInput(params,0);
-app.ontoolinput=params=>showCreationInput(params,1);
+app.ontoolinputpartial=params=>showCreationInput(params,'organize');
+app.ontoolinput=params=>showCreationInput(params,'design');
 app.ontoolcancelled=()=>{
   if (!creating) return;
   creating=false;
@@ -261,7 +264,10 @@ app.ontoolresult = result=>{
     requestError=result.content?.[0]?.text||t("couldn_t_open_this_project");renderCard();return;
   }
   const data=result.structuredContent||{};
-  creationStage=data.creation?(creationStage??1):null;
+  missingArtworkPages=[...new Set((data.unfilledIllustrations??[]).map(slot=>slot.page)
+    .filter(page=>Number.isInteger(page)&&page>0))].sort((a,b)=>a-b);
+  // The creation tool returns a work ID only after saving the editable pages.
+  creationStage=data.creation&&data.workId?(missingArtworkPages.length?'design':'complete'):null;
   const nextEntry=data.entry||{workId:data.workId,step:'canvas'};
   if (nextEntry.workId!==entry?.workId) {work=null;index=0;images.clear();}
   entry=nextEntry;
