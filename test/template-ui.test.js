@@ -86,15 +86,15 @@ test('The canvas toolbar saves a deck at the page limit and My Templates can rem
 
     await page.getByRole('button',{name:'\u4fdd\u5b58\u4e3a\u6a21\u677f',exact:true}).click();
     await save.getByLabel('\u4fdd\u5b58\u8303\u56f4').selectOption('page');
-    await save.getByLabel('\u6a21\u677f\u540d\u79f0').fill('Reusable single page');
+    await save.getByLabel('\u6a21\u677f\u540d\u79f0').fill('Standalone cover');
     await save.getByRole('button',{name:'\u4fdd\u5b58\u5230\u6211\u7684\u6a21\u677f'}).click();
-    await page.getByText('\u5df2\u4fdd\u5b58\u5230\u6211\u7684\u6a21\u677f：Reusable single page',{exact:true}).waitFor();
-    const deleteSingle=page.getByRole('button',{name:'\u5220\u9664\u6a21\u677f Reusable single page'});
+    await page.getByText('\u5df2\u4fdd\u5b58\u5230\u6211\u7684\u6a21\u677f：Standalone cover',{exact:true}).waitFor();
+    const deleteSingle=page.getByRole('button',{name:'\u5220\u9664\u6a21\u677f Standalone cover'});
     await deleteSingle.click();
     const confirm=page.getByRole('dialog',{name:'\u5220\u9664\u6a21\u677f'});
     await confirm.getByRole('button',{name:'\u5220\u9664\u6a21\u677f'}).click();
     await deleteSingle.waitFor({state:'detached'});
-    assert.equal((await action('template_list',{tab:'mine',query:'Reusable single page'})).templates.length,0);
+    assert.equal((await action('template_list',{tab:'mine',query:'Standalone cover'})).templates.length,0);
 
     const saved=await loadProject(work.id);
     await page.getByRole('button',{name:'\u6a21\u677f\u4e2d\u5fc3',exact:true}).click();
@@ -127,7 +127,7 @@ test('The gallery filters by page count and loads thumbnails on scroll', {timeou
     assert.equal(await page.getByLabel('\u6a21\u677f\u98ce\u683c',{exact:true}).count(),0);
     const pageCount=all[0].variants.length;
     const filtered=all.filter(item=>item.variants.length===pageCount);
-    if(pageCount>10){await page.locator('[data-tpl=page-count]').selectOption('custom');const input=page.getByRole('dialog',{name:'\u81ea\u5b9a\u4e49\u9875\u6570'}).getByRole('spinbutton');await input.fill(String(pageCount));await input.press('Enter');}
+    if(pageCount>10){await page.locator('[data-tpl=page-count]').selectOption('custom');const input=page.getByRole('textbox',{name:'\u81ea\u5b9a\u4e49\u9875\u6570',exact:true});await input.fill(String(pageCount));await input.press('Enter');}
     else await page.locator('[data-tpl=page-count]').selectOption(String(pageCount));
     await page.waitForFunction(count=>document.querySelectorAll('[data-tpl=results] .tpl-card').length===count,filtered.length);
     await page.getByLabel('\u6a21\u677f\u9875\u6570',{exact:true}).selectOption('all');
