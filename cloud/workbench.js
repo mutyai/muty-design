@@ -22,8 +22,14 @@ let lastAnalyticsPath;
 function reportPageView(path){
   if(state.features?.analytics===false||!branded||!analyticsPaths.has(path)||path===lastAnalyticsPath)return;
   if(lastAnalyticsPath===undefined){
+    const analyticsPath = state.features?.analyticsPath;
     inject({
       disableAutoTrack:true,
+      ...(analyticsPath && {
+        scriptSrc: analyticsPath + '/script.js',
+        viewEndpoint: analyticsPath + '/view',
+        eventEndpoint: analyticsPath + '/event',
+      }),
       beforeSend(event){
         const pathname=new URL(event.url,location.origin).pathname;
         if(event.type!=='pageview'||!analyticsPaths.has(pathname))return null;

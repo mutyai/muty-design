@@ -32,7 +32,7 @@ Set `MUTY_OPENROUTER_API_KEY`, `MUTY_PLATFORM_TEXT_MODEL` and `MUTY_PLATFORM_IMA
 | Public templates | At export time, set `MUTY_TEMPLATE_LIBRARY_ENABLED=1`. Set `MUTY_TEMPLATE_CATALOG_URL` to a publicly readable HTTPS index URL or host the index in the Supabase bucket named by `SUPABASE_TEMPLATE_BUCKET` (defaults to `lex-template`). The bundled starter templates are available by default. |
 | Custom public assets | Set `MUTY_PERSONAL_ASSET_URL` to the base URL for shared personal assets if you publish your own library. |
 | Email onboarding | Set `MUTY_EMAIL_ONBOARDING=1` to expose email onboarding. Configure email authentication in Supabase as well. |
-| Analytics | Set `MUTY_ANALYTICS_PROVIDER=none` to opt out of Vercel Analytics. Standalone defaults to `none`. |
+| Analytics | Set `MUTY_ANALYTICS_PROVIDER=none` to opt out of Vercel Analytics. Standalone defaults to `none`. If a shared domain routes multiple Vercel projects, set the optional build-time `MUTY_ANALYTICS_BASE_PATH` to a same-origin path that forwards `script.js`, `view`, and `event` to this project's Analytics endpoints. |
 | OpenAI domain verification | Set `MUTY_OPENAI_DOMAIN_CHALLENGE` to the token issued for your domain when you need the verification endpoint. |
 | Existing deployment aliases | At export time, set `MUTY_LEGACY_MCP_HOST` or `MUTY_CONNECTOR_ALIAS_HOST` to preserve historical MCP or Connector addresses. Use hostnames without a scheme, port or path. |
 

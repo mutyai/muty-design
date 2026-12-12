@@ -12,8 +12,10 @@ export function stripeCheckoutEnabled() {
 }
 
 export function deploymentFeatures() {
+  const analyticsPath = process.env.MUTY_ANALYTICS_BASE_PATH;
   return {
     analytics: (process.env.MUTY_ANALYTICS_PROVIDER || (process.env.MUTY_RUNTIME==='standalone'?'none':'vercel'))==='vercel',
+    analyticsPath: /^\/(?:[\w-]+\/)*[\w-]+$/.test(analyticsPath || '') ? analyticsPath : undefined,
     stripeBilling: stripeCheckoutEnabled(),
     billingPriceLabels: {
       creator:process.env.MUTY_BILLING_CREATOR_DISPLAY_PRICE,
