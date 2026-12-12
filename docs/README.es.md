@@ -66,3 +66,5 @@ Para desplegar la aplicación en la nube, usa Vercel o Docker con almacenamiento
 ### Ejecuta el entorno de desarrollo localmente
 
 Ejecuta `npm ci` y `npm run dev`, y abre la dirección que imprime la terminal. El entorno local puede iniciarse sin un archivo de variables de entorno.
+
+[Licencia MIT](../LICENSE) · [Licencias y recursos](../NOTICE.md)

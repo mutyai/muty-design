@@ -66,3 +66,5 @@ Pour déployer l’application cloud, choisissez Vercel ou Docker avec un stocka
 ### Lancer l’espace de travail en local pour le développement
 
 Exécutez `npm ci` et `npm run dev`, puis ouvrez l’adresse affichée. L’espace de travail local peut démarrer sans fichier d’environnement.
+
+[Licence MIT](../LICENSE) · [Licences et ressources](../NOTICE.md)

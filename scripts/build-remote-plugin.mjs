@@ -21,6 +21,7 @@ const temporary = await fs.mkdtemp(path.join(path.dirname(output), '.remote-plug
 try {
   const archive = path.join(temporary, 'plugin.zip');
   execFileSync('zip', ['-q', '-X', archive, ...files], { cwd: source });
+  execFileSync('zip', ['-q', '-X', '-j', archive, 'LICENSE', 'NOTICE.md'], { cwd: root });
   await fs.rename(archive, output);
 } finally {
   await fs.rm(temporary, { recursive: true, force: true });

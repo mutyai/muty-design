@@ -66,3 +66,5 @@ codex plugin add muty-design-local@muty-design
 ### 在本机运行开发工作台
 
 在仓库根目录运行 `npm ci` 和 `npm run dev`，打开终端显示的本机地址。本地工作台无需准备环境变量文件即可启动。
+
+[MIT 许可证](../LICENSE) · [许可与素材说明](../NOTICE.md#许可与素材)

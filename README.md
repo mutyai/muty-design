@@ -66,3 +66,5 @@ To host your own cloud workspace, use Vercel or Docker with S3-compatible storag
 ### Run the workbench locally for development
 
 From the repository root, run `npm ci` and `npm run dev`, then open the local address printed in the terminal. The local workbench can start without an environment file.
+
+[MIT License](LICENSE) · [License and assets](NOTICE.md)

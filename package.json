@@ -46,5 +46,17 @@
   },
   "devDependencies": {
     "esbuild": "^0.25.12"
+  },
+  "license": "MIT",
+  "overrides": {
+    "cross-spawn": "7.1.1",
+    "css-what": "8.1.0",
+    "pptxgenjs": {
+      "image-size": "2.3.0"
+    },
+    "ws": "8.23.2",
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    }
   }
 }

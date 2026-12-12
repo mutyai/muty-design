@@ -66,3 +66,5 @@ Für die Cloud-Anwendung kannst du Vercel oder Docker mit S3-kompatiblem Speiche
 ### Workbench lokal für die Entwicklung starten
 
 Führe `npm ci` und `npm run dev` aus, und öffne die im Terminal angezeigte Adresse. Die lokale Workbench startet ohne Umgebungsdatei.
+
+[MIT-Lizenz](../LICENSE) · [Lizenzen und Medien](../NOTICE.md)

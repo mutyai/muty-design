@@ -66,3 +66,5 @@ codex plugin add muty-design-local@muty-design
 ### 開発用ワークスペースをローカルで起動
 
 `npm ci` と `npm run dev` を実行し、ターミナルに表示されたアドレスを開きます。 ローカルのワークスペースは環境変数ファイルなしで起動できます。
+
+[MIT ライセンス](../LICENSE) · [ライセンスと素材](../NOTICE.md)
