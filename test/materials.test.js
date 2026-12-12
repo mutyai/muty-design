@@ -19,7 +19,7 @@ test("Web import extracts readable text, title and date and rejects sign-in and 
   assert.equal(page.publishedAt, "2026-09-10");
   assert.ok(page.content.includes(paragraph));
   assert.doesNotMatch(page.content, /malicious|\u5bfc\u822a/);
-  assert.throws(() => extractWebPage("<html><body>\u626b\u7801\u767b\u5f55\u540e\u67e5\u770bBody</body></html>", "https://example.org/login"), {message:"web_page_has_no_readable_text"});
+  assert.throws(() => extractWebPage("<html><body>\u626b\u7801\u767b\u5f55\u540e\u67e5\u770b\u6b63\u6587</body></html>", "https://example.org/login"), {message:"web_page_has_no_readable_text"});
   assert.throws(() => extractWebPage(`<html><body><main>Verify you are human ${"\u9a8c\u8bc1".repeat(100)}</main></body></html>`, "https://example.org/check"), {message:"web_page_has_no_readable_text"});
 });
 

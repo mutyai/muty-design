@@ -76,12 +76,12 @@ async function verifyExport(id, label) {
     assert.equal(image.height, 1440);
   }
   const text = await fs.readFile(
-    path.join(project.exportPath, "post-copy.txt"),
+    path.join(project.exportPath, "\u53d1\u5e03\u6587\u6848.txt"),
     "utf8",
   );
   assert.ok(text.includes(project.draft.title));
   const snapshot = JSON.parse(
-    await fs.readFile(path.join(project.exportPath, "project-snapshot.json"), "utf8"),
+    await fs.readFile(path.join(project.exportPath, "\u9879\u76ee\u5feb\u7167.json"), "utf8"),
   );
   assert.deepEqual(snapshot.draft, project.draft);
   const reload = await browser.newPage({

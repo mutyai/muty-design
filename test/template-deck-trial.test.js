@@ -47,7 +47,7 @@ test('Deck restyle previews are read-only and committed restyles support undo an
   const applied = await action('edit', {id:original.id, revision:original.revision, draft:next, restyleJobId:jobId});
   assert.deepEqual(applied.draft.slides.map(s=>s.title), original.draft.slides.map(s=>s.title));
   assert.ok(applied.draft.slides.every(s=>s.canvas.background==='#efe7da'));
-  await assert.rejects(action('edit', {id:original.id, revision:applied.revision, draft:next, restyleJobId:jobId}), /\u8fc7\u671f/);
+  await assert.rejects(action('edit', {id:original.id, revision:applied.revision, draft:next, restyleJobId:jobId}), {message:"template_preview_expired"});
   const undone = await action('undo_edit', {id:original.id, revision:applied.revision});
   assert.deepEqual(undone.draft, original.draft);
   const redone = await action('redo_edit', {id:original.id, revision:undone.revision});

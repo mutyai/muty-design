@@ -1,6 +1,9 @@
 import test,{after} from 'node:test';import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
 process.env.CONTENT_STUDIO_HOME=await fs.mkdtemp(path.join(os.tmpdir(),'studio-font-catalog-'));
 after(()=>fs.rm(process.env.CONTENT_STUDIO_HOME,{recursive:true,force:true}));import assert from 'node:assert/strict';
+// Use a cached family to verify normalization independently of OS discovery timing.
+await fs.writeFile(path.join(process.env.CONTENT_STUDIO_HOME,'system-fonts.json'),
+ JSON.stringify({version:1,families:['Times New Roman']}));
 const {systemFonts,parseMacFonts,normalizeFontNames,isCanvasFont}=await import('../server/system-fonts.js');
 const {normalizeCanvasDocument}=await import('../server/canvas-document.js');
 test('System font discovery skips disabled, invalid, and hidden families and removes duplicates',()=>{

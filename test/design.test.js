@@ -94,7 +94,7 @@ test('Stored backgrounds match preview and export and remain separate from text 
   p = await action('save', { id: p.id, revision: p.revision });
   assert.equal(images[0].dataUrl.split(',')[1], (await fs.readFile(path.join(p.exportPath, '01.png'))).toString('base64'));
   assert.equal(p.draft.slides[0].title, draft.slides[0].title);
-  const snapshot = JSON.parse(await fs.readFile(path.join(p.exportPath, 'draft.json')));
+  const snapshot = JSON.parse(await fs.readFile(path.join(p.exportPath, '\u7a3f\u4ef6.json')));
   assert.deepEqual(snapshot.design, next.design);
   await assert.rejects(() => action('background_upload', { id: p.id, data: Buffer.from('<svg/>').toString('base64') }), /unsupported|corrupt/i);
 });

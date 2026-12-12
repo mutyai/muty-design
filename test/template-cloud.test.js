@@ -45,7 +45,7 @@ test('Public templates support previews, favorites, and offline use while the ma
   const list=await action('template_list'),item=list.templates.find(t=>t.id==='cloud-'+id);assert.ok(item);assert.equal(item.origin,'cloud');assert.ok(!(await action('template_list',{tab:'mine'})).templates.some(t=>t.id===item.id));
   const thumb=await action('template_thumbnail',{templateId:item.id});assert.match(thumb.previewImage,/^data:image\/webp/);
   await action('template_preference',{templateId:item.id,favorite:true});assert.ok((await action('template_list',{tab:'favorites'})).templates.some(t=>t.id===item.id));
-  await assert.rejects(action('template_update',{templateId:item.id,name:'Attempt to update the public master'}),/\u53e6\u5b58/);
+  await assert.rejects(action('template_update',{templateId:item.id,name:'Attempt to update the public master'}),{message:"save_a_copy_to_my_templates_before_editing"});
   let p=await action('canvas_new',{title:'Own title for a cloud template'});const before=structuredClone(p.draft),preview=await prepareFixtureTemplate(p.id,{templateId:item.id,scope:'deck'});assert.equal(preview.warnings.length,0);
   p=await savePreparedFixture(p.id,await prepareFixtureTemplate(p.id,{templateId:item.id,scope:'deck'}));assert.equal(p.draft.slides[0].title,'Own title for a cloud template');const ref=p.draft.slides[0].canvas.objects.find(o=>o.type==='Image').assetRef;assert.ok(p.designAssets.some(a=>a.id===ref.id));
   offline=true;Object.assign(cloudLibrary,{...c,catalog:async()=>({enabled:false,templates:[],assets:[]}),asset:async()=>{throw Error('Should not fetch the public library again');}});const rendered=await action('preview',{id:p.id});assert.ok(rendered.images[0].dataUrl.startsWith('data:image/png'));

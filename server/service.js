@@ -192,9 +192,9 @@ async function save(project) {
   try {
     await renderDraft(project, temporary,{motion:true});
     const text = `${project.draft.title}\n\n${project.draft.body}\n\n${project.draft.tags.map((tag) => "#" + tag.replace(/^#+/, "")).join(" ")}\n`;
-    await fs.writeFile(path.join(temporary, "post-copy.txt"), text);
-    await atomicJson(path.join(temporary, "draft.json"), project.draft);
-    await atomicJson(path.join(temporary, "project-snapshot.json"), project);
+    await fs.writeFile(path.join(temporary, legacyCreationCopy.postCopyFilename), text);
+    await atomicJson(path.join(temporary, legacyCreationCopy.draftFilename), project.draft);
+    await atomicJson(path.join(temporary, legacyCreationCopy.snapshotFilename), project);
     await fs.rename(temporary, destination);
   } catch (error) {
     await fs.rm(temporary, { recursive: true, force: true });
@@ -215,7 +215,7 @@ async function savePdf(project) {
   const exports = path.join(projectDir(project.id), "exports");
   await fs.mkdir(exports, { recursive: true });
   const temporary = await fs.mkdtemp(path.join(exports, ".pdf-"));
-  const destination = path.join(exports, `design-${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 6)}.pdf`);
+  const destination = path.join(exports, `${legacyCreationCopy.pdfFilenamePrefix}-${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 6)}.pdf`);
   try {
     await renderDraft(project, temporary);
     const pages = project.draft.slides.map((_, index) =>

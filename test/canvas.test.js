@@ -78,7 +78,7 @@ test('Storage, preview and export preserve the canvas, and layer metadata does n
   p=await action('redo_edit',{id:p.id,revision:p.revision});
   p=await action('save',{id:p.id,revision:p.revision});
   assert.equal(Buffer.compare(await fs.readFile(path.join(p.exportPath,'01.png')),changed),0);
-  const saved=JSON.parse(await fs.readFile(path.join(p.exportPath,'draft.json')));
+  const saved=JSON.parse(await fs.readFile(path.join(p.exportPath,'\u7a3f\u4ef6.json')));
   assert.equal(saved.slides[0].canvas.objects.find((o)=>o.role==='title').text,'Back home');
   const bad=structuredClone(p.draft);bad.slides[0].canvas.objects.push({type:'Image',id:'missing',width:100,height:100,assetRef:{kind:'design',id:'a'.repeat(64)}});
   await assert.rejects(edit(p,bad),{message:"the_canvas_image_is_unavailable"});assert.deepEqual((await action('get',{id:p.id})).draft,p.draft);
@@ -243,7 +243,7 @@ let prompt='';process.stdin.on('data',c=>prompt+=c);process.stdin.on('end',()=>{
 }
 async function sourceProject(name) {
   const {createProject}=await import('../server/store.js');
-  let p=await createProject({mode:'local',packages:[],warnings:[],inputPaths:[],sources:[{id:'source-a',title:'Engineering source',content:'Individual tasks finish faster.，\u9879\u76ee\u4ecd\u5728\u7b49\u6f84\u6e05\u3001\u5bf9\u9f50\u548c\u9a8c\u6536\u3002\u5e94\u4ece\u4e00\u6b21\u52a8\u4f5c\u770b\u5230\u5b8c\u6574\u4ea4\u4ed8\u3002',images:[],category:'Original source',origin:{path:'/materials/source.md'}}]},name);
+  let p=await createProject({mode:'local',packages:[],warnings:[],inputPaths:[],sources:[{id:'source-a',title:'Engineering source',content:'Individual tasks finish faster, while delivery still waits on decisions, alignment, and review. Follow a task through delivery.',images:[],category:'Original source',origin:{path:'/materials/source.md'}}]},name);
   return action('configure',{id:p.id,revision:p.revision,topic:'From individual productivity to delivery'});
 }
 async function finished(id) {
