@@ -94,9 +94,9 @@ registerAppTool(
   server,
   "open_studio",
   {
-    title: "打开Muty Design",
+    title: "Open Muty Design",
     description:
-      "在对话内显示当前或指定作品的轻量生成进度及完成后的图片轮播。点击编辑才打开右侧工作台；step指定工作台的目标页面。不要自动打开返回URL，除非用户明确要求进入编辑或工作台。无参数继续当前/最近作品；仅明确新建时传newWork=true。",
+      "Show generation progress or a finished design preview in the conversation. Choose Edit to open the workbench at the requested step. Open the returned URL only if the user explicitly asks to enter the editor or workbench. Omit arguments to resume the current or most recent design. Set newWork=true only for an explicit request to start a new design.",
     inputSchema: {
       workId: z.string().uuid().optional(),
       step: z.enum(["auto", "idea", "outline", "canvas", "export"]).default("auto"),
@@ -209,8 +209,8 @@ registerAppTool(
   server,
   "studio_action",
   {
-    title: "工作台界面操作",
-    description: "仅供工作台界面调用。对话创作使用具名创作工具。",
+    title: "Workbench action",
+    description: "For the interactive workbench only. Use the named creation tools in chat.",
     inputSchema: {
       action: z.string(),
       args: z.record(z.string(), z.unknown()).optional(),
