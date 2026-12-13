@@ -82,8 +82,14 @@ test('cloud preview checkpoints stay outside the work and survive a fresh job on
   const start=opt=>studioAction(user,'template_restyle_start',{...args,...opt});
   const job=await start();
   const address={workId:id,jobId:job.jobId,revision:5};
-  const save=(jobId,page)=>savePreviewPage(user,{...address,jobId,page,elapsedMs:100,
-    canvas:{...canvas,background:records.get('job:'+jobId).guides[page].background,objects:[{...canvas.objects[0],fill:records.get('job:'+jobId).guides[page].inks[0],left:100+page}]}});
+  const save=(jobId,page)=>{
+    const guide=records.get('job:'+jobId).guides[page];
+    return savePreviewPage(user,{...address,jobId,page,elapsedMs:100,
+      canvas:{...canvas,background:guide.background,objects:[
+        {...canvas.objects[0],fill:guide.titleInk||guide.inks[0],left:100+page},
+        {type:'Rect',id:'accent',left:100,top:160,width:120,height:10,fill:guide.accents[0]||guide.inks[0]}
+      ]}});
+  };
   await assert.rejects(savePreviewPage(user,{...address,page:0,canvas}),/restyled_reference_mismatch/);
   await save(job.jobId,0);
   await save(job.jobId,2);

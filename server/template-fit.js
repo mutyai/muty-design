@@ -1,3 +1,4 @@
+import {referenceGuide,referenceDirection,styleRule,verifyReference} from '../cloud/restyle-guide.js';
 import {fitPhoto} from '../cloud/photo-fit.js';
 import {canvasDimensions,canvasRatio,canvasLayoutDistance,canReuseCanvasRatio,resizeCanvasLayout} from '../web/canvas-limits.js';
 // Both creation and canvas editing trial the same editable masters before requesting AI.
@@ -36,6 +37,12 @@ function bounds(o){
   return [o.left,o.top,o.width*(o.scaleX||1),o.height*(o.scaleY||1)].map(Math.round);
 }
 const profiles=new Map();
+export async function planningDirection(templateId){
+  if(!templateId)return '';
+  const entry=await readTemplate(templateId);
+  return referenceDirection(suiteProfile(entry).variants.map(v=>v.master));
+}
+
 function suiteProfile(entry){
   const key=JSON.stringify([entry.id,entry.version,entry.updatedAt]);
   if(profiles.has(key))return profiles.get(key);
@@ -55,7 +62,7 @@ function suiteProfile(entry){
     const guide={width:canvas.width,height:canvas.height,background:canvas.background,inks,panelColors,panels,text:textSlots.slice(0,4).map(o=>({
       role:o.binding||v.slots?.find(s=>s.objectId===o.id)?.field,box:bounds(o),font:o.fontFamily,size:o.fontSize,ink:o.fill,align:o.textAlign
     })),artwork:canvas.objects.filter(o=>o.type==='Image').slice(0,6).map(bounds)};
-    return {id:v.id,number:index+1,kind:v.kind,capacity,guide,description:[v.name,v.id,...text.map(o=>o.text)].join(' '),
+    return {master:referenceGuide(canvas),id:v.id,number:index+1,kind:v.kind,capacity,guide,description:[v.name,v.id,...text.map(o=>o.text)].join(' '),
       style:{background:canvas.background,colors:[...new Set(nodes.map(o=>o.fill).filter(x=>typeof x==='string'&&x.startsWith('#')))].slice(0,8),
         typography:text.slice(0,5).map(o=>[o.fontFamily,o.fontSize,o.fill]),margins:text.slice(0,3).map(o=>[Math.round(o.left),Math.round(o.top)])}};
   });
@@ -98,8 +105,8 @@ export async function trialTemplate(project,templateId,indices,{canvas=false,ent
     const distance=v=>canvasLayoutDistance(v.guide,target);
     const candidates=variants.filter(v=>variants.length===1||v.kind===slide.kind||(slide.kind!=='cover'&&v.kind!=='cover')).sort((a,b)=>distance(a)-distance(b)||rank(b)-rank(a));
     const anchor=candidates[0]||variants[0];
-    guides.set(index,{variantId:anchor.id,number:anchor.number,background:anchor.guide.background,inks:anchor.guide.inks,panelColors:anchor.guide.panelColors,
-      instructions:(!canReuseCanvasRatio(anchor.guide,target)?'The canvas aspect ratios differ significantly. Keep the reference palette, typography, and signature elements, then recompose for the target canvas. ':'Follow the reference composition, typographic hierarchy, palette, text and image positions, and negative space. Preserve its signature design elements and adapt the layout to the target size and content. ')+
+    guides.set(index,{master:anchor.master,variantId:anchor.id,number:anchor.number,background:anchor.guide.background,inks:anchor.guide.inks,panelColors:anchor.guide.panelColors,
+      instructions:styleRule+' '+(!canReuseCanvasRatio(anchor.guide,target)?'The canvas aspect ratios differ significantly. Keep the reference palette, typography, and signature elements, then recompose for the target canvas. ':'Follow the reference composition, typographic hierarchy, palette, text and image positions, and negative space. Preserve its signature design elements and adapt the layout to the target size and content. ')+
         'Reference page geometry and style: '+JSON.stringify(anchor.guide)+'. Shared design style: '+style});
     // Free text and grouped artwork need unrestricted placement to preserve the edit.
     if(original.some(o=>o.type==='Group'||o.text&&!['body','title','note','kicker','footer','pageNumber'].includes(o.binding)))continue;
@@ -130,7 +137,8 @@ export async function trialTemplate(project,templateId,indices,{canvas=false,ent
         const meta=await canvasAsset(project,ref);pictures.push(imageNode(ref,meta.width,meta.height));
       }
       const targets=page.slots.filter(s=>s.field==='image').map(s=>nodes.find(o=>o.id===s.objectId));
-      if(pictures.length>targets.length)continue;
+      if(pictures.length>targets.length||nodes.filter(o=>o.type==='Image').length>pictures.length)continue;
+      if(!canvas&&!pictures.length&&['photo','illustration'].includes(project.outline?.pages?.[p.index]?.expression))continue;
       pictures.forEach((o,i)=>{
         const t=targets[i],width=t.width*(t.scaleX||1),height=t.height*(t.scaleY||1);
         const fit=o.assetRef.kind==='source'&&fitPhoto(o,{left:t.left,top:t.top,width,height});
@@ -147,6 +155,8 @@ export async function trialTemplate(project,templateId,indices,{canvas=false,ent
       batch.push({...page,referencePage:v.number,heights:{},layoutMode:'reuse'});
     }
     if(batch.length)for(const page of await fitTemplateDocuments(batch)){
+      try{verifyReference(page.canvas,variants[page.referencePage-1].master);}
+      catch(error){if(error.message==='restyled_reference_mismatch')continue;throw error;}
       if(!page.warnings.length&&canvasObjects(page.canvas).every(o=>!o.text||o.binding!=='body'||o.fontSize*(o.scaleY||1)>=28))pages.set(page.slideIndex,page);
     }
   }

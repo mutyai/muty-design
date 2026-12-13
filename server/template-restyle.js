@@ -182,7 +182,7 @@ export function startRestyle(project,{templateId,references=[],scope,slideIndex,
   const indexes=scope==='page'?[slideIndex]:slides.map((_,i)=>i);
   if(!indexes.length||indexes.some(i=>!slides[i]?.canvas))throw Error('open_an_editable_canvas_first');
   if([...tasks.values()].some(t=>t.projectId===project.id&&t.state==='running'))throw Error('restyle_already_in_progress');
-  const key=createHash('sha256').update(JSON.stringify([2,project.id,project.revision,templateId,indexes,references,target,sourceDraft,entry?.version,entry?.variants])).digest('hex');
+  const key=createHash('sha256').update(JSON.stringify([3,project.id,project.revision,templateId,indexes,references,target,sourceDraft,entry?.version,entry?.variants])).digest('hex');
   const paused=[...tasks.values()].find(t=>t.key===key&&['paused','failed'].includes(t.state));
   const task=paused||{id:randomUUID(),key,projectId:project.id,revision:project.revision,total:indexes.length,completed:0,pages:[],target,controller:new AbortController()};
   clearTimeout(task.expiry);
@@ -268,7 +268,7 @@ export function startRestyle(project,{templateId,references=[],scope,slideIndex,
         const guidance=guide?guide.instructions:task.suite?' Shared visual system: '+task.suite.style+(match?' Adapt the selected layout to the original page content.':' No suitable reference layout. Compose an original layout using this shared visual system only.'):'';
         const identity=pageStyle(task.pages.find(p=>p.slideIndex===indexes[0])?.canvas);
         const anchor=identity?' Match the lead page typography, palette and margins unless the reference requires a variation: '+JSON.stringify(identity):'';
-        const master=guide&&referenceGuide(masterCanvas(entry,entry.variants[match-1],match-1));
+        const master=guide?.master;
         for(let attempt=0;attempt<2;attempt++){
           const correction=attempt?' The last layout did not match. Rebuild the composition using the exact reference colors and move the content to match its geometry.':'';
           const generatePlan=()=>runner({prompt:prompt+' '+guidance+(master?' Master: '+JSON.stringify(master):'')+anchor+correction,schema:z.toJSONSchema(schema),images:match?[images[match-1]]:[],signal,runDir:path.join(dir,String(index)),label:'Redesign from reference template',reasoningEffort:'low'});

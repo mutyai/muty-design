@@ -181,3 +181,34 @@ test('a restyle rejects an echoed source, retries once and passes only the corre
   });
   assert.deepEqual(result,{calls:5,saved:['#FFC72C','#FFC72C'],error:'restyled_reference_mismatch',leaked:false,lead:true});
 });
+
+test('home reference survives a wrong palette and a model outage without copying sample text',async t=>{
+  const page=await workbench(t);
+  const result=await page.evaluate(async()=>{
+    const {browserWorkflow}=await import('/browser-workflow.js');
+    const {artworkKey}=await import('/artwork-plan.js');
+    const slides=[{title:'Farm returns',body:'Compare costs and sales',note:'Source notes'},{title:'Costs',body:'Feed and shelter'}];
+    const creation={prompt:'Farm economics',templateId:'fixture'};
+    const outline={method:'template',draft:{slides},pages:slides.map(()=>({artwork:{mode:'none'}}))};
+    outline.artworkKey=await artworkKey(outline,creation,[]);
+    const dimensions={width:1080,height:1440};
+    const variants=['#123AB9','#102B86'].map(background=>({canvas:{...dimensions,background,objects:[
+      {type:'Textbox',binding:'title',left:56,top:120,width:968,height:100,fontSize:82,text:'Sample only',fill:'#FFFAE9'},
+      {type:'Rect',left:56,top:53,width:385,height:50,fill:'#FFCF36'}
+    ]}}));
+    const prompts=[];
+    const {canvases}=await browserWorkflow({job:{type:'outline-render'},creation,outline,dimensions,reference:{variants}},
+      {id:'muty'},new AbortController().signal,{modelRequest:async(_,prompt)=>{
+        prompts.push(prompt);
+        if(prompts.length===2)throw new Error('Unavailable');
+        return {canvases:[{background:'#F6F2E5',objects:['title','body','note'].map((binding,i)=>({
+          binding,left:50,top:100+i*300,width:950,fontSize:54,fill:'#121212'
+        }))}]};
+      }});
+    return {pages:canvases.map(c=>[c.background,c.objects.find(o=>o.binding==='title').fill,
+      c.objects.some(o=>o.fill==='#FFCF36'),c.objects.find(o=>o.binding==='body').text]),
+      leaked:prompts.some(p=>p.includes('Sample only'))};
+  });
+  assert.deepEqual(result,{pages:[['#123AB9','#FFFAE9',true,'Compare costs and sales'],
+    ['#102B86','#FFFAE9',true,'Feed and shelter']],leaked:false});
+});

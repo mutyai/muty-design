@@ -1,3 +1,4 @@
+import {styleRule} from './restyle-guide.js';
 import {fitPhoto} from './photo-fit.js';
 // The model supplies geometry. Approved text and asset bindings stay local.
 const fields=['title','body','note'];
@@ -5,12 +6,12 @@ const hex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const palette=canvas=>[...new Set([canvas?.background,...(canvas?.objects||[]).map(o=>o.fill)].filter(hex))].slice(0,7);
 
-export function outlineContract({width,height},cover,slide,photo){
+export function outlineContract({width,height},cover,slide,photo,master){
   const title=cover?.objects.find(o=>o.binding==='title');
   const identity=cover?{palette:palette(cover),fontFamily:title?.fontFamily,margin:title?.left,
     bodySize:cover.objects.find(o=>o.binding==='body')?.fontSize}:null;
   return `Design an editable ${width}x${height}px page. Return {"canvases":[{"background":"#ffffff","objects":[...]}]${photo?', "artworkBox":{...}':''}}.
-Use top-left pixels. For each binding in ${JSON.stringify(fields.filter(k=>slide[k]?.trim()))} give exactly one {"binding":"title","left":60,"top":80,"width":900,"fontSize":76,"fill":"#182720","fontWeight":700}. Omit text and ids; the editor inserts the exact copy. Allow full wrapped height at 1.35x line spacing. Optional fontFamily Arial or Georgia and textAlign. Add purposeful Rect (left,top,width,height,rx) or Circle (left,top,radius) accents with type and hex fill behind text. Keep generous margins, strong contrast and clear hierarchy. No text over images. ${identity?'Reuse this cover identity, varying composition by page role: '+JSON.stringify(identity):'Set a distinctive visual identity for the series.'}`;
+Use top-left pixels. For each binding in ${JSON.stringify(fields.filter(k=>slide[k]?.trim()))} give exactly one {"binding":"title","left":60,"top":80,"width":900,"fontSize":76,"fill":"#182720","fontWeight":700}. Omit text and ids; the editor inserts the exact copy. Allow full wrapped height at 1.35x line spacing. Optional fontFamily Arial or Georgia and textAlign. Add purposeful Rect (left,top,width,height,rx) or Circle (left,top,radius) accents with type and hex fill behind text. Keep generous margins, strong contrast and clear hierarchy. No text over images. ${master?styleRule+' Follow template.layout. Use the exact titleInk and at least one accent shape. Omit empty image areas.':identity?'Reuse this cover identity, varying composition by page role: '+JSON.stringify(identity):'Set a distinctive visual identity for the series.'}`;
 }
 
 function luminance(color){
@@ -65,7 +66,7 @@ function fit(o,maxHeight,minSize){
 
 // Return null if a local repair would destroy the composition. The caller
 // can then recompose this page without spending another model request.
-export function fitOutline(canvas,slide,photo,index){
+export function fitOutline(canvas,slide,photo,index,limits={}){
   const {width,height}=canvas,unit=Math.min(width,height);
   if(!Array.isArray(canvas.objects)||canvas.objects.length>100)return null;
   const background=hex(canvas.background)?canvas.background:'#ffffff';
@@ -110,7 +111,7 @@ export function fitOutline(canvas,slide,photo,index){
   if(fields.some(k=>slide[k]?.trim()&&!seen.has(k)))return null;
   const image=photo&&{...photo,width:photo.width*photo.scaleX,height:photo.height*photo.scaleY};
   for(const {o,min} of texts){
-    let end=height;
+    let end=limits[o.binding]??height;
     for(const other of [...texts.map(t=>t.o),image]){
       if(!other||o===other||right(other)<=o.left||other.left>=right(o)||other.top<o.top)continue;
       end=Math.min(end,other.top-unit*.012);
@@ -195,4 +196,41 @@ export function editorialPage(slide,photo,{width,height},index,cover){
     objects.push(o);
   }
   return {version:1,width,height,background,objects};
+}
+
+// Recompose from the master when the model returns unusable geometry. The
+// approved copy and assigned photo remain local even during error recovery.
+export function referencePage(slide,photo,{width,height},index,guide){
+  const {layout,background,inks,accents}=guide;
+  if(!hex(background))return null;
+  const title=layout.find(o=>o.role==='title');
+  const hero=layout.find(o=>o.type==='Image');
+  const accent=accents.find(c=>c.toLowerCase()!==background.toLowerCase())||inks[0]||ink(background);
+  const body=layout.filter(o=>o.role==='body').at(-1);
+  const paper=layout.filter(o=>o.type==='Rect'&&hex(o.fill)&&o.fill!==background&&body&&
+    o.box[0]<=body.box[0]&&o.box[1]<=body.box[1]&&o.box[0]+o.box[2]>=body.box[0]+body.box[2]&&
+    o.box[1]+o.box[3]>=body.box[1]+body.box[3]).at(-1)?.fill||accent;
+  const unit=Math.min(width,height),gap=Math.round(unit*.02);
+  const margin=clamp(Math.round((title?.box[0]||0)/guide.width*width),gap*2,unit*.09);
+  const span=width-2*margin;
+  const titleHeight=Math.round(height*clamp((hero?.box[1]||0)/guide.height-margin/height,.16,.24));
+  const imageHeight=photo?Math.round(height*clamp((hero?.box[3]||0)/guide.height,.29,.45)):0;
+  const top=margin+titleHeight;
+  const cardTop=top+imageHeight+(photo?gap:0);
+  const objects=[{type:'Rect',left:margin,top:margin,width:span*.28,height:gap*.6,fill:accent}];
+  const text=(binding,left,top,width,fontSize,fill)=>({binding,left,top,width,fontSize,fill,
+    ...(binding==='title'?{fontWeight:title?.weight,fontFamily:title?.font,textAlign:title?.align}:{})});
+  if(slide.title)objects.push(text('title',margin,margin+gap,span,(title?.size||80)*width/guide.width,guide.titleInk||inks[0]));
+  if(photo)objects.push({type:'Rect',left:margin-gap/2,top:top-gap/2,width:span+gap,height:imageHeight+gap,fill:accent});
+  const end=height-margin-(slide.note?height*.09:0);
+  if(slide.body){
+    objects.push({type:'Rect',left:margin,top:cardTop,width:span,height:end-cardTop,rx:gap,fill:paper});
+    objects.push(text('body',margin+gap,cardTop+gap,span-2*gap,unit*.048,inks.find(c=>ink(paper,c)===c)));
+  }
+  if(slide.note)objects.push(text('note',margin,end+gap,span,unit*.026,inks.find(c=>ink(background,c)===c)));
+  const image=photo&&placePhoto(photo,{left:margin,top,width:span,height:imageHeight},{width,height});
+  if(photo&&!image)return null;
+  const page=fitOutline({width,height,background,objects},slide,image,index,{body:end-gap});
+  if(page&&page.objects.some(o=>o.binding==='body'&&bottom(o)>end))return null;
+  return page;
 }

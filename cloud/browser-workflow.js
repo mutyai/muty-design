@@ -1,6 +1,6 @@
-import {referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
+import {verifyReference,referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {runPageQueue,pageStyle} from './page-queue.js';
-import {outlineContract,fitOutline,editorialPage,placePhoto} from './outline-layout.js';
+import {outlineContract,fitOutline,referencePage,editorialPage,placePhoto} from './outline-layout.js';
 import {t} from './browser-i18n.js';
 import {creationDirection,revisionDirection} from './creation-direction.js';
 import {artworkInstruction,artworkKey,artworkPlan} from './artwork-plan.js';
@@ -62,6 +62,7 @@ export async function browserWorkflow(input,settings,signal,{modelRequest=reques
       :{phase:'revising',message:'revising_outline'});
     const instruction=type==='outline'?pageCountInstruction:'Keep the current number of pages unless the author asks to change it.';
     const response=await ask(`Write an outline for an editable post. ${type==='outline'?creationDirection:revisionDirection} ${instruction}
+${reference?.direction||''}
 Use only the artwork field to decide what imagery to include. Reassess imagery against the current directions when revising.
 ${artworkInstruction}
 Available artwork capabilities: ${JSON.stringify(capabilities)}. ${capabilities.generate?'Plan new artwork when requested.':'Ignore requests for new images. Use supplied uploads or choose none. Describe typographic layout for text-only pages.'} Never switch to search to compensate for unavailable image generation.
@@ -101,8 +102,8 @@ ${JSON.stringify({brief,instruction:request?.instruction,currentOutline:type==='
         const slide=slides[index];
         const {width,height}=slide.canvas;
         const variant=reference?.variants[index%reference.variants.length];
-        if(!variant?.canvas)throw invalidResult();
-        const master=referenceGuide(variant.canvas);
+        const master=variant?.guide??(variant?.canvas&&referenceGuide(variant.canvas));
+        if(!master)throw invalidResult();
         const prompt='Redesign page '+(index+1)+' of '+slides.length+'. '+pageContract({width,height})+
           ' '+styleRule+' Return the same text strings, bindings and asset references. The master takes precedence over the lead page. '+
           JSON.stringify({master,content:sourceLayers(slide.canvas),lead:pageStyle(canvases[0])});
@@ -160,17 +161,13 @@ ${JSON.stringify({brief,instruction:request?.instruction,currentOutline:type==='
     }
     if(artwork.some(plan=>!plan)){
       report({phase:'planning',message:'planning_pages'});
-      const result=await ask(`Plan artwork for this entire approved outline in one pass. ${artworkInstruction}
+      const result=await ask(`Plan artwork for this entire approved outline in one pass. ${reference?.direction||''} ${artworkInstruction}
 Available artwork capabilities: ${JSON.stringify(capabilities)}. ${capabilities.generate?'Plan new artwork when requested.':'Ignore requests for new images. Use supplied uploads or choose none. Describe typographic layout for text-only pages.'} Never switch to search to compensate for unavailable image generation.
 Return {"pages":[{"artwork":...}]} in exactly the supplied order, including pages that need no imagery.
 ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map(({title,body,note},i)=>({title,body,note,visual:outline.pages[i].visual,expression:outline.pages[i].expression,authorVisual:outline.pages[i].authorVisual,previousSearchRequest:outline.pages[i].artwork?.searchRequest}))})}`);
       if(!Array.isArray(result?.pages)||result.pages.length!==slides.length)throw invalidResult();
       artwork=artwork.map((plan,i)=>plan||parsePlan(result.pages[i]?.artwork,directionsFor(outline.pages[i])));
       if(artwork.some(plan=>!plan))throw invalidResult();
-    }
-    if(capabilities.generate&&outline.method==='template'&&reference&&artwork.every(plan=>plan.mode==='none')){
-      report({phase:'layout',message:'laying_out_pages'});
-      return {artwork};
     }
     // One editable binding maps to one text box. Check the document limit
     // before acquiring artwork or paying for any per-page layout calls.
@@ -297,11 +294,15 @@ ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map((
       canvases.push({...slide.canvas,background:result.background});
       continue;
     }
+    const master=outlineRender&&outline.method==='template'?(ref?.guide||(ref?.canvas&&referenceGuide(ref.canvas))):null;
+    if(outlineRender&&outline.method==='template'&&!master)throw Error(t('restyled_reference_mismatch'));
     const canRecover=outlineRender&&settings.id==='muty';
     const fallback=async()=>{
       await renderer;
       signal.throwIfAborted();
-      const page=editorialPage(slide,photo,target,index,canvases[0]);
+      const page=master?referencePage(slide,photo,target,index,master):editorialPage(slide,photo,target,index,canvases[0]);
+      if(master&&!page)throw Error(t('restyled_reference_mismatch'));
+      if(master)verifyReference(page,master);
       if(!page)throw Error(t('canvas_content_too_long'));
       return page;
     };
@@ -315,7 +316,7 @@ ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map((
       }):ask;
       let response;
       try{
-        response=await layoutRequest(`Design just page ${index+1} of ${count}. ${outlineRender?outlineContract(target,canvases[0],slide,photo):pageContract(target,photo)}
+        response=await layoutRequest(`Design just page ${index+1} of ${count}. ${outlineRender?outlineContract(target,canvases[0],slide,photo,master):pageContract(target,photo)}
 ${imageTemplate?'Rebuild this reference as editable text and shapes. If an original photo region is essential, refer only to the provided image asset. Crop that region; do not make the reference itself the full page. Include editable text with a title or body binding.':'Preserve existing images and their assetRef values when changing style. In the absence of artwork, compose with type, color and editable shapes.'}
 ${outlineRender&&!capabilities.generate?'Use only the approved text and the assigned upload, if present. Ignore requests to create imagery. On text-only pages use typography and spacing, without empty photo slots or invented illustrations.':''}
 ${styleImage?'Use the style reference for styling only. Do not add it as an image layer.':''}
@@ -323,8 +324,8 @@ ${photo?'Artwork is assigned to this page. Reserve a prominent region matched to
 ${plan?.mode==='search'&&!photo?'The requested real photo is unavailable. Keep the text layout usable and omit the photo. Do not draw a substitute for the real photo.':''}
 ${JSON.stringify({brief,request:request&&{prompt:request.prompt,instruction:request.instruction,backgroundOnly:request.backgroundOnly},
         slide:outlineRender?{title:slide.title,body:slide.body,note:slide.note,kind:slide.kind}:slide,visual:outline?.pages?.[pageIndex],pageTitles:(outline?.draft?.slides||draft?.slides)?.map(s=>s.title),
-        template:ref&&{name:reference.name,kind:ref.kind,canvas:ref.canvas},
-        background:canvases[0]?.background,sources:!outlineRender&&index===0?sources:[],
+        template:master||ref&&{name:reference.name,kind:ref.kind,canvas:ref.canvas},
+        background:master?.background??canvases[0]?.background,sources:!outlineRender&&index===0?sources:[],
         image:image&&{assetRef:image.assetRef,width:image.width,height:image.height},
         assignedPhoto:photo&&{title:photo.title,width:photo.width,height:photo.height}})}`,
           image?[image.url]:[styleImage?.url,settings.vision!==false&&!canRecover?photo?.url:null].filter(Boolean));
@@ -343,7 +344,15 @@ ${JSON.stringify({brief,request:request&&{prompt:request.prompt,instruction:requ
         await renderer;
         signal.throwIfAborted();
         const fitted=canvas&&(!photo||assigned)&&fitOutline({...canvas,width,height},slide,assigned,index);
-        canvases.push(fitted||await fallback());
+        let accepted=fitted;
+        if(fitted&&master){
+          try{verifyReference(fitted,master);}
+          catch(error){
+            if(error.message!=='restyled_reference_mismatch')throw error;
+            accepted=null;
+          }
+        }
+        canvases.push(accepted||await fallback());
       }else{
         if(photo&&!assigned)throw Error(t("the_model_did_not_leave_space_for_the"));
         if(assigned)canvas.objects.push(assigned);

@@ -14,9 +14,10 @@ export function sourceLayers(canvas,prepared=false) {
 export function referenceGuide(canvas) {
   const layers=leaves(canvas.objects).filter(visible);
   const text=layers.filter(o=>typeof o.text==='string');
+  const title=text.find(o=>o.binding==='title');
   const accents=colors(layers.filter(o=>!o.text && ['Rect','Path','Circle'].includes(o.type)));
   return {
-    width:canvas.width,height:canvas.height,background:canvas.background,inks:colors(text),accents,
+    width:canvas.width,height:canvas.height,background:canvas.background,inks:colors(text),accents,titleInk:title?.fill,
     layout:layers.slice(0,60).map(o=>({
       type:o.type,role:o.binding,box:[o.left,o.top,o.width*(o.scaleX??1),o.height*(o.scaleY??1)],
       angle:o.angle,fill:o.fill,font:o.fontFamily,size:o.fontSize,weight:o.fontWeight,align:o.textAlign
@@ -42,12 +43,30 @@ export function verifyRestyle(source,canvas,guide) {
     const next=content(canvas)[i];
     return next && ['left','top','width','height','fontSize','scaleX','scaleY'].every(k=>Math.abs((o[k]??1)-(next[k]??1))<2);
   });
+  if(same && source.background===canvas.background)throw Error('restyled_reference_mismatch');
+  verifyReference(canvas,guide);
+}
+
+export function verifyReference(canvas,guide) {
+  if(!guide)return;
   const bg=solid(guide.background)?guide.background.toLowerCase():null;
   const used=colors(leaves(canvas.objects).filter(visible)).map(c=>c.toLowerCase());
   const matched=list=>list.some(c=>used.includes(c.toLowerCase()));
-  if(same && (source.background===canvas.background || bg!==String(canvas.background).toLowerCase()))
+  const title=leaves(canvas.objects).find(o=>visible(o)&&o.binding==='title');
+  if(title && solid(guide.titleInk) && title.fill?.toLowerCase?.()!==guide.titleInk.toLowerCase())
     throw Error('restyled_reference_mismatch');
   if(bg && String(canvas.background).toLowerCase()!==bg)throw Error('restyled_reference_mismatch');
-  if(guide.accents.length && !matched(guide.accents) && guide.inks.length && !matched(guide.inks))
+  if(guide.accents.length ? !matched(guide.accents) : guide.inks.length && !matched(guide.inks))
     throw Error('restyled_reference_mismatch');
+}
+
+// Planning needs the visual hierarchy, never the sample copy or asset URLs.
+export function referenceDirection(guides){
+  if(!guides?.length)return '';
+  const summary=guides.slice(0,12).map(({background,inks,accents,layout})=>({
+    background,inks:inks.slice(0,5),accents:accents.slice(0,5),
+    images:layout.filter(o=>o.type==='Image').map(o=>o.box).slice(0,4),
+    title:layout.find(o=>o.role==='title')?.box
+  }));
+  return styleRule+' Plan concise copy and artwork to suit these masters in order. Keep user-requested subject, page count and artwork restrictions. '+JSON.stringify(summary);
 }

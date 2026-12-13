@@ -161,3 +161,44 @@ test('work covers backfill from the first page and survive edits outside the cov
   assert.equal(changed.hasCover,false);
   assert.deepEqual(await studioAction(user,'work_cover_put',{id,version:before.version,thumbnail}),{saved:false});
 });
+
+test('selected home template reaches planning and rejects unrelated final canvases across hosts',async()=>{
+  const {readWorkflow}=await import('../cloud/studio.js');
+  for(const execution of ['browser','codex']){
+    const id=crypto.randomUUID(),templateId='tpl-'+crypto.randomUUID();
+    const master={version:1,width:1080,height:1440,background:'#123AB9',objects:[
+      {type:'Rect',id:'panel',fill:'#FFCF36',left:55,top:45,width:200,height:40},
+      {type:'Textbox',id:'title',text:'Sample only',binding:'title',fill:'#FFFAE9',fontSize:72,left:56,top:120,width:900,height:100}
+    ]};
+    let row={id,title:'New post',revision:1,document:{pages:[]},studio:{hasDraft:false,
+      creation:{prompt:'Compare farm costs',templateId,ratio:'3:4',pageCount:1}}};
+    const user={id:'author',client:{from(table){
+      let patch;
+      return {update(value){patch=value;return this;},eq(){return this;},select(){return this;},
+        async maybeSingle(){
+          if(table==='muty_studio_library')return {data:{value:{name:'Private master',variants:[{canvas:master}]}}};
+          if(patch)row={...row,...structuredClone(patch)};
+          return {data:structuredClone(row)};
+        }};
+    }}};
+    const begin=async action=>{
+      await studioAction(user,action,{id,revision:row.revision,execution});
+      return readWorkflow(user,id,row.studio.job.id);
+    };
+    const plan=await begin('outline_generate');
+    assert.match(plan.reference.direction,/#123AB9/);
+    assert.ok(!plan.reference.direction.includes('Sample only'));
+    await finishWorkflow(user,{workId:id,revision:row.revision,jobId:plan.job.id,outline:{
+      title:'Farm',caption:'Costs',tags:[],pages:[{title:'Farm',body:'',visual:'Title',expression:'editorial'}]
+    }});
+    const render=await begin('outline_render');
+    assert.equal(render.reference.variants[0].guide.titleInk,'#FFFAE9');
+    const submit=canvas=>finishWorkflow(user,{workId:id,revision:render.revision,jobId:render.job.id,canvases:[canvas]});
+    const result=structuredClone(master);
+    result.objects[1].text='Farm';
+    await assert.rejects(submit({...result,background:'#F6F2E5'}),/restyled_reference_mismatch/);
+    assert.equal(row.document.pages[0].objects.length,0);
+    await submit(result);
+    assert.equal(row.document.pages[0].templateId,templateId);
+  }
+});

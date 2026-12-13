@@ -1,5 +1,5 @@
 import {fitGeneratedPhotos} from './photo-fit.js';
-import {referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
+import {referenceDirection,verifyReference,referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {checkDesign} from '../server/design-quality.js';
 import {deploymentFeatures} from './deployment-features.js';
 import {downloadWebPhoto,publicPhotoUrl} from './web-photo.js';
@@ -17,7 +17,7 @@ import { draftForRatio, saveRatioLayout } from '../server/canvas-ratio-layouts.j
 import { CANVAS_RATIOS, DEFAULT_CREATION_PAGES, MAX_GENERATED_PAGES, MAX_TEMPLATE_REFERENCE_IMAGES, canvasDimensions, canvasRatio, resizeCanvasLayout } from '../web/canvas-limits.js';
 import { resolveCreationPageCount } from '../server/creation-page-count.js';
 import { normalizeCanvasDocument, canvasObjects } from '../server/canvas-document.js';
-import { builtin, filterTemplates, prepareTemplate, templateThumbnail } from '../server/template-library.js';
+import { builtin, filterTemplates, templateThumbnail } from '../server/template-library.js';
 import { designCatalog } from '../server/design.js';
 import { localExtensions, localFormatSummary, localImportLimits } from '../server/local-formats.js';
 import { syncCanvasContent } from '../server/canvas-draft.js';
@@ -278,11 +278,18 @@ function canvasProgress(totalPages,completedPages=0){
 function outlineRenderKey(p){
   const {stage,...outline}=p.outline;
   return coverKey({
-    outline,creation:p.creation,photos:workflowArtworkCandidates(p),
+    referenceVersion:outline.method==='template'?2:undefined,outline,creation:p.creation,photos:workflowArtworkCandidates(p),
     dimensions:canvasDimensions(p.creation?.ratio||canvasRatio(p.draft?.slides[0]?.canvas)),
     sources:p.sources.filter(source=>source.content).map(({id,title,content})=>({id,title,content})),
   });
 }
+function templateChecks(template){
+  return template.variants.map((variant,i)=>{
+    const {layout,...checks}=referenceGuide(masterCanvas(template,variant,i));
+    return checks;
+  });
+}
+
 function previewCanvas(p,job,page,canvas){
   if(job.type!=='template_restyle_start'||job.status!=='running'||page<0||page>=job.total)
     fail('This preview is no longer pending.');
@@ -325,6 +332,7 @@ export async function saveWorkflowPage(user,{workId:id,jobId,revision,page,canva
   const target=canvasDimensions(p.creation?.ratio||canvasRatio(p.draft?.slides[0]?.canvas));
   const normalized=validateCanvas(canvas);
   if(normalized.width!==target.width||normalized.height!==target.height)fail('Canvas dimensions must match the selected ratio.');
+  verifyReference(normalized,p.job.guides?.[page%p.job.guides.length]);
   const canvases=[...(checkpoint?.canvases??[]),normalized];
   if(Buffer.byteLength(JSON.stringify(canvases))>3000000)fail('This design exceeds the 3 MB document limit.');
   p.canvasCheckpoint={...(checkpoint??{...preparation,key:outlineRenderKey(p)}),canvases,useEditorialLayout};
@@ -365,9 +373,17 @@ export async function readWorkflow(user,id,jobId){
   const files=planning?[...fileEntries.values()]:await Promise.all([...fileEntries.values()].map(async file=>({...file,url:await signedBlob(user,file.id,'get')})));
   const referenceId=request?.templateId||p.outline?.templateId||p.creation?.templateId;
   let reference;
-  if(!planning&&referenceId&&(referenceId!=='magazine'||pending.type==='template_restyle_start')){
-    const template=await entry(user,referenceId);
-    reference={name:template.name,variants:template.variants.map((v,i)=>({id:v.id,name:v.name,kind:v.kind,slots:v.slots,canvas:pending.type==='template_restyle_start'?masterCanvas(template,v,i):v.canvas}))};
+  const creating=['outline','outline-revise'].includes(pending.type);
+  const selectedTemplate=creating?p.creation?.templateId:referenceId;
+  if(selectedTemplate&&(selectedTemplate!=='magazine'||creating||p.outline?.method==='template'||pending.type==='template_restyle_start')){
+    const template=await entry(user,selectedTemplate);
+    const variants=template.variants.map((v,i)=>{
+      const canvas=masterCanvas(template,v,i);
+      if(creating||pending.type==='outline-render'||pending.type==='template_restyle_start')return {guide:referenceGuide(canvas)};
+      return {id:v.id,name:v.name,kind:v.kind,slots:v.slots,canvas};
+    });
+    const direction=creating||pending.type==='outline-render'?referenceDirection(variants.map(v=>v.guide)):undefined;
+    reference=creating?{direction}:{name:template.name,variants,direction};
   }
   const job={id:pending.id,type:pending.type,...executionFor(pending)};
   if(['outline','outline-revise','outline-render'].includes(pending.type)){
@@ -378,6 +394,8 @@ export async function readWorkflow(user,id,jobId){
     job.partial=pending.partial;
   }
   if(pending.type==='outline-render')job.progressInstruction='Build pages in outline order. After completing each editable canvas, call report_canvas_progress with the cumulative completedPages before building the next page. Return all canvases with finish_workflow.';
+  if(creating&&reference?.direction)job.progressInstruction=reference.direction;
+  if(pending.type==='outline-render'&&p.outline.method==='template')job.progressInstruction+=' '+styleRule+' Match reference.variants in order, cycling as needed.';
   if(pending.type==='outline') job.pageCountInstruction=p.creation.pageCount==null
     ? `Choose the number of pages based on the user's brief and content density, between 1 and ${MAX_GENERATED_PAGES}.`
     : `Return exactly ${p.creation.pageCount} pages.`;
@@ -461,20 +479,17 @@ export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timi
     let draft=structuredClone(p.job.type==='outline-render'?p.outline.draft:p.draft);
     const target=canvasDimensions(p.creation?.ratio||canvasRatio(p.draft?.slides[0]?.canvas));
     const partial=['slide','canvas'].includes(p.job.type);
-    if(!canvases && p.job.type==='outline-render'&&p.outline.method==='template'){
-      const template=await entry(user,p.outline.templateId);
-      const prepared=await prepareTemplate({...p,draft},{templateId:template.id,scope:'deck',measure:false,loadAssets:false},template);
-      draft=prepared.draft;
-      draft.slides.forEach(s=>s.canvas=resizeCanvasLayout(s.canvas,target));
-    }else{
-      if(!Array.isArray(canvases)||canvases.length!==(partial?1:draft.slides.length))fail('Return an editable canvas for every requested page.');
-      canvases.forEach((source,i)=>{
-        const canvas=validateCanvas(source);
-        if(canvas.width!==target.width||canvas.height!==target.height)fail('Canvas dimensions must match the selected ratio.');
-        const slide=draft.slides[partial?p.hostInput.slideIndex:i];
-        slide.canvas=fitGeneratedPhotos(canvas,partial?slide.canvas:undefined);
-      });
-    }
+    if(!Array.isArray(canvases)||canvases.length!==(partial?1:draft.slides.length))fail('Return an editable canvas for every requested page.');
+    canvases.forEach((source,i)=>{
+      const canvas=validateCanvas(source);
+      if(canvas.width!==target.width||canvas.height!==target.height)fail('Canvas dimensions must match the selected ratio.');
+      const slide=draft.slides[partial?p.hostInput.slideIndex:i];
+      if(p.job.type==='outline-render'&&p.job.guides){
+        verifyReference(canvas,p.job.guides[i%p.job.guides.length]);
+        canvas.templateId=p.outline.templateId;
+      }
+      slide.canvas=fitGeneratedPhotos(canvas,partial?slide.canvas:undefined);
+    });
     if(p.job.type==='outline-render'){
       if(artwork?.length===p.outline.pages.length){
         p.outline.pages.forEach((page,i)=>{
@@ -712,7 +727,7 @@ export async function studioAction(user,action,a={}){
     const total=scope==='deck'?p.draft.slides.length:1;
     const job={id,type:action,status:'running',total,...executionFor(a),revision:p.revision,workId:p.id,request:{prompt,instruction,slideIndex,scope,objectId,templateId,referenceFiles}};
     if(template){
-      job.guides=template.variants.map((v,i)=>{const {layout,...guide}=referenceGuide(masterCanvas(template,v,i));return guide;});
+      job.guides=templateChecks(template);
       job.key=coverKey([2,p.revision,job.request,job.execution,job.executionModel,template.version,template.variants]);
       if(a.resumeJobId){
         const prior=await getRecord(user,auxKey(a.resumeJobId));
@@ -765,6 +780,10 @@ export async function studioAction(user,action,a={}){
         action==='outline_generate'?{phase:'planning',message:'creating_the_outline'}:
         action==='outline_revise'?{phase:'revising',message:'revising_outline_from_request'}:{phase:'design',message:'generating'}};
     if(['slide','canvas'].includes(p.job.type)&&!p.draft?.slides[a.slideIndex??0])fail('Select a page before editing it.');
+    if(action==='outline_render'&&p.outline.method==='template'){
+      const template=await entry(user,p.outline.templateId);
+      p.job.guides=templateChecks(template);
+    }
     p.hostInput={instruction:limited(a.instruction||a.prompt,3000),slideIndex:a.slideIndex??0,backgroundOnly:a.backgroundOnly===true,generateImage:a.generateImage===true};
     return persist(user,p);
   }
