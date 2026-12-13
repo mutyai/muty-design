@@ -31,3 +31,7 @@ For an end-to-end acceptance run, start a fresh Codex chat with the named tools 
 The `progress-v3.html` conversation resource shows generation stages, per-page status, a carousel of completed pages, and an Edit entry point. `create_design`, `create_work`, `generate_outline`, `revise_outline`, `generate_design`, and `retry_creation_task` can return it. The card uses the read-only `studio_status` tool and continues checking the design revision after completion so edits in the workbench can refresh the preview.
 
 `open_studio` returns the URL for the full workbench. Edit appears in the upper-right corner when the current preview is visible and all pages are ready. It loads the same design on demand and uses the host connection for reads and writes. Hosts with expanded views open the editor there. Other hosts edit inside the card. The `step` parameter controls the destination in the full workbench. The browser root also serves the full workbench.
+
+## Releasing both Codex plugins
+
+Run `npm run bump:plugins` once per patch release from the repository root. Commit the updated package, lockfile and all three plugin manifests together. Both MCP servers report the root package version. Run `npm run check:versions` to verify the release before packaging. Publish the cloud service and refresh the desktop installation from the same revision.

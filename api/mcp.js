@@ -1,3 +1,4 @@
+import pkg from '../package.json' with { type: 'json' };
 import {storageProvider,storageResourceDomains} from '../cloud/storage/index.js';
 import {workspaceAction,workflowResultInput} from '../cloud/workspace-actions.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -63,7 +64,7 @@ export default {
     const publicAssetOrigin=process.env.MUTY_PERSONAL_ASSET_URL ? new URL(process.env.MUTY_PERSONAL_ASSET_URL).origin : null;
     const presentation={ui,'openai/outputTemplate':resourceUri};
     const securitySchemes = [{ type: 'oauth2', scopes: ['openid'] }];
-    const server = new McpServer({ name: 'muty-design', version: '0.2.0' }, {
+    const server = new McpServer({ name: 'muty-design', version: pkg.version }, {
       instructions: creationDirection + ' Use Muty Design to find public templates and create or open editable designs in the signed-in user’s workspace. Create text and artwork in the host. Creating or copying a design shows the finished-page preview. Tell the user to click Edit to expand the connected editor in Codex. When asked to view a saved work, use open_studio with its work ID. Keep creation, edits, template changes and verification in the connected Codex workbench. A generation request from the connected workbench starts when the user selects Generate. Immediately read the matching pending task with read_workflow, complete its brief in this turn and return the result with finish_workflow. No additional chat confirmation is needed. If the editor cannot expand, offer to retry inside Codex. Use open_work only when the user asks for a website link or agrees to use the browser.',
     });
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

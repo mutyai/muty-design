@@ -1,6 +1,6 @@
 {
   "name": "lex-creator",
-  "version": "0.2.3",
+  "version": "0.2.15",
   "private": true,
   "type": "module",
   "description": "Muty Design — AI workspace for editable visual designs",
@@ -18,7 +18,12 @@
     "dev": "CONTENT_STUDIO_PORT=0 node --env-file-if-exists=.env.local server/index.js",
     "dev:check": "node scripts/check-running-source.mjs",
     "check:i18n": "node scripts/check-locales.mjs",
-    "pretest": "npm run check:i18n",
+    "version": "node scripts/plugin-versions.mjs --sync",
+    "bump:plugins": "npm version patch --no-git-tag-version",
+    "check:versions": "node scripts/plugin-versions.mjs",
+    "prerelease": "npm run check:versions",
+    "prerelease:remote": "npm run check:versions",
+    "pretest": "npm run check:versions && npm run check:i18n",
     "cloud:start": "node --env-file-if-exists=.env.local server/cloud-http.js",
     "cloud:build": "node --env-file-if-exists=.env.local scripts/build-cloud.mjs"
   },

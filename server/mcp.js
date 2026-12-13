@@ -1,3 +1,4 @@
+import pkg from '../package.json' with { type: 'json' };
 import { agentTools } from "./agent-tools.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -68,7 +69,7 @@ async function ensureServer() {
 const server = new McpServer({
   name: "content-studio",
   title: "Muty Design",
-  version: "0.2.3",
+  version: pkg.version,
 });
 // Running desktop sessions can outlive their versioned installation directory.
 const cardHtml=await conversationHtml();
