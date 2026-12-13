@@ -75,7 +75,7 @@ class CanvasStudio {
       this.previewBack = back; this.previewBackParent = back.parentElement;
       this.dialog.querySelector('.cs-header > .row').prepend(back);
     }
-    this.canvas = new fabric.Canvas(this.el('canvas'), { width: 1080, height: 1440, preserveObjectStacking: true, enableRetinaScaling: true, selection: true, targetFindTolerance:3, selectionFullyContained:false, selectionColor:"rgba(255,49,88,.08)", selectionBorderColor:"#dc718b" });
+    this.canvas = new fabric.Canvas(this.el('canvas'), { width: 1080, height: 1440, preserveObjectStacking: true, enableRetinaScaling: true, selection: true, targetFindTolerance:3, selectionFullyContained:false, selectionColor:"transparent", selectionBorderColor:"#3978d4", selectionDashArray:[3,3] });
     // Density belongs to the display, never the saved design or fixed-size PNG export.
     this.canvas.getRetinaScaling = () => Math.max(2, window.devicePixelRatio || 1);
     this.el('prompt').value = this.project.draft.slides[this.index].canvas.designPrompt || this.project.topic || (this.project.draft.title === studioText("new_design") ? '' : this.project.draft.title);
@@ -579,8 +579,6 @@ class CanvasStudio {
   }
   syncSelectionAppearance() {
     const color=getComputedStyle(this.el('canvas')).getPropertyValue('--muty-selection-color').trim()||'#ff3158';
-    this.canvas.selectionBorderColor=color;
-    this.canvas.selectionColor=`color-mix(in srgb, ${color} 14%, transparent)`;
     this.canvas.getActiveObject()?.set({borderColor:color,cornerStrokeColor:color});
     this.canvas.requestRenderAll();
   }

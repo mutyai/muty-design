@@ -2,11 +2,17 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 test('Pointer input supports clicking, double-click editing, dragging and box selection',{timeout:30000},async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});try{const page=await browser.newPage({viewport:{width:900,height:800}});await page.setContent('<div id="wrap" style="padding:40px;width:600px;height:600px"><canvas id="c"></canvas></div>');await page.addScriptTag({path:'node_modules/fabric/dist/index.min.js'});await page.addScriptTag({content:(await fs.readFile('web/canvas-tools.js','utf8'))+';window.Tools=CanvasTools;'});
  await page.evaluate(()=>{const c=window.c=new fabric.Canvas('c',{width:600,height:600});const t=window.t=new fabric.Textbox('Editable text',{originX:'left',originY:'top',left:70,top:80,width:240,fontSize:28});const r=window.r=new fabric.Rect({originX:'left',originY:'top',left:360,top:300,width:80,height:80,fill:'blue'});const bg=new fabric.Rect({originX:'left',originY:'top',left:0,top:0,width:600,height:600,fill:"#fafafa",role:"background"});bg.role="background";c.add(bg,t,r);const tools=Object.create(Tools.prototype);Object.assign(tools,{e:{canvas:c,loading:false,lockedJob:()=>false},el:()=>document.querySelector('#wrap'),inspector(){},clearSelection(){c.discardActiveObject();c.requestRenderAll();}});tools.bindMarquee();c.requestRenderAll();});
+ await page.addStyleTag({path:'web/canvas.css'});
  const box=await page.locator('.upper-canvas').boundingBox();const x=box.x,y=box.y;
  await page.mouse.click(x+120,y+96);assert.equal(await page.evaluate(()=>c.getActiveObject()===t),true,'A click selects text');
  await page.waitForTimeout(550);await page.mouse.dblclick(x+120,y+96,{delay:80});assert.equal(await page.evaluate(()=>t.isEditing),true,'A double-click starts editing');await page.evaluate(()=>{t.exitEditing();c.discardActiveObject();});
  await page.mouse.move(x+110,y+95);await page.mouse.down();await page.mouse.move(x+140,y+125,{steps:8});await page.mouse.up();assert.ok(await page.evaluate(()=>t.left>80),'Dragging still works');await page.evaluate(()=>c.discardActiveObject());
- await page.mouse.move(x-20,y-20);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'Dragging over the margin selects two elements');
+ await page.mouse.move(x-20,y-20);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});
+ assert.deepEqual(await page.locator('.cs-marquee').evaluate(el=>{
+   const style=getComputedStyle(el);
+   return [style.backgroundColor,style.borderTopStyle,style.borderTopWidth];
+ }),['rgba(0, 0, 0, 0)','dashed','1px']);
+ await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'Dragging over the margin selects two elements');
  await page.mouse.click(x+540,y+540);assert.equal(await page.evaluate(()=>c.getActiveObject()?.role),'background','Click the background to select it');await page.evaluate(()=>c.discardActiveObject());await page.mouse.move(x+50,y+60);await page.mouse.down();await page.mouse.move(x+470,y+430,{steps:10});await page.mouse.up();assert.equal(await page.evaluate(()=>c.getActiveObjects().length),2,'Drag across a blank canvas area to select elements');
  }finally{await browser.close();}
 });
