@@ -28,13 +28,13 @@ const fs=require('node:fs');const p=process.argv[process.argv.indexOf('--output-
  }finally{if(old===undefined)delete process.env.CODEX_BIN;else process.env.CODEX_BIN=old;}
 });
 
-test('ChatGPT model rejection retries once with CLI defaults and keeps task options',async()=>{
+test('ChatGPT model rejection retries once with only a model override and keeps task options',async()=>{
  const executable=path.join(root,'model-codex');
  await fs.writeFile(executable,`#!/usr/bin/env node
 const fs=require('node:fs');
 const args=process.argv.slice(2),out=args[args.indexOf('--output-last-message')+1];
 fs.appendFileSync('attempts',JSON.stringify(args)+'\\n');
-if(args.includes('--ignore-user-config')&&!out.includes('twice')){
+if(args.includes('--model')&&!out.includes('twice')){
  fs.writeFileSync(out,'{"ok":true}');
 }else{
  const message=out.includes('auth')?'Authentication failed':JSON.stringify({error:{code:'model_not_found',message:"The 'test' model is not supported when using Codex with a ChatGPT account."}});
@@ -53,7 +53,28 @@ if(args.includes('--ignore-user-config')&&!out.includes('twice')){
    else await assert.rejects(result,name==='auth'?/Authentication failed/:/^Error: codex_model_unavailable$/);
    const attempts=(await fs.readFile(path.join(runDir,'attempts'),'utf8')).trim().split('\n').map(JSON.parse);
    assert.equal(attempts.length,name==='auth'?1:2);
-   if(attempts.length===2)assert.deepEqual(attempts[1],['exec','--ignore-user-config',...attempts[0].slice(1)]);
+   if(attempts.length===2)assert.deepEqual(attempts[1],['exec','--model',process.env.MUTY_CODEX_FALLBACK_MODEL?.trim()||'gpt-6.1-terra',...attempts[0].slice(1)]);
   }
  }finally{if(old===undefined)delete process.env.CODEX_BIN;else process.env.CODEX_BIN=old;}
+});
+
+test('reuse a compatible model across pages only within one task', async () => {
+ const {withCodexModelFallback}=await import('../server/codex-runner.js');
+ const seen=[];
+ const args=['exec','--sandbox','read-only','-'];
+ const call=signal=>withCodexModelFallback(args,signal,1000,async command=>{
+  seen.push(command);
+  if(!command.includes('--model'))throw Object.assign(Error('unsupported'),{modelRejected:true});
+  return 'ok';
+ });
+ const first=new AbortController();
+ assert.equal(await call(first.signal),'ok');
+ assert.equal(await call(first.signal),'ok');
+ assert.equal(await call(new AbortController().signal),'ok');
+ assert.deepEqual(seen,[args,seen[1],seen[1],args,seen[1]]);
+ assert.equal(seen[1][1],'--model');
+ assert.deepEqual(seen[1].slice(3),args.slice(1));
+ first.abort();
+ await assert.rejects(call(first.signal),{name:'AbortError'});
+ assert.equal(seen.length,5);
 });

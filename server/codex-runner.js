@@ -41,21 +41,29 @@ export async function generationEnvironment() {
   return env;
 }
 
-// Only an explicit ChatGPT model rejection permits retrying without the
-// user's model settings. Never switch providers on generic API or auth errors.
+// Override only the model after a ChatGPT catalog rejection. Keep network
+// settings and remember a successful choice only for this task's lifetime.
+const recoveredModels = new WeakMap();
 export async function withCodexModelFallback(args, signal, timeoutMs, run) {
   const deadline = Date.now() + timeoutMs;
-  for (const fallback of [false, true]) {
+  const recovered = recoveredModels.get(signal);
+  const model = recovered || process.env.MUTY_CODEX_FALLBACK_MODEL?.trim() || "gpt-6.1-terra";
+  for (const fallback of recovered ? [true] : [false, true]) {
     signal?.throwIfAborted();
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new Error("codex_model_unavailable");
-    const command = fallback ? ["exec", "--ignore-user-config", ...args.slice(1)] : args;
+    const command = fallback ? ["exec", "--model", model, ...args.slice(1)] : args;
     try {
-      return await run(command, remaining, fallback);
+      const result = await run(command, remaining, fallback);
+      if (fallback && signal) recoveredModels.set(signal, model);
+      return result;
     } catch (error) {
       signal?.throwIfAborted();
       if (!error.modelRejected) throw error;
-      if (fallback) throw new Error("codex_model_unavailable");
+      if (fallback) {
+        recoveredModels.delete(signal);
+        throw new Error("codex_model_unavailable");
+      }
     }
   }
 }
@@ -95,6 +103,7 @@ export async function runCodexJson({ prompt, schema, runDir, images = [], signal
   return withCodexModelFallback(args, signal, timeoutMs, async (command, remaining, fallback) => {
     if (fallback) {
       metrics.modelFallback = true;
+      metrics.fallbackModel = command[2];
       await fs.rm(answerFile, {force:true});
     }
     await new Promise((resolve, reject) => {
