@@ -172,6 +172,7 @@ test('returning to the preview and clicking Edit reopens the canvas from Idea', 
 
 test('embedded Works and Template Library scroll inside the viewport', {timeout:60000}, async()=>{
  const work=await fixture('Scroll check');
+ for(let i=0;i<12;i++)await action('template_save',{id:work.id,revision:work.revision,name:'Scroll card '+i,scope:'page'});
  for(let i=0;i<10;i++)await fixture('Scrollable project '+i);
  const v=await embedded({structuredContent:await call('open_studio',{workId:work.id})},{fullscreen:false});
  try {
@@ -182,7 +183,10 @@ test('embedded Works and Template Library scroll inside the viewport', {timeout:
   for(const target of ['works','templates']){
    await v.frame.locator(`[data-workspace="${target}"]`).click();
    const main=v.frame.locator('.shell>.main');
-   if(target==='templates')await v.frame.locator('[data-reference-id]').first().waitFor();
+   if(target==='templates'){
+    await v.frame.locator('[data-gallery-tab=mine]').click();
+    await v.frame.locator('[data-reference-id]').first().waitFor();
+   }
    const dims=await main.evaluate(e=>({height:e.clientHeight,scroll:e.scrollHeight,overflow:getComputedStyle(e).overflowY}));
    assert.ok(dims.scroll>dims.height,JSON.stringify(dims));assert.equal(dims.overflow,'auto');
    await main.hover();await v.page.mouse.wheel(0,600);

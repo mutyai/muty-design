@@ -12,6 +12,11 @@ const {widgetHtml}=await import('../server/widget.js');
 const {loadProject}=await import('../server/store.js');
 const {exportTemplate}=await import('../server/template-library.js');
 const {stopTemplateAIJobs}=await import('../server/template-ai.js');
+// Use a deterministic offline catalog with the local renderer for UI interactions.
+const {cloudLibrary}=await import('../server/template-cloud.js');
+const {canvasTemplates}=await import('../server/canvas-templates.js');
+const {builtin}=await import('../server/template-library.js');
+cloudLibrary.metadata=async()=>({enabled:true,templates:canvasTemplates.map(t=>({...builtin(t),origin:'cloud',sourceId:t.id}))});
 let server,browser,origin;
 async function newPage(options,{chinese=true}={}){
   const page=await browser.newPage(options);
@@ -130,7 +135,7 @@ test('The gallery filters by page count and loads thumbnails on scroll', {timeou
   page.on('request',request=>{try{const data=JSON.parse(request.postData()||'{}');if(data.action==='template_thumbnail')requested.add(data.args.templateId);}catch{}});
   try{
     await page.goto(origin);await page.locator(`[data-open="${p.id}"]`).click();await page.locator('[data-cs=tab-design]').click();await page.locator('[data-tpl=results] .tpl-thumb img').first().waitFor();assert.ok(requested.size<15,'\u6253\u5f00\u9762\u677f\u4e0d\u5e94\u7acb\u5373\u6e32\u67d3\u6574\u4e2a\u6a21\u677f\u5e93');
-    const all=(await action('template_list')).templates;
+    const all=(await action('template_list',{tab:'recommended'})).templates;
     assert.equal(await page.getByLabel('\u6a21\u677f\u98ce\u683c',{exact:true}).count(),0);
     const pageCount=all[0].variants.length;
     const filtered=all.filter(item=>item.variants.length===pageCount);
@@ -153,7 +158,7 @@ test('The gallery filters by page count and loads thumbnails on scroll', {timeou
 test('The template panel supports search, favorites, preview cancellation and saving', {timeout:120000},async()=>{
   let p=await action('canvas_new',{title:'A new perspective'});const original=structuredClone(p.draft);const page=await newPage({viewport:{width:1700,height:1150},deviceScaleFactor:2});page.setDefaultTimeout(30000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-    await page.goto(origin);await page.locator(`[data-open="${p.id}"]`).click();await page.locator('[data-cs=tab-design]').click();await page.locator('[data-tpl-open="tech"]').first().scrollIntoViewIfNeeded();await page.locator('[data-tpl-open="tech"] img').first().waitFor();assert.equal(await page.locator('[data-tpl=results] .tpl-card').count(),(await action('template_list')).templates.length);const originalPixels=await page.locator('canvas.lower-canvas').evaluate(el=>el.toDataURL());await page.locator('[data-tpl="query"]').fill('\u6211\u7684\u5bb6\u4e61');await page.locator('[data-tpl="search"]').click();await page.waitForFunction(()=>document.querySelectorAll('.tpl-card').length===1);await page.locator('[data-tpl-open="photostory"] img').first().waitFor();assert.equal(await page.locator('.tpl-card').count(),1);
+    await page.goto(origin);await page.locator(`[data-open="${p.id}"]`).click();await page.locator('[data-cs=tab-design]').click();await page.locator('[data-tpl-open="tech"]').first().scrollIntoViewIfNeeded();await page.locator('[data-tpl-open="tech"] img').first().waitFor();assert.equal(await page.locator('[data-tpl=results] .tpl-card').count(),(await action('template_list',{tab:'recommended'})).templates.length);const originalPixels=await page.locator('canvas.lower-canvas').evaluate(el=>el.toDataURL());await page.locator('[data-tpl="query"]').fill('\u6211\u7684\u5bb6\u4e61');await page.locator('[data-tpl="search"]').click();await page.waitForFunction(()=>document.querySelectorAll('.tpl-card').length===1);await page.locator('[data-tpl-open="photostory"] img').first().waitFor();assert.equal(await page.locator('.tpl-card').count(),1);
     await page.getByRole('button',{name:'\u6536\u85cf \u6444\u5f71\u53d9\u4e8b',exact:true}).click();await page.getByRole('tab',{name:'\u6536\u85cf',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.tpl-card').length===1);assert.equal(await page.locator('.tpl-card').count(),1);await page.locator('[data-tpl-tab=recommended]').click();await page.locator('[data-tpl="query"]').fill('');await page.locator('[data-tpl="search"]').click();
     await page.locator('.tpl-card-preview[data-tpl-open="tech"]').click();
     const restyle=page.locator('.tpl-restyle');
@@ -179,9 +184,9 @@ test('AI-created templates can be previewed and reused while preserving project 
     await page.locator('[data-tpl="mode-create"]').click();
     await page.locator('[data-tpl="query"]').fill('My hometown in black and white with warm yellow accents');
     await page.locator('[data-tpl="ai"]').click();
-    const candidate=page.locator('.tpl-card-preview[data-tpl-candidate="1"]');
+    await page.locator('[data-tpl-tab=mine][aria-selected=true]').waitFor();
+    const candidate=page.locator('[data-tpl=results] .tpl-card-preview').first();
     await candidate.locator('img').waitFor();
-    assert.equal(await page.locator('[data-tpl=ai-results] .tpl-card').count(),1);
     const dialog=page.locator('.tpl-restyle');
     await dialog.locator('figure img').first().waitFor();
     await dialog.locator('[data-tpl-close]').click();
@@ -189,6 +194,9 @@ test('AI-created templates can be previewed and reused while preserving project 
     assert.deepEqual((await loadProject(p.id)).draft,original);
     const savedId=await candidate.getAttribute('data-tpl-open');
     assert.ok((await action('template_list',{tab:'mine'})).templates.some(t=>t.id===savedId));
+    await page.locator('[data-tpl-tab=recommended]').click();
+    await page.locator('[data-tpl-open=magazine]').first().waitFor();
+    assert.equal(await page.locator(`[data-tpl-open="${savedId}"]`).count(),0);
     assert.deepEqual(errors,[]);
   }catch(error){await page.screenshot({path:'test-results/template-ai-ui-failure.png'});console.error('AI UI diagnostic',await page.locator('[data-cs=error]').textContent(),errors);throw error;}finally{if(previous===undefined)delete process.env.CODEX_BIN;else process.env.CODEX_BIN=previous;await page.close();}
 });
@@ -226,7 +234,7 @@ test('Hovering cycles thumbnail pages and leaving stops it without editing the w
 
 test('Fixed and custom page count filters recover from invalid values and empty results', {timeout:60000},async()=>{
  const p=await action('canvas_new',{title:'Page count filter'}),original=structuredClone(p.draft),page=await newPage({viewport:{width:1700,height:1150}});
- const catalog=(await action('template_list')).templates,allCount=catalog.length,threeCount=catalog.filter(t=>t.variants.length===3).length,sevenCount=catalog.filter(t=>t.variants.length===7).length;const waitCount=n=>page.waitForFunction(count=>document.querySelectorAll('[data-tpl=results] .tpl-card').length===count,n);
+ const catalog=(await action('template_list',{tab:'recommended'})).templates,allCount=catalog.length,threeCount=catalog.filter(t=>t.variants.length===3).length,sevenCount=catalog.filter(t=>t.variants.length===7).length;const waitCount=n=>page.waitForFunction(count=>document.querySelectorAll('[data-tpl=results] .tpl-card').length===count,n);
  try{
   await page.goto(origin);await page.locator(`[data-open="${p.id}"]`).click();await page.locator('[data-cs=tab-design]').click();await page.locator('[data-tpl=results] .tpl-thumb img').first().waitFor();
   const select=page.getByRole('combobox',{name:'\u6a21\u677f\u9875\u6570',exact:true}),input=page.getByRole('textbox',{name:'\u81ea\u5b9a\u4e49\u9875\u6570',exact:true}),form=page.locator('[data-tpl=custom-pages]');
@@ -594,6 +602,8 @@ test('The reference picker supports personal templates and favorites independent
   t.after(()=>page.close());
   await page.goto(origin+'/?new=1');
   await page.getByRole('button',{name:'\u6a21\u677f\u4e2d\u5fc3',exact:true}).click();
+  await page.locator('#standalone-gallery [data-reference-id=magazine]').waitFor();
+  assert.equal(await page.locator(`[data-reference-id="${personal.id}"]`).count(),0);
   await page.locator('[data-gallery-tab=mine]').click();
   await page.locator('#standalone-gallery').locator(`[data-reference-id="${personal.id}"]`).waitFor();
   await page.getByRole('button',{name:'AI \u521b\u4f5c',exact:true}).click();
@@ -601,6 +611,8 @@ test('The reference picker supports personal templates and favorites independent
   const picker=page.getByRole('dialog',{name:'\u9009\u62e9\u53c2\u8003\u6a21\u677f'});
   const source=picker.getByRole('group',{name:'\u6a21\u677f\u6765\u6e90'});
   assert.deepEqual(await source.getByRole('button').allTextContents(),['\u63a8\u8350','\u6211\u7684\u6a21\u677f','\u6536\u85cf']);
+  await picker.locator('[data-reference-id=magazine]').waitFor();
+  assert.equal(await picker.locator(`[data-reference-id="${personal.id}"]`).count(),0);
   await source.getByRole('button',{name:'\u6211\u7684\u6a21\u677f',exact:true}).click();
   const card=picker.locator(`[data-reference-id="${personal.id}"]`);
   await card.waitFor();
@@ -614,6 +626,9 @@ test('The reference picker supports personal templates and favorites independent
   await card.locator('.gallery-use-reference').click();
   await picker.waitFor({state:'detached'});
   assert.match(await page.locator('#preview-idea-template').textContent(),/Personal reference layout/);
+  await page.locator('#preview-idea-template').click();
+  await page.locator('.gallery-preview-dialog img').first().waitFor();
+  await page.locator('.gallery-preview-dialog header button').click();
   await page.locator('#creation-template').click();
   await source.getByRole('button',{name:'\u6536\u85cf',exact:true}).click();
   assert.equal(await source.getByRole('button',{name:'\u6536\u85cf',exact:true}).getAttribute('aria-pressed'),'true');

@@ -764,7 +764,7 @@ function creationAttachments(){
 }
 async function previewSelectedReference(){
  const id=state.referenceTemplate??state.project?.creation?.templateId;if(!id)return;
- try{const result=await api('template_list',{tab:'recommended'});const item=result.templates.find(t=>t.id===id);if(!item)throw Error(studioText("this_template_is_unavailable"));await openGalleryPreview(item);}catch(e){toast(e.message);}
+ try{const result=await api('template_list',{tab:id.startsWith('tpl-')?'mine':id.startsWith('cloud-')?'recommended':'all'});const item=result.templates.find(t=>t.id===id);if(!item)throw Error(studioText("this_template_is_unavailable"));await openGalleryPreview(item);}catch(e){toast(e.message);}
 }
 function bindCreationAttachments(){
  on('preview-idea-template','click',()=>previewSelectedReference());

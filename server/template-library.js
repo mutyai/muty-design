@@ -45,9 +45,15 @@ export async function readTemplate(id){
   try {const entry=JSON.parse(await fs.readFile(filename(id),'utf8'));if(entry?.archived)throw Error('this_template_was_removed');return validateLocalEntry(entry);}
   catch(e){if(e.code==='ENOENT')throw Error('template_not_found');if(e instanceof SyntaxError)throw Error('template_data_unreadable',{cause:e});throw e;}
 }
-export async function listTemplates({query='',tab='recommended',kind='all',category='all',pageCount='all',ratio,refreshCloud=false}={}){
+export async function listTemplates({query='',tab='all',kind='all',category='all',pageCount='all',ratio,refreshCloud=false}={}){
   if(pageCount!=='all'&&(!/^[1-9]\d*$/.test(String(pageCount))||!Number.isSafeInteger(Number(pageCount))))throw Error('enter_a_positive_whole_number_for_page_count');
-  const pref=await preferences();let entries=canvasTemplates.map(builtin);
+  const pref=await preferences();
+  if(tab==='recommended'){
+    const remote=await cloudLibrary.metadata({refresh:refreshCloud===true});
+    return {templates:filterTemplates(remote.templates,pref,{query,tab,kind,category,pageCount,ratio}),
+      cloud:{enabled:remote.enabled,offline:!!remote.offline,warning:remote.warning||'',count:remote.templates.length}};
+  }
+  const entries=canvasTemplates.map(builtin);
   let files=[];try{files=await fs.readdir(path.join(templateRoot,'entries'));}catch(e){if(e.code!=='ENOENT')throw e;}
   for (const file of files.filter(f => /^tpl-[a-f0-9-]{36}\.json$/.test(f))) {
     try {
@@ -70,6 +76,7 @@ export async function listTemplates({query='',tab='recommended',kind='all',categ
 }
 
 export function filterTemplates(entries,pref,{query='',tab='recommended',kind='all',category='all',pageCount='all',ratio}={}){
+  if(tab==='recommended')entries=entries.filter(t=>t.origin==='cloud');
   entries=entries.map(e=>({...e,ratio:e.ratio||'3:4',favorite:pref.favorites.includes(e.id)}));
   const time=value=>{const n=Date.parse(value);return Number.isFinite(n)?n:0;};
   if(tab==='mine')entries=entries.filter(e=>!['builtin','cloud'].includes(e.origin));

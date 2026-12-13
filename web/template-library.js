@@ -144,11 +144,11 @@ class CanvasTemplateLibrary {
   esc(value){return this.e.esc(value);}
   async call(action,args={}){return this.e.api(action,{id:this.e.project.id,...args});}
   findItem(id) {
-    return this.items?.find(item => item.id === id) || this.aiItems?.find(item => item.id === id);
+    return this.items?.find(item => item.id === id);
   }
   start(){
     this.panel.dataset.noCanvasShortcuts='';this.lastPage=this.e.index;
-    this.panel.innerHTML=`<div class="tpl-search"><textarea data-tpl="query" rows="2" maxlength="2000" aria-label="${studioHtml("describe_your_template")}" placeholder="${studioHtml("search_templates_or_describe_a_style_such_as")}"></textarea><div class="row"><button data-tpl="ai" class="tpl-ai-button">${studioHtml("create_with_ai_2")}</button><button data-tpl="search" class="primary">${studioHtml("search_templates")}</button></div></div><div class="tpl-tabs" role="tablist" aria-label="${studioHtml("template_source")}">${[['recommended','for_you'],['mine','my_templates'],['favorites','favorites','star'],['recent','recent','clock']].map(([id,label,icon])=>`<button type="button" data-tpl-tab="${id}" role="tab" aria-selected="${id===this.tab}">${icon?CanvasTools.icon(icon):''}${studioHtml(label)}</button>`).join('')}</div><div class="tpl-filter"><div class="tpl-page-filter"><select data-tpl="page-count" aria-label="${studioHtml("template_page_count")}"><option value="all">${studioHtml("any_pages")}</option>${Array.from({length:PAGE_COUNT_PRESET_LIMIT},(_,i)=>i+1).map(n=>`<option value="${n}">${studioHtml(n===1?"message_1_page":"count_pages",{count:n})}</option>`).join('')}<option value="custom">${studioHtml("custom")}</option></select><form data-tpl="custom-pages" class="tpl-custom-pages" hidden><label>${studioHtml("custom_page_count")}<input data-tpl="custom-page-input" aria-label="${studioHtml("custom_page_count")}" inputmode="numeric" autocomplete="off" placeholder="${studioHtml("e_g_7")}"></label><p data-tpl="page-error" role="alert" hidden>${studioHtml("enter_a_positive_whole_number")}</p><div><button type="button" data-tpl="cancel-pages">${studioHtml("cancel")}</button><button type="submit" class="primary">${studioHtml("ok")}</button></div></form></div></div><div data-tpl="ai-status" class="tpl-ai-status" hidden></div><div data-tpl="ai-results" class="tpl-grid" hidden></div><div data-tpl="load-error" class="tpl-load-error" hidden><span data-tpl="load-message" role="alert"></span><button type="button" data-tpl="retry-list">${studioHtml("retry")}</button></div><div data-tpl="results" class="tpl-grid" aria-live="polite"></div><div class="tpl-manage"><button data-tpl="import" class="cs-full tpl-add-trigger">${CanvasTools.icon("plus")}<span>${studioHtml("add_template")}</span></button><p>${studioHtml("reuse_templates_across_projects_images_text_and_decorations")}</p></div>`;
+    this.panel.innerHTML=`<div class="tpl-search"><textarea data-tpl="query" rows="2" maxlength="2000" aria-label="${studioHtml("describe_your_template")}" placeholder="${studioHtml("search_templates_or_describe_a_style_such_as")}"></textarea><div class="row"><button data-tpl="ai" class="tpl-ai-button">${studioHtml("create_with_ai_2")}</button><button data-tpl="search" class="primary">${studioHtml("search_templates")}</button></div></div><div class="tpl-tabs" role="tablist" aria-label="${studioHtml("template_source")}">${[['recommended','for_you'],['mine','my_templates'],['favorites','favorites','star'],['recent','recent','clock']].map(([id,label,icon])=>`<button type="button" data-tpl-tab="${id}" role="tab" aria-selected="${id===this.tab}">${icon?CanvasTools.icon(icon):''}${studioHtml(label)}</button>`).join('')}</div><div class="tpl-filter"><div class="tpl-page-filter"><select data-tpl="page-count" aria-label="${studioHtml("template_page_count")}"><option value="all">${studioHtml("any_pages")}</option>${Array.from({length:PAGE_COUNT_PRESET_LIMIT},(_,i)=>i+1).map(n=>`<option value="${n}">${studioHtml(n===1?"message_1_page":"count_pages",{count:n})}</option>`).join('')}<option value="custom">${studioHtml("custom")}</option></select><form data-tpl="custom-pages" class="tpl-custom-pages" hidden><label>${studioHtml("custom_page_count")}<input data-tpl="custom-page-input" aria-label="${studioHtml("custom_page_count")}" inputmode="numeric" autocomplete="off" placeholder="${studioHtml("e_g_7")}"></label><p data-tpl="page-error" role="alert" hidden>${studioHtml("enter_a_positive_whole_number")}</p><div><button type="button" data-tpl="cancel-pages">${studioHtml("cancel")}</button><button type="submit" class="primary">${studioHtml("ok")}</button></div></form></div></div><div data-tpl="ai-status" class="tpl-ai-status" hidden></div><div data-tpl="load-error" class="tpl-load-error" hidden><span data-tpl="load-message" role="alert"></span><button type="button" data-tpl="retry-list">${studioHtml("retry")}</button></div><div data-tpl="results" class="tpl-grid" aria-live="polite"></div><div class="tpl-manage"><button data-tpl="import" class="cs-full tpl-add-trigger">${CanvasTools.icon("plus")}<span>${studioHtml("add_template")}</span></button><p>${studioHtml("reuse_templates_across_projects_images_text_and_decorations")}</p></div>`;
     const filters=this.panel.querySelector('.tpl-filter');
     filters.insertAdjacentHTML('beforeend',templateRatioPicker('canvas-template-ratio-filter',this.ratioFilter));
     filters.querySelector('#canvas-template-ratio-filter').dataset.tpl='ratio-filter';
@@ -183,7 +183,6 @@ class CanvasTemplateLibrary {
         if(item && await deletePersonalTemplate(item))await this.refresh();
       }
       if(button.dataset.tplFavorite){const favorite=button.getAttribute('aria-pressed')!=='true';await this.call('template_preference',{templateId:button.dataset.tplFavorite,favorite});button.setAttribute('aria-pressed',String(favorite));button.textContent=favorite?'★':'☆';await this.refresh();}
-      if(button.dataset.tplCandidate&&!button.dataset.tplOpen)await this.previewCandidate(Number(button.dataset.tplCandidate)-1);
     };run().catch(error=>this.e.error(error));};
     this.panel.addEventListener('keydown',event=>{if(event.target.getAttribute('role')!=='tab'||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();const tabs=[...this.panel.querySelectorAll('[role=tab]')],i=tabs.indexOf(event.target),next=tabs[(i+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length];next.focus();next.click();});
     bindTemplateRatioFilter(el('ratio-filter'),value=>{this.ratioFilter=value;this.refresh().catch(e=>this.e.error(e));});
@@ -207,6 +206,11 @@ class CanvasTemplateLibrary {
     syncSearchClear(this.el('query'));
     const epoch = ++this.epoch, results = this.el('results'), notice = this.el('load-error');
     const current = () => !this.e.closed && epoch === this.epoch;
+    if(results.dataset.source!==this.tab){
+      results.replaceChildren();
+      results.dataset.source=this.tab;
+      this.items=[];
+    }
     results.setAttribute('aria-busy', 'true');
     notice.hidden = true;
     this.stopCarousel();
@@ -225,8 +229,8 @@ class CanvasTemplateLibrary {
       if (current()) results.setAttribute('aria-busy', 'false');
     }
     if (!current()) return;
-    const templates=result.templates.filter(t=>t?.id&&Array.isArray(t.variants)&&t.variants.length&&t.variants.every(v=>v?.id)&&(this.pageCount==='all'||t.variants.length===this.pageCount)&&(this.ratioFilter==='all'||t.ratio===this.ratioFilter)&&!(this.tab==='recommended'&&this.aiItems?.some(a=>a.id===t.id)));this.el('ai-results').hidden=this.tab!=='recommended'||!this.aiItems?.length;
-    this.items=templates;if(this.aiItems)this.bindCarousels(this.aiItems,epoch);
+    const templates=result.templates.filter(t=>t?.id&&Array.isArray(t.variants)&&t.variants.length&&t.variants.every(v=>v?.id)&&(this.pageCount==='all'||t.variants.length===this.pageCount)&&(this.ratioFilter==='all'||t.ratio===this.ratioFilter));
+    this.items=templates;
     this.el('results').innerHTML=templates.length?templates.map(t=>`<article class="tpl-card" data-template-shape="${templateCardLayout(t).shape}"><button class="tpl-card-preview" style="--template-ratio:${templateCardLayout(t).aspect}" data-tpl-open="${t.id}" aria-label="${studioText("apply_template")} ${this.esc(t.name)}"><span class="tpl-thumb" data-tpl-thumb="${t.id}"></span><span class="tpl-badge" aria-hidden="true">${studioHtml("page_page_total",{page:1,total:t.variants.length})}</span></button><div class="tpl-card-meta"><button data-tpl-open="${t.id}" class="tpl-card-name">${this.esc(t.name)}</button><button data-tpl-details="${t.id}" aria-label="${studioHtml("details_for_name",{name:t.name})}" title="${studioHtml("details_and_more")}">⋯</button><button data-tpl-favorite="${t.id}" aria-label="${studioHtml("favorite_name",{name:t.name})}" aria-pressed="${!!t.favorite}" title="${studioHtml("favorites")}">${t.favorite?'★':'☆'}</button>${this.tab==='mine'?'<button data-tpl-delete="'+t.id+'" aria-label="'+studioHtml("delete_template_name",{name:t.name})+'" title="'+studioHtml("delete_template")+'">'+CanvasTools.icon('trash')+'</button>':''}</div></article>`).join(''):`<div class="tpl-empty">${this.pageCount==='all'?studioText("no_templates_found_try_another_search_or_create"):`${studioHtml("no_templates_with_count_pages",{count:this.pageCount})}<br><button data-tpl="clear-pages">${studioHtml("show_all_page_counts")}</button>`}</div>`;
     this.bindCarousels(templates,epoch);
     // Only render cards near the viewport. A growing library must not mount every canvas at once.
@@ -730,7 +734,7 @@ class CanvasTemplateLibrary {
     if(this.e.lockedJob())return;const prompt=this.el('query').value.trim()||(this.referenceImage?studioText("create_a_template_using_the_visual_style_of"):'');if(!prompt){const status=this.el('ai-status');status.hidden=false;status.dataset.state='failed';status.textContent=studioText("describe_a_style_or_add_a_reference_file");this.el('query').focus();return;}
     if(this.startingAI||this.aiJob?.status==='running')return;this.startingAI=true;this.el('ai').disabled=true;
     const status=this.el('ai-status');status.hidden=false;status.dataset.state='running';const message=document.createElement('div');message.textContent=studioText("preparing_template_generation");status.replaceChildren(message);
-    try{await this.e.flush();const job=await this.call('template_ai_start',{revision:this.e.project.revision,prompt,referenceFiles:this.referenceImage?[this.referenceImage]:[],slideIndex:this.e.index});this.aiJob=job;this.pendingAITrialJob=job.id;try{sessionStorage.setItem(this.aiStorageKey,job.id);}catch{}this.el('ai-results').hidden=true;await this.pollAI();}
+    try{await this.e.flush();const job=await this.call('template_ai_start',{revision:this.e.project.revision,prompt,referenceFiles:this.referenceImage?[this.referenceImage]:[],slideIndex:this.e.index});this.aiJob=job;this.pendingAITrialJob=job.id;try{sessionStorage.setItem(this.aiStorageKey,job.id);}catch{}await this.pollAI();}
     catch(error){status.dataset.state='failed';message.textContent=studioErrorMessage(error,studioText("couldn_t_generate_a_template_try_again"));status.replaceChildren(message);}
     finally{this.startingAI=false;this.el('ai').disabled=this.aiJob?.status==='running';}
   }
@@ -746,18 +750,19 @@ class CanvasTemplateLibrary {
     if(job.status==='cancelled'){this.aiStatusTimer=setTimeout(()=>{if(!this.e.closed)status.hidden=true;},3000);return;}
     if(job.status==='failed'){const dismiss=document.createElement('button');dismiss.textContent=studioText("close");dismiss.onclick=()=>{status.hidden=true;};status.append(dismiss);return;}
     if(job.status==='completed'){
-      const root=this.el('ai-results');root.hidden=this.tab!=='recommended';
       const saved=[];for(let i=0;i<job.candidates.length;i++){const item=job.savedTemplates?.[i]?{id:job.savedTemplates[i]}:await this.call('template_ai_save',{jobId:job.id,candidateIndex:i});saved.push(item);}
-      const mine=await this.call('template_list',{tab:'mine'});
-      this.aiItems=saved.map(item=>mine.templates.find(t=>t.id===item.id)).filter(Boolean);
-      root.innerHTML=this.aiItems.map((c,i)=>`<article class="tpl-card tpl-card-candidate" data-template-shape="${templateCardLayout(c).shape}"><button class="tpl-card-preview" style="--template-ratio:${templateCardLayout(c).aspect}" data-tpl-open="${c.id}" data-tpl-candidate="${i+1}" aria-label="${studioHtml("preview_ai_template_index",{index:i+1})}"><span class="tpl-thumb" data-tpl-thumb="${c.id}"></span><span class="tpl-badge" aria-hidden="true">${studioHtml("page_page_total",{page:1,total:c.variants.length})}</span></button><div class="tpl-card-meta"><button class="tpl-card-name" data-tpl-open="${c.id}" data-tpl-candidate="${i+1}">${this.esc(c.name)}</button><button data-tpl-details="${c.id}" aria-label="${studioHtml("details_for_name",{name:c.name})}" title="${studioHtml("details_and_more")}">⋯</button><button data-tpl-favorite="${c.id}" aria-label="${studioHtml("favorite_name",{name:c.name})}" aria-pressed="${!!c.favorite}" title="${studioHtml("favorites")}">${c.favorite?'★':'☆'}</button></div></article>`).join('');
-      this.bindCarousels(this.aiItems,this.epoch);
-      for(const item of this.aiItems)await this.renderThumbnail(item,this.epoch,0);
-      if(this.pendingAITrialJob===job.id&&!this.e.closed){this.pendingAITrialJob=null;if(this.aiItems[0])await this.preview(this.aiItems[0].id);}
+      if(this.e.closed||this.pendingAITrialJob!==job.id)return;
+      this.pendingAITrialJob=null;
+      this.tab='mine';
+      this.query='';
+      this.pageCount=this.ratioFilter='all';
+      this.el('ratio-filter').value='all';
+      this.closePageFilter();
+      this.setComposerMode('search');
+      this.el('query').value='';
+      await this.refresh();
+      if(!this.e.closed&&this.tab==='mine'&&saved[0]&&this.findItem(saved[0].id))await this.preview(saved[0].id);
     }
-  }
-  async previewCandidate(candidateIndex){
-    const item=this.aiItems?.[candidateIndex];if(item)await this.preview(item.id);
   }
 
   async importPptx(file,onSaved){

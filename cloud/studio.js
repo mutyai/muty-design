@@ -215,13 +215,17 @@ function card(t,ready){
     variants:t.variants.map((v,i)=>({id:v.id,name:v.name,kind:v.kind,...(version?{previewReady:ready?.get('thumb:'+t.id+':'+i)===version}:{}),...(v.thumbnail?{previewImage:new URL(v.thumbnail.path,catalogBase).href}:{})}))};
 }
 async function templates(user,args){
-  const [remote,own,prefs,previews]=await Promise.all([library.metadata({refresh:!!user&&args.refreshCloud===true}),user?recordList(user,'tpl-'):[],user?recordList(user,'pref:'):[],
+  const recommended=(args.tab??'recommended')==='recommended';
+  const [remote,own,prefs,previews]=await Promise.all([
+    library.metadata({refresh:!!user&&args.refreshCloud===true}),
+    user&&!recommended?recordList(user,'tpl-'):[],user?recordList(user,'pref:'):[],
     user&&args.tab==='mine'?user.client.from(records).select('key,version:value->>version').like('key','thumb:%').then(r=>r.data||[],()=>[]):[]]);
   const ready=new Map(previews.map(r=>[r.key,r.version]));
   const favoritePrefs=prefs.filter(x=>x.value.favorite);
   const favorites=favoritePrefs.map(x=>x.key.slice(5)),recent=prefs.filter(x=>x.value.recent).map(x=>x.key.slice(5));
   const favoriteTimes=Object.fromEntries(favoritePrefs.map(x=>[x.key.slice(5),x.value.favoritedAt]));
-  const entries=[...canvasTemplates.map(builtin),...remote.templates,...own.map(r=>r.value).filter(t=>!t.archived)].map(t=>card(t,ready));
+  const source=recommended?remote.templates:[...canvasTemplates.map(builtin),...remote.templates,...own.map(r=>r.value).filter(t=>!t.archived)];
+  const entries=source.map(t=>card(t,ready));
   return {templates:filterTemplates(entries,{favorites,favoriteTimes,recent},args),cloud:{enabled:true,count:remote.templates.length,offline:!!remote.offline}};
 }
 async function make(user){

@@ -19,10 +19,10 @@ test('mine: creation descending, invalid dates last, edits do not reorder; searc
  assert.deepEqual(own(await listTemplates({tab:'mine'})),[id(2),id(1),id(3),id(4)]);
  assert.deepEqual(own(await listTemplates({tab:'mine',query:'SortFixture'})),[id(2),id(1),id(3),id(4)]);
 });
-test('recommended: newest publication first, including searches and featured entries',async()=>{
+test('recommended: an empty public catalog never substitutes personal, featured or built-in templates',async()=>{
  const p=path.join(templateRoot,'entries',id(1)+'.json');const entry=JSON.parse(await fs.readFile(p));entry.publishedAt='2027-01-01';await fs.writeFile(p,JSON.stringify(entry));
- assert.deepEqual(own(await listTemplates({tab:'recommended'})),[id(1),id(2),id(3),id(4)]);
- assert.deepEqual(own(await listTemplates({tab:'recommended',query:'SortFixture'})),[id(1),id(2),id(3),id(4)]);
+ assert.deepEqual((await listTemplates({tab:'recommended'})).templates,[]);
+ assert.deepEqual((await listTemplates({tab:'recommended',query:'SortFixture'})).templates,[]);
 });
 test('recommended: newer uploads stay within their ratio group',async()=>{
  const previous=cloudLibrary.metadata;
@@ -33,10 +33,10 @@ test('recommended: newer uploads stay within their ratio group',async()=>{
   {id:'cloud-default-new',ratio:'3:4',publishedAt:'2029-01-01'},
   {id:'cloud-square',ratio:'1:1',publishedAt:'2022-01-01'},
  ];
- cloudLibrary.metadata=async()=>({templates:fixtures.map(item=>({...item,name:'RatioOrderFixture',variants:[]})),enabled:true});
+ cloudLibrary.metadata=async()=>({templates:fixtures.map(item=>({...item,origin:'cloud',sourceId:id(1),name:'RatioOrderFixture',variants:[]})),enabled:true});
  try{
   const query='RatioOrderFixture';
-  const ids=async args=>(await listTemplates({query,...args})).templates.map(item=>item.id);
+  const ids=async args=>(await listTemplates({tab:'recommended',query,...args})).templates.map(item=>item.id);
   assert.deepEqual(await ids(),['cloud-default-new','cloud-default-old','cloud-square','cloud-wide-new','cloud-wide-old']);
   assert.deepEqual((await ids({ratio:'16:9'})).slice(0,2),['cloud-wide-new','cloud-wide-old']);
  }finally{cloudLibrary.metadata=previous;}
@@ -70,4 +70,23 @@ test('favorites: date ordering is independent of canvas ratio and works with sea
  const favorites=templates.map(t=>t.id),favoriteTimes={[id(12)]:'2026-11-28',[id(13)]:'2026-11-30'};
  assert.deepEqual(filterTemplates(templates,{favorites,favoriteTimes,recent:[]},{tab:'favorites',query:'Fixture',ratio:'3:4'}).map(t=>t.id),
    [id(13),id(12),id(11)]);
+});
+
+test('cloud and desktop recommendations keep only published catalog entries, including in searches',async()=>{
+ const {studioAction}=await import('../cloud/studio.js');
+ const {library}=await import('../cloud/backend.js');
+ const original=library.metadata;
+ const item={id:'cloud-'+id(1),origin:'cloud',name:'SortFixture',ratio:'3:4',variants:[{id:'v'}]};
+ library.metadata=async()=>({templates:[item]});
+ try{
+  const reads=[];
+  const user={client:{from:()=>({select:()=>({like:(_,pattern)=>{reads.push(pattern);return {data:[]};}})})}};
+  const args={tab:'recommended',query:'SortFixture',pageCount:1};
+  assert.deepEqual((await studioAction(user,'template_list',args)).templates.map(t=>t.id),[item.id]);
+  assert.deepEqual(reads,['pref:%']);
+  const mixed=['personal','saved','imported','ai','builtin'].map(origin=>({...item,id:origin,origin}));
+  const pref={favorites:['saved',item.id],recent:['imported']};
+  assert.deepEqual(filterTemplates([item,...mixed],pref,args).map(t=>t.id),[item.id]);
+  assert.deepEqual(filterTemplates([item,...mixed],pref,{tab:'recent'}).map(t=>t.id),['imported']);
+ }finally{library.metadata=original;}
 });

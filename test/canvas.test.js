@@ -285,7 +285,8 @@ test('Legacy drafts open in the canvas, and navigation waits for pending saves',
   await page.goto(origin);await page.locator(`[data-open="${p.id}"]`).click();await page.locator('.canvas-inline').waitFor();
   assert.equal(await page.locator('dialog.canvas-studio,#launch-canvas,#open-canvas-editor,#slide-title,#slide-body,#apply-edit,[data-property=text]').count(),0);
   await page.locator('[data-cs=tab-design]').click();
-  await page.locator('[data-tpl-open="magazine"]').first().waitFor();assert.ok(await page.locator('.tpl-card').count()>0);
+  await page.locator('[data-tpl=results] .tpl-empty').waitFor();
+  assert.equal(await page.locator('.tpl-card').count(),0);
   let saved=await loadProject(p.id);assert.ok(saved.draft.slides.every(s=>s.canvas.templateId==='magazine'));assert.deepEqual(saved.draft.slides[0].sourceIds,['source-a']);
   const migrationRevision=saved.revision;const before=await action('canvas_enable',{id:p.id,revision:saved.revision});assert.equal(before.revision,migrationRevision,'Reopening preserves the canvas and revision');
   await page.locator('[data-cs=zoom]').selectOption('0.35');await page.locator('[data-cs=tab-layers]').click();

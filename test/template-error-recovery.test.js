@@ -37,6 +37,9 @@ test('Template listing, reflow preview, and save can retry in place', {timeout:3
   await notice.waitFor();
   blocked.delete('template_list');
   await notice.getByRole('button',{name:'\u91cd\u8bd5'}).click();
+  await notice.waitFor({state:'hidden'});
+  await action('template_preference',{templateId:'magazine',favorite:true});
+  await page.locator('[data-tpl-tab=favorites]').click();
   await page.locator('[data-tpl-details=magazine]').click();
   const dialog=page.locator('.tpl-restyle');
   await dialog.getByRole('alert').waitFor();
