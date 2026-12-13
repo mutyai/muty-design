@@ -1782,6 +1782,7 @@
   "template_preview_not_ready": "The template preview is still being prepared.",
   "restyled_elements_outside_canvas": "A redesigned element extends outside the canvas.",
   "restyled_page_has_unknown_elements": "The redesigned page contains an unknown or duplicate element.",
+  "restyled_reference_mismatch": "The preview did not match the template. Try again.",
   "restyled_page_missing_original_elements": "The redesigned page did not preserve all original elements.",
   "restyle_task_ended": "The redesign task has ended. Start a new one.",
   "invalid_reference_template_preview": "The reference template preview is invalid.",

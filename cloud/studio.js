@@ -1,3 +1,4 @@
+import {referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {checkDesign} from '../server/design-quality.js';
 import {deploymentFeatures} from './deployment-features.js';
 import {downloadWebPhoto,publicPhotoUrl} from './web-photo.js';
@@ -8,7 +9,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { CloudError, library, catalogBase, workId, assetId, unwrap, signedBlob, outlineFor, storeWorkflowPhoto } from './backend.js';
 import { studioDestination } from '../web/studio-entry.js';
-import { canvasTemplates, templateDocument } from '../server/canvas-templates.js';
+import { canvasTemplates, templateDocument, masterCanvas } from '../server/canvas-templates.js';
 import { analysisPlan } from '../web/analysis-plan.js';
 import { historyState, rememberEdit, applyHistory, historyTarget } from '../server/edit-history.js';
 import { draftForRatio, saveRatioLayout } from '../server/canvas-ratio-layouts.js';
@@ -289,8 +290,11 @@ function previewCanvas(p,job,page,canvas){
   const normalized=validateCanvas(canvas);
   if(normalized.width!==target.width||normalized.height!==target.height||!normalized.objects.length)
     fail('Keep the selected canvas dimensions and editable layers.');
-  checkDesign(normalized);
-  return {slideIndex,canvas:normalized,assets:{},heights:{}};
+  const guide=job.guides?.[page%job.guides.length];
+  verifyRestyle(target,normalized,guide);
+  checkDesign(normalized,{palette:guide?.inks});
+  const heights=Object.fromEntries(normalized.objects.filter(o=>o.type==='Textbox').map(o=>[o.id,o.height]));
+  return {slideIndex,canvas:normalized,assets:{},heights,referencePage:job.guides?.length?page%job.guides.length+1:undefined};
 }
 
 export async function savePreviewPage(user,{workId:id,jobId,revision,page,canvas,elapsedMs}){
@@ -359,16 +363,16 @@ export async function readWorkflow(user,id,jobId){
   const files=planning?[...fileEntries.values()]:await Promise.all([...fileEntries.values()].map(async file=>({...file,url:await signedBlob(user,file.id,'get')})));
   const referenceId=request?.templateId||p.outline?.templateId||p.creation?.templateId;
   let reference;
-  if(!planning&&referenceId&&referenceId!=='magazine'){
+  if(!planning&&referenceId&&(referenceId!=='magazine'||pending.type==='template_restyle_start')){
     const template=await entry(user,referenceId);
-    reference={name:template.name,variants:template.variants.map(v=>({id:v.id,name:v.name,kind:v.kind,slots:v.slots,canvas:v.canvas}))};
+    reference={name:template.name,variants:template.variants.map((v,i)=>({id:v.id,name:v.name,kind:v.kind,slots:v.slots,canvas:pending.type==='template_restyle_start'?masterCanvas(template,v,i):v.canvas}))};
   }
   const job={id:pending.id,type:pending.type,...executionFor(pending)};
   if(['outline','outline-revise','outline-render'].includes(pending.type)){
     job.artworkInstruction=artworkInstruction;
   }
   if(pending.type==='template_restyle_start'){
-    job.progressInstruction='Use the first page to establish typography, palette and spacing. Skip pages already in partial. Call save_preview_page sequentially after each new canvas with its zero-based position. Finish with finish_workflow without canvases when all pages are saved. Alternatively return the complete ordered list once.';
+    job.progressInstruction=styleRule+' Use the matching reference variant for each page, cycling when necessary. Correct rejected pages before continuing. The reference takes priority over the lead page. Skip pages already in partial. Call save_preview_page sequentially after each new canvas with its zero-based position. Finish with finish_workflow without canvases when all pages are saved. Alternatively return the complete ordered list once.';
     job.partial=pending.partial;
   }
   if(pending.type==='outline-render')job.progressInstruction='Build pages in outline order. After completing each editable canvas, call report_canvas_progress with the cumulative completedPages before building the next page. Return all canvases with finish_workflow.';
@@ -377,7 +381,9 @@ export async function readWorkflow(user,id,jobId){
     : `Return exactly ${p.creation.pageCount} pages.`;
   return {workId:p.id,job,revision:p.revision,creation:p.creation,outline:p.outline,request,files,reference,
     canvasCheckpoint:pending===p.job&&pending.type==='outline-render'&&pending.execution==='browser'?p.canvasCheckpoint:undefined,
-    sources:p.sources,draft:p.draft,dimensions:canvasDimensions(p.creation?.ratio||canvasRatio(p.draft?.slides[0]?.canvas))};
+    sources:p.sources,draft:pending.type==='template_restyle_start'&&pending.execution!=='browser'
+      ?{...p.draft,slides:p.draft.slides.map(slide=>({...slide,canvas:{width:slide.canvas.width,height:slide.canvas.height,objects:sourceLayers(slide.canvas)}}))}
+      :p.draft,dimensions:canvasDimensions(p.creation?.ratio||canvasRatio(p.draft?.slides[0]?.canvas))};
 }
 export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timing,canvases,text,error,artwork,artworkSourceIds=[],artworkAssets=[]}){
   const image=id===jobId?await imageTemplateJob(user,jobId):null;
@@ -414,7 +420,11 @@ export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timi
         if(job.type!=='template_ai_start'&&pages.length!==indices.length)fail('Return each requested page.');
         const target=p.draft.slides[job.request.slideIndex||0].canvas;
         if(pages.some(c=>c.width!==target.width||c.height!==target.height))fail('Keep the selected canvas dimensions.');
-        job.pages=pages.map((canvas,i)=>restyle?previewCanvas(p,job,i,canvas):{canvas,slideIndex:indices[i]??i,assets:{},heights:{}});
+        // Saved previews already passed validation before contrast repair.
+        job.pages=pages.map((canvas,i)=>{
+          if(!restyle)return {canvas,slideIndex:indices[i]??i,assets:{},heights:{}};
+          return canvases==null?job.partial[i]:previewCanvas(p,job,i,canvas);
+        });
         if(restyle){
           job.timing=Object.values(job.partial||{}).map(item=>item.elapsedMs);
           delete job.partial;
@@ -698,7 +708,8 @@ export async function studioAction(user,action,a={}){
     const total=scope==='deck'?p.draft.slides.length:1;
     const job={id,type:action,status:'running',total,...executionFor(a),revision:p.revision,workId:p.id,request:{prompt,instruction,slideIndex,scope,objectId,templateId,referenceFiles}};
     if(template){
-      job.key=coverKey([p.revision,job.request,job.execution,job.executionModel,template.version,template.variants]);
+      job.guides=template.variants.map((v,i)=>{const {layout,...guide}=referenceGuide(masterCanvas(template,v,i));return guide;});
+      job.key=coverKey([2,p.revision,job.request,job.execution,job.executionModel,template.version,template.variants]);
       if(a.resumeJobId){
         const prior=await getRecord(user,auxKey(a.resumeJobId));
         if(prior?.workId===p.id&&prior.key===job.key&&prior.type===action&&prior.partial&&

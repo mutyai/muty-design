@@ -105,3 +105,7 @@ function magazineClosing(content) {
   objects.splice(2,0,text('“',78,185,500,250,'#b85234',{name:'Opening quotation mark',fontFamily:'Georgia'}));
   return normalizeCanvasDocument(doc);
 }
+
+export function masterCanvas(entry,v,index){
+  return v.canvas||templateDocument(entry.id,{kind:v.kind,variant:v.id,title:'Title',body:'Body',index,count:entry.variants.length});
+}

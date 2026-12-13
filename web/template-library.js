@@ -398,7 +398,13 @@ class CanvasTemplateLibrary {
       const {text,type,styles,...options}=node;
       const measure=new fabric.Textbox(text,{...options,styles:fabric.util.stylesFromArray(styles||[],text)});
       try{
-        while(measure.height>height+1&&measure.fontSize>12){
+        // Respect manual breaks and limit optical adjustments to 20 percent.
+        const orphan=()=>measure.fontSize>node.fontSize*.8&&measure.textLines.some((line,i)=>
+          measure._styleMap?.[i]?.offset>0&&(
+            /^[\uff0c\u3002\uff01\uff1f\u3001\uff1b\uff1a\uff09\u300b\u3011…,.!?;:)]/.test(line.trim())||
+            (node.binding==='title'&&i===measure.textLines.length-1&&Array.from(line.trim()).length===1)
+          ));
+        while((measure.height>height+1||orphan())&&measure.fontSize>12){
           const size=Math.max(12,Math.floor(measure.fontSize*Math.min(.96,height/measure.height)));
           const factor=size/measure.fontSize;
           node.styles=styles?.map((run,i)=>run.style.fontSize?{...run,style:{...run.style,fontSize:Math.max(8,(node.styles[i].style.fontSize)*factor)}}:run)||[];

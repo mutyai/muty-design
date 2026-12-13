@@ -1847,6 +1847,7 @@
   "template_preview_not_ready": "模板预览尚未生成",
   "restyled_elements_outside_canvas": "重新设计的元素超出画布",
   "restyled_page_has_unknown_elements": "生成的页面包含未知或重复元素",
+  "restyled_reference_mismatch": "预览未能匹配参考模板，请重试。",
   "restyled_page_missing_original_elements": "重新设计未完整保留原页元素",
   "restyle_task_ended": "本次重新设计已结束，请重新开始",
   "invalid_reference_template_preview": "参考模板预览图无效",

@@ -83,7 +83,8 @@ test('cloud preview checkpoints stay outside the work and survive a fresh job on
   const job=await start();
   const address={workId:id,jobId:job.jobId,revision:5};
   const save=(jobId,page)=>savePreviewPage(user,{...address,jobId,page,elapsedMs:100,
-    canvas:{...canvas,objects:[{...canvas.objects[0],left:100+page}]}});
+    canvas:{...canvas,background:records.get('job:'+jobId).guides[page].background,objects:[{...canvas.objects[0],fill:records.get('job:'+jobId).guides[page].inks[0],left:100+page}]}});
+  await assert.rejects(savePreviewPage(user,{...address,page:0,canvas}),/restyled_reference_mismatch/);
   await save(job.jobId,0);
   await save(job.jobId,2);
   await finishWorkflow(user,{...address,error:'Busy'});

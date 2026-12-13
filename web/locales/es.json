@@ -1,4 +1,5 @@
 {
+  "restyled_reference_mismatch": "La vista previa no coincide con la plantilla. Vuelve a intentarlo.",
   "codex_model_unavailable": "El modelo configurado y el predeterminado de Codex no están disponibles. Elige un modelo compatible con tu cuenta y vuelve a intentarlo.",
   "completed_page_count": "{count} de {total} páginas completadas",
   "saved_with_missing_artwork": "Diseño guardado. Faltan imágenes en las páginas {pages}.",

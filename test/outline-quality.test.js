@@ -154,3 +154,30 @@ test('resuming a checkpoint restores the cover without inheriting an old outage'
   });
   assert.deepEqual(state,{calls:[true],ids:['first','second']});
 });
+
+test('a restyle rejects an echoed source, retries once and passes only the corrected lead to page two',async t=>{
+  const page=await workbench(t);
+  const result=await page.evaluate(async()=>{
+    const text={id:'title',type:'Textbox',text:'Mountains',fill:'#102211',left:50,top:25,width:300,height:70};
+    const source={width:1080,height:1440,background:'#eefdee',objects:[text]};
+    const master={...source,background:'#FFC72C',objects:[{...text,text:'Sample',left:25,fill:'#151515'}]};
+    const changed={...master,objects:[{...master.objects[0],text:text.text}]};
+    const prompts=[],saved=[];
+    const {browserWorkflow}=await import('/browser-workflow.js');
+    const input={job:{type:'template_restyle_start'},request:{scope:'deck'},reference:{variants:[{canvas:master}]},
+      draft:{slides:[{canvas:source},{canvas:source}]}};
+    const run=echo=>browserWorkflow(input,{id:'muty'},new AbortController().signal,{
+      modelRequest:async(_,prompt)=>{
+        prompts.push(prompt);
+        return {canvases:[echo||prompts.length===1?source:changed]};
+      },
+      savePage:async({canvas})=>saved.push(canvas.background)
+    });
+    await run(false);
+    let error;
+    try{await run(true);}catch(e){error=e.message;}
+    return {calls:prompts.length,saved,error,leaked:prompts.some(p=>p.includes('#eefdee')||p.includes('Sample')),
+      lead:prompts[2].includes('"lead":{"background":"#FFC72C"')};
+  });
+  assert.deepEqual(result,{calls:5,saved:['#FFC72C','#FFC72C'],error:'restyled_reference_mismatch',leaked:false,lead:true});
+});

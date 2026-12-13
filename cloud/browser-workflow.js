@@ -1,3 +1,4 @@
+import {referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {runPageQueue,pageStyle} from './page-queue.js';
 import {outlineContract,fitOutline,editorialPage,placePhoto} from './outline-layout.js';
 import {t} from './browser-i18n.js';
@@ -100,14 +101,25 @@ ${JSON.stringify({brief,instruction:request?.instruction,currentOutline:type==='
         const slide=slides[index];
         const {width,height}=slide.canvas;
         const variant=reference?.variants[index%reference.variants.length];
-        const prompt='Design just page '+(index+1)+' of '+slides.length+'. '+pageContract({width,height})+
-          ' Restyle only. Preserve every original text and image assetRef. Use the template as visual guidance only. Keep the lead typography, palette and margins, adapting hierarchy to the page role. '+
-          JSON.stringify({slide,lead:pageStyle(canvases[0]),template:variant?.canvas,brief});
+        if(!variant?.canvas)throw invalidResult();
+        const master=referenceGuide(variant.canvas);
+        const prompt='Redesign page '+(index+1)+' of '+slides.length+'. '+pageContract({width,height})+
+          ' '+styleRule+' Return the same text strings, bindings and asset references. The master takes precedence over the lead page. '+
+          JSON.stringify({master,content:sourceLayers(slide.canvas),lead:pageStyle(canvases[0])});
         try{
-          const response=await ask(prompt,[]);
-          const canvas=response?.canvases?.[0];
-          if(!canvas?.objects?.length)throw invalidResult();
-          return {...canvas,width,height,version:1};
+          let correction='';
+          for(let attempt=0;attempt<2;attempt++){
+            const response=await ask(prompt+correction,[]);
+            const canvas=response?.canvases?.[0];
+            if(!canvas?.objects?.length)throw invalidResult();
+            try{
+              verifyRestyle(slide.canvas,canvas,master);
+              return {...canvas,width,height,version:1};
+            }catch(error){
+              if(attempt)throw error;
+              correction=' Correct the rejected layout ('+error.message+'). Use the exact master background and accents. Move layers to follow the master geometry and retain all source content.';
+            }
+          }
         }catch(error){
           if(error.status===429||/\b429\b/.test(error.message))serial=true;
           throw error;

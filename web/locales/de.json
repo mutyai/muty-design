@@ -1,4 +1,5 @@
 {
+  "restyled_reference_mismatch": "Die Vorschau entspricht nicht der Vorlage. Bitte erneut versuchen.",
   "codex_model_unavailable": "Das konfigurierte Modell und das Codex-Standardmodell sind nicht verfügbar. Wähle ein unterstütztes Modell und versuche es erneut.",
   "completed_page_count": "{count} von {total} Seiten fertig",
   "saved_with_missing_artwork": "Design gespeichert. Auf den Seiten {pages} fehlen noch Bilder.",

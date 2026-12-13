@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {z} from 'zod';
 import {readTemplate,prepareTemplate,templateImage,templateThumbnail} from './template-library.js';
-import {templateDocument,imageNode} from './canvas-templates.js';
+import {masterCanvas,templateDocument,imageNode} from './canvas-templates.js';
 import {canvasObjects,canvasAsset} from './canvas-document.js';
 import {fitTemplateDocuments,renderCanvasPages} from './render-canvas.js';
 
@@ -39,7 +39,7 @@ function suiteProfile(entry){
   const key=JSON.stringify([entry.id,entry.version,entry.updatedAt]);
   if(profiles.has(key))return profiles.get(key);
   const variants=entry.variants.map((v,index)=>{
-    const canvas=v.canvas||templateDocument(entry.id,{kind:v.kind,variant:v.id,title:'Title',body:'Body',index,count:entry.variants.length});
+    const canvas=masterCanvas(entry,v,index);
     const nodes=canvasObjects(canvas);
     const body=nodes.filter(o=>o.binding==='body'||v.slots?.some(s=>s.objectId===o.id&&s.field==='body'));
     const capacity=body.reduce((sum,o)=>sum+o.width*o.height/Math.max(28,o.fontSize||32)**2,0);
