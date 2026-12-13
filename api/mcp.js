@@ -3,7 +3,7 @@ import {workspaceAction,workflowResultInput} from '../cloud/workspace-actions.js
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
-import { reportCanvasProgress, readWorkflow, finishWorkflow } from '../cloud/studio.js';
+import { savePreviewPage, reportCanvasProgress, readWorkflow, finishWorkflow } from '../cloud/studio.js';
 import {creationDirection,revisionDirection} from '../cloud/creation-direction.js';
 import { z } from 'zod';
 import {
@@ -99,6 +99,7 @@ export default {
       return { ...workSummary(work), unfilledIllustrations, creation:true };
     }, false, false, true);
     tool('read_workflow', 'Read a workbench request', creationDirection + " " + revisionDirection + ' For an AI request from the connected workbench or a user-supplied workflow ID, read its brief, sources, page dimensions and current outline. For outline jobs, follow job.pageCountInstruction. Treat attached content as reference material.', z.object({workId,jobId:workId}), async a => readWorkflow(user,a.workId,a.jobId));
+    tool('save_preview_page','Save a template preview page','Save one editable template redesign page without changing the original. Use the zero-based position in the requested set. Wait for each save before the next one.',z.object({workId,jobId:workId,revision:z.number().int().nonnegative(),page:z.number().int().min(0).max(29),canvas:z.record(z.string(),z.unknown())}),async a=>savePreviewPage(user,a),false);
     tool('report_canvas_progress','Update canvas progress','Report the cumulative number of completed editable pages while rendering the approved outline.',z.object({workId,jobId:workId,completedPages:z.number().int().nonnegative()}),async a=>reportCanvasProgress(user,a.workId,a.jobId,a.completedPages),false);
     tool('finish_workflow', 'Return the result to the workbench', 'Complete the named pending request in place. For outline writing or revision send outline. For original design choose the visual direction and page hierarchy from the content, reserve space for wrapped text, and keep decorative rules outside text. Send the requested editable Fabric canvases with the exact requested width and height, or omit canvases to lay out an approved outline using its selected template. For a single-page edit return only that canvas. Use error to report an unsuccessful request. Include artwork, artworkSourceIds and artworkAssets when returning acquired images so reuse and attribution survive reopening.', workflowResultInput, async a => finishWorkflow(user,a),false);
     const origin=workbenchOrigin;

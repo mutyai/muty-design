@@ -1,3 +1,4 @@
+import {runPageQueue,pageStyle} from './page-queue.js';
 import {outlineContract,fitOutline,editorialPage,placePhoto} from './outline-layout.js';
 import {t} from './browser-i18n.js';
 import {creationDirection,revisionDirection} from './creation-direction.js';
@@ -84,6 +85,40 @@ ${JSON.stringify({brief,instruction:request?.instruction,currentOutline:type==='
     const result=await ask(`Rewrite the selected text. Return {"text":"replacement text, at most 5000 characters"}. ${JSON.stringify({brief,pageTitle:page?.title,selection:object?.text,instruction:request?.prompt})}`);
     if(!result?.text)throw invalidResult();
     return {text:result.text};
+  }
+  if(type==='template_restyle_start'){
+    const slides=request.scope==='deck'?draft.slides:[draft.slides[request.slideIndex??0]];
+    const canvases=slides.map((_,i)=>input.job.partial?.[i]?.canvas);
+    const indexes=slides.map((_,i)=>i);
+    const done=new Set(indexes.filter(i=>canvases[i]));
+    let serial=settings.id==='localcodex';
+    await runPageQueue(indexes,{
+      done,signal,serial:()=>serial,
+      onProgress:({active,done})=>report({phase:'layout',message:'designing_pages',totalPages:slides.length,
+        completedPages:done.length,page:(request.scope==='deck'?active[0]??0:request.slideIndex??0)+1}),
+      async render(index){
+        const slide=slides[index];
+        const {width,height}=slide.canvas;
+        const variant=reference?.variants[index%reference.variants.length];
+        const prompt='Design just page '+(index+1)+' of '+slides.length+'. '+pageContract({width,height})+
+          ' Restyle only. Preserve every original text and image assetRef. Use the template as visual guidance only. Keep the lead typography, palette and margins, adapting hierarchy to the page role. '+
+          JSON.stringify({slide,lead:pageStyle(canvases[0]),template:variant?.canvas,brief});
+        try{
+          const response=await ask(prompt,[]);
+          const canvas=response?.canvases?.[0];
+          if(!canvas?.objects?.length)throw invalidResult();
+          return {...canvas,width,height,version:1};
+        }catch(error){
+          if(error.status===429||/\b429\b/.test(error.message))serial=true;
+          throw error;
+        }
+      },
+      async save(page,canvas,elapsedMs){
+        if(savePage)await savePage({preview:true,page,canvas,elapsedMs});
+        canvases[page]=canvas;
+      },
+    });
+    return {canvases};
   }
   const checkpoint=outlineRender?input.canvasCheckpoint:null;
   let artwork=checkpoint?.artwork;

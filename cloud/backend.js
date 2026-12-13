@@ -198,16 +198,23 @@ export async function createFromPlan(user, input) {
   const { designPlan, artwork, prompt = '' } = planInput.parse(input);
   const { draft, art } = await composeCloudPlan(designPlan, artwork);
   const assigned = new Set();
-  for (const { slot, id, width, height } of artwork) {
+  for (const {slot} of artwork) {
     const target = art[slot];
     if (!target || assigned.has(slot)) throw new CloudError(400, 'An illustration slot is invalid or duplicated.');
     assigned.add(slot);
-    const url = await signedBlob(user, id, 'head');
-    const asset = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(10000) });
-    if (!asset.ok || !asset.headers.get('content-type')?.startsWith('image/')) {
-      throw new CloudError(400, 'Upload every assigned illustration before creating the work.');
-    }
-    const { box, page } = target;
+  }
+  // Bound concurrent storage calls. Preserve layer order regardless of latency.
+  for(let i=0;i<artwork.length;i+=4){
+    await Promise.all(artwork.slice(i,i+4).map(async({id})=>{
+      const url = await signedBlob(user, id, 'head');
+      const asset = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(10000) });
+      if (!asset.ok || !asset.headers.get('content-type')?.startsWith('image/')) {
+        throw new CloudError(400, 'Upload every assigned illustration before creating the work.');
+      }
+    }));
+  }
+  for (const {slot,id,width,height} of artwork){
+    const { box, page } = art[slot];
     const scale = Math.min(box.width / width, box.height / height);
     draft.slides[page].canvas.objects.push({
       type: 'Image', id: randomBytes(16).toString('hex'), assetRef: { kind: 'source', sourceId: id, imageIndex: 0 },

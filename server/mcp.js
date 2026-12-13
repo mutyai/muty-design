@@ -68,7 +68,7 @@ async function ensureServer() {
 const server = new McpServer({
   name: "content-studio",
   title: "Muty Design",
-  version: "0.2.0-rc.8",
+  version: "0.2.0-rc.9",
 });
 // Running desktop sessions can outlive their versioned installation directory.
 const cardHtml=await conversationHtml();

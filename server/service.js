@@ -367,8 +367,9 @@ export async function action(name, args = {}) {
     return startRestyle(project,{...args,entry});
   }
   if(name==='template_restyle_status'){
-    const {state,page,total,completed,pages,error,retryAt,phase}=restyleTask(args.id,args.jobId);
-    return {state,page,total,completed,error,retryAt,phase,...(state==='ready'?{pages}:{})};
+    const {state,page,total,completed,pages,error,retryAt,phase,timing}=restyleTask(args.id,args.jobId);
+    const seen=new Set(args.seen||[]);
+    return {state,page,total,completed,error,retryAt,phase,timing,pages:state==='ready'?pages:pages.filter(p=>!seen.has(p.slideIndex))};
   }
   if(name==='template_restyle_discard'){discardRestyle(restyleTask(args.id,args.jobId));return {discarded:true};}
   if (name === "init") {

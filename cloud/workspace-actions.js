@@ -1,4 +1,4 @@
-import { artworkSchema, artworkAsset, hostOutline, studioAction, readWorkflow, finishWorkflow, importWorkflowPhoto, saveWorkflowPage } from './studio.js';
+import { savePreviewPage, artworkSchema, artworkAsset, hostOutline, studioAction, readWorkflow, finishWorkflow, importWorkflowPhoto, saveWorkflowPage } from './studio.js';
 import {membershipSummary} from './entitlements.js';
 import { z } from 'zod';
 import {
@@ -50,6 +50,12 @@ export async function workspaceAction(user,action,payload,signal){
       break;
     }
     case 'workflow_save_page': {
+      if(payload.preview===true){
+        data=await savePreviewPage(user,workflowAddress.extend({
+          revision:count,page:z.number().int().min(0).max(29),canvas:z.record(z.string(),z.unknown()),elapsedMs:count,
+        }).parse(payload));
+        break;
+      }
       const input=workflowAddress.extend({
         revision:count,page:z.number().int().min(0).max(29),canvas:z.record(z.string(),z.unknown()),
         useEditorialLayout:z.boolean(),

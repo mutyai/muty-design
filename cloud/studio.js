@@ -1,3 +1,4 @@
+import {checkDesign} from '../server/design-quality.js';
 import {deploymentFeatures} from './deployment-features.js';
 import {downloadWebPhoto,publicPhotoUrl} from './web-photo.js';
 import {artworkInstruction,artworkKey,artworkPlan} from './artwork-plan.js';
@@ -280,6 +281,31 @@ function outlineRenderKey(p){
     sources:p.sources.filter(source=>source.content).map(({id,title,content})=>({id,title,content})),
   });
 }
+function previewCanvas(p,job,page,canvas){
+  if(job.type!=='template_restyle_start'||job.status!=='running'||page<0||page>=job.total)
+    fail('This preview is no longer pending.');
+  const slideIndex=job.request.scope==='deck'?page:job.request.slideIndex??0;
+  const target=p.draft.slides[slideIndex].canvas;
+  const normalized=validateCanvas(canvas);
+  if(normalized.width!==target.width||normalized.height!==target.height||!normalized.objects.length)
+    fail('Keep the selected canvas dimensions and editable layers.');
+  checkDesign(normalized);
+  return {slideIndex,canvas:normalized,assets:{},heights:{}};
+}
+
+export async function savePreviewPage(user,{workId:id,jobId,revision,page,canvas,elapsedMs}){
+  const p=await load(user,id);
+  const job=await auxJob(user,p,jobId);
+  checkRevision(p,revision);
+  checkRevision(p,job.revision);
+  const preview=previewCanvas(p,job,page,canvas);
+  job.partial??={};
+  job.partial[page]={...preview,elapsedMs};
+  if(Buffer.byteLength(JSON.stringify(job.partial))>3000000)fail('This design exceeds the 3 MB document limit.');
+  await updateAux(user,job,'running');
+  return {revision:p.revision,completed:Object.keys(job.partial).length};
+}
+
 export async function saveWorkflowPage(user,{workId:id,jobId,revision,page,canvas,preparation,useEditorialLayout}){
   const p=await load(user,id);
   checkRevision(p,revision);
@@ -341,6 +367,10 @@ export async function readWorkflow(user,id,jobId){
   if(['outline','outline-revise','outline-render'].includes(pending.type)){
     job.artworkInstruction=artworkInstruction;
   }
+  if(pending.type==='template_restyle_start'){
+    job.progressInstruction='Use the first page to establish typography, palette and spacing. Skip pages already in partial. Call save_preview_page sequentially after each new canvas with its zero-based position. Finish with finish_workflow without canvases when all pages are saved. Alternatively return the complete ordered list once.';
+    job.partial=pending.partial;
+  }
   if(pending.type==='outline-render')job.progressInstruction='Build pages in outline order. After completing each editable canvas, call report_canvas_progress with the cumulative completedPages before building the next page. Return all canvases with finish_workflow.';
   if(pending.type==='outline') job.pageCountInstruction=p.creation.pageCount==null
     ? `Choose the number of pages based on the user's brief and content density, between 1 and ${MAX_GENERATED_PAGES}.`
@@ -377,12 +407,18 @@ export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timi
     else{
       if(job.type==='canvas_text_proposal')job.text=z.string().min(1).max(5000).parse(text);
       else {
-        const pages=z.array(z.unknown()).min(1).max(30).parse(canvases).map(validateCanvas);
+        const restyle=job.type==='template_restyle_start';
+        const saved=restyle&&job.partial?Array.from({length:job.total},(_,i)=>job.partial[i]?.canvas):undefined;
+        const pages=z.array(z.unknown()).min(1).max(30).parse(canvases??saved).map(validateCanvas);
         const indices=job.request.scope==='deck'?p.draft.slides.map((_,i)=>i):[job.request.slideIndex||0];
         if(job.type!=='template_ai_start'&&pages.length!==indices.length)fail('Return each requested page.');
         const target=p.draft.slides[job.request.slideIndex||0].canvas;
         if(pages.some(c=>c.width!==target.width||c.height!==target.height))fail('Keep the selected canvas dimensions.');
-        job.pages=pages.map((canvas,i)=>({canvas,slideIndex:indices[i]??i,assets:{},heights:{}}));
+        job.pages=pages.map((canvas,i)=>restyle?previewCanvas(p,job,i,canvas):{canvas,slideIndex:indices[i]??i,assets:{},heights:{}});
+        if(restyle){
+          job.timing=Object.values(job.partial||{}).map(item=>item.elapsedMs);
+          delete job.partial;
+        }
       }
       job.status='completed';
     }
@@ -474,6 +510,7 @@ async function checkRestyleTemplate(user,id){
     console.warn('Could not load template for restyle',id,error.message);
   }
   if(!template||template.archived)throw new CloudError(409,'the_editable_file_for_this_template_is_unavailable');
+  return template;
 }
 
 export async function guestStudio(action,a={}){
@@ -657,9 +694,20 @@ export async function studioAction(user,action,a={}){
     const id=randomUUID();
     const {prompt,instruction,slideIndex,scope,objectId,templateId,referenceFiles}=a;
     if(!p.draft?.slides[slideIndex??0])fail('Select an existing page first.');
-    if(action==='template_restyle_start')await checkRestyleTemplate(user,templateId);
+    const template=action==='template_restyle_start'?await checkRestyleTemplate(user,templateId):null;
     const total=scope==='deck'?p.draft.slides.length:1;
     const job={id,type:action,status:'running',total,...executionFor(a),revision:p.revision,workId:p.id,request:{prompt,instruction,slideIndex,scope,objectId,templateId,referenceFiles}};
+    if(template){
+      job.key=coverKey([p.revision,job.request,job.execution,job.executionModel,template.version,template.variants]);
+      if(a.resumeJobId){
+        const prior=await getRecord(user,auxKey(a.resumeJobId));
+        if(prior?.workId===p.id&&prior.key===job.key&&prior.type===action&&prior.partial&&
+          ['running','failed'].includes(prior.status)){
+          job.partial=prior.partial;
+          if(prior.status==='running'){prior.status='cancelled';await updateAux(user,prior,'running');}
+        }
+      }
+    }
     await putRecord(user,auxKey(id),job);
     return {id,jobId:id,status:'running',message:a.execution==='browser'?'generating':'continue_in_codex',total};
   }
@@ -677,8 +725,13 @@ export async function studioAction(user,action,a={}){
           slots:canvasObjects(canvas).filter(o=>o.binding).map(o=>({objectId:o.id,field:o.binding,width:o.width,height:o.height}))}))};
       await putRecord(user,t.id,t);return card(t);
     }
+    const pending=Object.values(job.partial||{});
+    const seen=new Set(Array.isArray(a.seen)?a.seen:[]);
+    const current=job.request.scope==='deck'
+      ?Array.from({length:job.total??1},(_,i)=>i).find(i=>!job.partial?.[i])
+      :job.request.slideIndex??0;
     return {id:job.id,state:job.status==='completed'?'ready':job.status,status:job.status,text:job.text,message:job.error||(job.execution==='browser'?'generating':'continue_in_codex'),
-      error:job.error,pages:job.pages,page:job.status==='running'?(job.request.scope==='deck'?1:(job.request.slideIndex??0)+1):undefined,candidates:job.pages?[{id:job.id}]:[],total:job.pages?.length??job.total??(job.request.scope==='deck'?p.draft.slides.length:1),completed:job.pages?.length??0};
+      error:job.error,timing:job.timing,pages:job.pages??pending.filter(page=>!seen.has(page.slideIndex)),page:job.status==='running'&&current!==undefined?current+1:undefined,candidates:job.pages?[{id:job.id}]:[],total:job.pages?.length??job.total??(job.request.scope==='deck'?p.draft.slides.length:1),completed:job.pages?.length??pending.length};
   }
   if(action==='cancel'){
     if(p.job?.id!==a.jobId)fail('This request is no longer active.');

@@ -91,3 +91,28 @@ test('A five-page set uses one plan and assigns matching or free layouts to the 
     assert.deepEqual(task.pages.map(p=>p.canvas.objects.find(o=>o.id==='words').text),['Cover','Travel route','Booking checklist']);
   }finally{discardRestyle(task);}
 });
+
+test('desktop preview retains out-of-order successes and retries the missing page only',async()=>{
+  const project={id:'retry',revision:5,draft:{slides:Array(3).fill({canvas:doc})}};
+  const args={templateId:'journal',scope:'deck',references:['data:image/png;base64,AA==']};
+  const calls=[];
+  const runner=async({runDir,prompt})=>{
+    const index=Number(runDir.split('/').at(-1));
+    if(index)assert.match(prompt,/lead page typography/);
+    calls.push(index);
+    if(index===1&&calls.length===2)throw Error('temporary');
+    return plan;
+  };
+  const task=restyleTask(project.id,startRestyle(project,args,runner).jobId);
+  try{
+    while(task.state==='running')await new Promise(r=>setTimeout(r,5));
+    assert.equal(task.state,'failed');
+    assert.deepEqual(task.pages.map(p=>p.slideIndex),[0,2]);
+    assert.equal(startRestyle(project,args,runner).jobId,task.id);
+    while(task.state==='running')await new Promise(r=>setTimeout(r,5));
+    assert.equal(task.state,'ready');
+    assert.deepEqual(task.pages.map(p=>p.slideIndex),[0,1,2]);
+    assert.deepEqual(calls,[0,1,2,1]);
+    assert.equal(task.timing.attempts,2);
+  }finally{discardRestyle(task);}
+});

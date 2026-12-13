@@ -413,7 +413,7 @@ test('Restyling shows the whole template and saves the result only after confirm
   const template=await action('template_save',{id:saved.id,name:'Style reference',scope:'deck'});
   const page=await newPage({viewport:{width:1100,height:850}});
   t.after(()=>page.close());
-  let ready=false,references;
+  let ready=false,partial=false,references;
   const canvas=structuredClone(work.draft.slides[0].canvas);
   canvas.background='#f0fffb';
   await page.route('**/api',async route=>{
@@ -424,6 +424,7 @@ test('Restyling shows the whole template and saves the result only after confirm
     }
     if(name==='template_restyle_status')return route.fulfill({json:{data:ready
       ?{state:'ready',total:1,completed:1,pages:[{slideIndex:0,canvas,heights:{}}]}
+      :partial?{state:'running',page:2,total:2,completed:1,pages:[{slideIndex:0,canvas,heights:{}}]}
       :{state:'running',page:1,total:1,completed:0}}});
     if(name==='template_restyle_discard')return route.fulfill({json:{data:{discarded:true}}});
     await route.continue();
@@ -442,6 +443,10 @@ test('Restyling shows the whole template and saves the result only after confirm
   await dialog.getByText(/\u6b63\u5728\u8bbe\u8ba1\u7b2c 1 \u9875/).waitFor();
   assert.equal(await previewPages.count(),3);
   assert.equal(new Set(references).size,3);
+  partial=true;
+  await page.waitForFunction(()=>document.querySelectorAll('.tpl-restyle [data-tpl-pages] figure').length===1);
+  assert.equal(await start.isDisabled(),true);
+  assert.equal((await loadProject(work.id)).revision,work.revision);
   ready=true;
   const confirm=dialog.getByRole('button',{name:'\u4f7f\u7528\u65b0\u8bbe\u8ba1'});
   await confirm.waitFor();

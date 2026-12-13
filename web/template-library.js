@@ -246,7 +246,12 @@ class CanvasTemplateLibrary {
     const references=[];
     const remote=Boolean(window.mutyRemote);
     let referencesReady=false;
-    const discard=()=>{if(jobId){this.call('template_restyle_discard',{jobId}).catch(()=>{});jobId=null;}};
+    const resumeKey='muty:preview:'+JSON.stringify([this.e.project.id,templateId]);
+    const remember=id=>{
+      if(!remote||reflow)return;
+      try{if(id)sessionStorage.setItem(resumeKey,id);else sessionStorage.removeItem(resumeKey);}catch{}
+    };
+    const discard=()=>{if(jobId){remember(null);this.call('template_restyle_discard',{jobId}).catch(()=>{});jobId=null;}};
     d.addEventListener('close',discard,{once:true});
     d.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
     function setBusy(value){scope.disabled=value;apply.disabled=value;rename.disabled=value;}
@@ -329,26 +334,21 @@ class CanvasTemplateLibrary {
         progress.hidden=false;progress.removeAttribute('value');
         status.textContent=studioText("preparing_the_redesign");
         const args={revision,scope:scope.value,slideIndex:this.e.index};
+        if(remote&&!reflow){
+          try{args.resumeJobId=jobId||sessionStorage.getItem(resumeKey)||undefined;}catch{}
+        }
         const job=reflow?await this.call('canvas_reflow_start',args):
           await this.call('template_restyle_start',{...args,templateId,...(!remote?{references}:{})});
-        jobId=job.jobId;
+        jobId=job.jobId;remember(jobId);
         if(job.total){progress.max=job.total;progress.value=0;}
         if(!d.open){discard();return;}
-        const started=Date.now();
+        const started=Date.now(),figures=new Map();
         while(d.open){
-          const result=await this.call('template_restyle_status',{jobId});
+          const result=await this.call('template_restyle_status',{jobId,seen:[...figures.keys()]});
           if(!d.open)return;
-          if(result.state==='failed')throw Error(result.error);
-          progress.max=result.total;
-          progress.value=result.completed;
-          if(result.state==='paused'){
-            status.textContent=studioText("the_ai_service_is_rate_limiting_requests_done",{done:result.completed,total:result.total});
-            apply.disabled=false;apply.textContent=studioText("resume_generation");return;
-          }
-          if(result.state==='ready'){
-            status.textContent=studioText("preparing_the_preview");
-            const preview=document.createDocumentFragment();
-            for(const page of result.pages){
+          if(result.pages?.length){
+            for(const original of result.pages){
+              const page=structuredClone(original);
               this.fitRestyledText(page);
               baseline.slides[page.slideIndex].canvas=page.canvas;
               delete baseline.slides[page.slideIndex].templateContent;
@@ -357,9 +357,20 @@ class CanvasTemplateLibrary {
               if(!d.open)return;
               const figure=document.createElement('figure'),caption=document.createElement('figcaption');
               caption.textContent=reflow?img.alt:page.referencePage?studioText("page_page_reference_layout_ref",{page:page.slideIndex+1,ref:page.referencePage}):studioText("page_page_custom_layout_in_the_shared_style",{page:page.slideIndex+1});
-              figure.append(img,caption);preview.append(figure);
+              figure.append(img,caption);figures.set(page.slideIndex,figure);
             }
-            gallery.replaceChildren(preview);
+            gallery.replaceChildren(...[...figures].sort(([a],[b])=>a-b).map(([,figure])=>figure));
+          }
+          if(result.state==='failed')throw Error(result.error);
+          progress.max=result.total;
+          progress.value=result.completed;
+          if(result.state==='paused'){
+            status.textContent=studioText("the_ai_service_is_rate_limiting_requests_done",{done:result.completed,total:result.total});
+            apply.disabled=false;apply.textContent=studioText("resume_generation");return;
+          }
+          if(result.state==='ready'){
+            remember(null);
+            status.textContent=studioText("preparing_the_preview");
             if(!reflow&&!result.pages.some(page=>Object.keys(page.assets||{}).length))discard();
             if(copy)copy.hidden=false;
             draft=baseline;apply.textContent=studioText("use_new_design");apply.disabled=false;
@@ -370,7 +381,7 @@ class CanvasTemplateLibrary {
           await new Promise(resolve=>setTimeout(resolve,800));
         }
       }catch(error){
-        if(!draft)discard();
+        if(!draft&&reflow)discard();
         if(d.open){this.showError(d,error);progress.hidden=true;status.textContent='';setBusy(false);scope.disabled=!!draft;apply.textContent=studioText(draft?"use_new_design":"retry");}
       }finally{saving=false;if(d.open)d.querySelector('[data-tpl-close]').disabled=false;}
     };

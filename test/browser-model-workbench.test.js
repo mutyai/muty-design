@@ -775,7 +775,7 @@ test('browser layout retries the failed page and reuses prepared artwork', {time
     if(file==='river.png')return route.fulfill({contentType:'image/png',body:png});
     if(file==='locale-runtime.js')return route.fulfill({contentType:'text/javascript',
       body:'export const studioText=value=>value,studioLanguage=()=>"en",setStudioLanguage=()=>{};'});
-    if(['outline-layout.js','browser-workflow.js','browser-models.js','browser-i18n.js','artwork-plan.js','creation-direction.js'].includes(file)){
+    if(['page-queue.js','outline-layout.js','browser-workflow.js','browser-models.js','browser-i18n.js','artwork-plan.js','creation-direction.js'].includes(file)){
       return route.fulfill({contentType:'text/javascript',body:await readFile(new URL('../cloud/'+file,import.meta.url),'utf8')});
     }
     return route.fulfill({status:404});

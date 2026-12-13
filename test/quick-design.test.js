@@ -39,7 +39,10 @@ test('quick planning keeps the original language and platform requirements in th
   const project=await fixture();
   project.creation.prompt=request;
   const inspected=new Error('Model request inspected');
-  await assert.rejects(renderQuickDesign(project,undefined,{runner:async ({prompt})=>{
+  await assert.rejects(renderQuickDesign(project,undefined,{runner:async ({prompt,schema})=>{
+   for(const shape of [schema.properties.style,schema.properties.pages.items]){
+     assert.deepEqual([...shape.required].sort(),Object.keys(shape.properties).sort());
+   }
    const [instructions,input]=prompt.split('\n');
    assert.match(instructions,/platform-neutral editable post/);
    assert.match(instructions,/only when the user explicitly names a publishing platform/);

@@ -450,7 +450,7 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
       const progress=browserJobs.get(a.jobId)?.progress;
       if(progress?.totalPages!==undefined){
         const {completedPages:completed,totalPages:total,phase}=progress;
-        return {...result,completed,total,page:completed<total?progress.page:undefined,phase};
+        Object.assign(result,{completed,total,page:completed<total?progress.page:undefined,phase});
       }
     }
     if(name==='template_restyle_status'&&result.pages)for(const page of result.pages){
