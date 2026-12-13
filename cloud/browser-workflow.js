@@ -1,6 +1,6 @@
 import {verifyReference,referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {runPageQueue,pageStyle} from './page-queue.js';
-import {outlineContract,fitOutline,referencePage,editorialPage,placePhoto} from './outline-layout.js';
+import {outlineContract,fitOutline,referencePage,editorialPage,referencePhoto} from './outline-layout.js';
 import {t} from './browser-i18n.js';
 import {creationDirection,revisionDirection} from './creation-direction.js';
 import {artworkInstruction,artworkKey,artworkPlan} from './artwork-plan.js';
@@ -320,7 +320,7 @@ ${JSON.stringify({brief,style:outline.style,photos:candidates,pages:slides.map((
 ${imageTemplate?'Rebuild this reference as editable text and shapes. If an original photo region is essential, refer only to the provided image asset. Crop that region; do not make the reference itself the full page. Include editable text with a title or body binding.':'Preserve existing images and their assetRef values when changing style. In the absence of artwork, compose with type, color and editable shapes.'}
 ${outlineRender&&!capabilities.generate?'Use only the approved text and the assigned upload, if present. Ignore requests to create imagery. On text-only pages use typography and spacing, without empty photo slots or invented illustrations.':''}
 ${styleImage?'Use the style reference for styling only. Do not add it as an image layer.':''}
-${photo?'Artwork is assigned to this page. Reserve a prominent region matched to the assigned aspect ratio. Center it in the available space between text blocks or in its own column. Keep credits, URLs and license details off the canvas. Return artworkBox on the root JSON object next to canvases, with numeric left, top, width and height inside the canvas, all in pixels. The app will insert the original photo there. Do not draw a substitute or an Image layer for that photo.':''}
+${photo?'Artwork is assigned to this page. Reserve the master image region when supplied, even for a different photo aspect ratio. The editor crops to fill. Otherwise match the assigned aspect ratio. Center it in the available space between text blocks or in its own column. Keep credits, URLs and license details off the canvas. Return artworkBox on the root JSON object next to canvases, with numeric left, top, width and height inside the canvas, all in pixels. The app will insert the original photo there. Do not draw a substitute or an Image layer for that photo.':''}
 ${plan?.mode==='search'&&!photo?'The requested real photo is unavailable. Keep the text layout usable and omit the photo. Do not draw a substitute for the real photo.':''}
 ${JSON.stringify({brief,request:request&&{prompt:request.prompt,instruction:request.instruction,backgroundOnly:request.backgroundOnly},
         slide:outlineRender?{title:slide.title,body:slide.body,note:slide.note,kind:slide.kind}:slide,visual:outline?.pages?.[pageIndex],pageTitles:(outline?.draft?.slides||draft?.slides)?.map(s=>s.title),
@@ -339,11 +339,11 @@ ${JSON.stringify({brief,request:request&&{prompt:request.prompt,instruction:requ
       }
       signal.throwIfAborted();
       const canvas=response?.canvases?.[0];
-      const assigned=photo?placePhoto(photo,response?.artworkBox,target):null;
+      const assigned=photo?referencePhoto(photo,response?.artworkBox,target,canvas,master):null;
       if(outlineRender){
         await renderer;
         signal.throwIfAborted();
-        const fitted=canvas&&(!photo||assigned)&&fitOutline({...canvas,width,height},slide,assigned,index);
+        const fitted=canvas&&(!photo||assigned)&&fitOutline({...canvas,width,height},slide,assigned,index,{},master);
         let accepted=fitted;
         if(fitted&&master){
           try{verifyReference(fitted,master);}

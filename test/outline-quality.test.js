@@ -212,3 +212,22 @@ test('home reference survives a wrong palette and a model outage without copying
   assert.deepEqual(result,{pages:[['#123AB9','#FFFAE9',true,'Compare costs and sales'],
     ['#102B86','#FFFAE9',true,'Feed and shelter']],leaked:false});
 });
+
+test('cover respects the wide master, frame marks and the body card contrast',async()=>{
+  const {referencePhoto,fitOutline}=await import('../cloud/outline-layout.js');
+  const guide={width:1080,titleInk:'#FFFAE9',inks:['#102B86','#FFFAE9'],layout:[{type:'Image',box:[56,363,968,645]}]};
+  const canvas={width:1080,height:1440,background:'#123AB9',objects:[
+    {type:'Rect',left:42,top:290,width:738,height:738,fill:'#FFCF36'},
+    {type:'Rect',left:682,top:1018,width:98,height:10,fill:'#FA642C'},
+    {type:'Rect',left:56,top:1058,width:961,height:230,fill:'#FFFAE9'},
+    {binding:'body',left:87,top:1110,width:880,fontSize:48,fill:'#ffffff'}
+  ]};
+  const photo=referencePhoto({width:627,height:627},{left:56,top:304,width:710,height:710},canvas,canvas,guide);
+  assert.equal(photo.width*photo.scaleX,968);
+  assert.equal(canvas.objects[0].width,996);
+  assert.equal(canvas.objects[1].left,940);
+  const page=fitOutline(canvas,{body:'A\nB\nC'},photo,0,{},guide);
+  const body=page.objects.find(o=>o.binding==='body');
+  assert.ok(body.top+body.height<1288);
+  assert.equal(body.fill,'#102B86');
+});

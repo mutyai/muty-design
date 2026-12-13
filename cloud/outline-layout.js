@@ -66,7 +66,7 @@ function fit(o,maxHeight,minSize){
 
 // Return null if a local repair would destroy the composition. The caller
 // can then recompose this page without spending another model request.
-export function fitOutline(canvas,slide,photo,index,limits={}){
+export function fitOutline(canvas,slide,photo,index,limits={},guide){
   const {width,height}=canvas,unit=Math.min(width,height);
   if(!Array.isArray(canvas.objects)||canvas.objects.length>100)return null;
   const background=hex(canvas.background)?canvas.background:'#ffffff';
@@ -116,6 +116,11 @@ export function fitOutline(canvas,slide,photo,index,limits={}){
       if(!other||o===other||right(other)<=o.left||other.left>=right(o)||other.top<o.top)continue;
       end=Math.min(end,other.top-unit*.012);
     }
+    // Fit to the visible card before choosing ink. A few pixels of text
+    // overflow must not make the page background look like the text surface.
+    const card=objects.findLast(shape=>shape.type==='Rect'&&shape.left<=o.left&&
+      right(shape)>=right(o)&&shape.top<=o.top&&bottom(shape)-o.top>=min*1.5);
+    if(card)end=Math.min(end,bottom(card)-unit*.01);
     for(const shape of objects){
       if(shape.type==='Rect'&&shape.height<=unit*.01&&shape.top>o.top&&right(shape)>o.left&&shape.left<right(o)){
         end=Math.min(end,shape.top-unit*.012);
@@ -133,7 +138,9 @@ export function fitOutline(canvas,slide,photo,index,limits={}){
       if(shape.type==='Rect'&&shape.left<=o.left&&shape.top<=o.top&&right(shape)>=right(o)&&bottom(shape)>=bottom(o))surface=shape.fill;
       else if(shape.width<=unit*.01||shape.height<=unit*.01)return null;
     }
-    o.fill=ink(surface,o.fill);
+    const preferred=o.binding==='title'&&hex(guide?.titleInk)?guide.titleInk:o.fill;
+    o.fill=ink(surface,preferred)===preferred?preferred:
+      guide?.inks.find(color=>ink(surface,color)===color)??ink(surface,preferred);
   }
   // Decorations never obscure the editable copy.
   return {version:1,width,height,background,objects:[
@@ -230,7 +237,47 @@ export function referencePage(slide,photo,{width,height},index,guide){
   if(slide.note)objects.push(text('note',margin,end+gap,span,unit*.026,inks.find(c=>ink(background,c)===c)));
   const image=photo&&placePhoto(photo,{left:margin,top,width:span,height:imageHeight},{width,height});
   if(photo&&!image)return null;
-  const page=fitOutline({width,height,background,objects},slide,image,index,{body:end-gap});
+  const page=fitOutline({width,height,background,objects},slide,image,index,{body:end-gap},guide);
   if(page&&page.objects.some(o=>o.binding==='body'&&bottom(o)>end))return null;
   return page;
+}
+
+// Restore the width of a single, full-row photo when the model has shrunk
+// its entire frame to the aspect ratio of the bitmap. Never stretch pixels.
+export function referencePhoto(photo,box,target,canvas,guide){
+  const original=placePhoto(photo,box,target);
+  if(!original||!guide||!Array.isArray(canvas?.objects))return original;
+  const images=guide.layout.filter(layer=>layer.type==='Image');
+  if(images.length!==1||images[0].angle)return original;
+  const [x,,w]=images[0].box;
+  if(w<guide.width*.78||x<0||x+w>guide.width+1)return original;
+  const next={...box,left:Math.round(x*target.width/guide.width),width:Math.round(w*target.width/guide.width)};
+  if(next.width<box.width*1.1||box.width<target.width*.4)return original;
+  const fitted=placePhoto(photo,next,target);
+  if(!fitted||Math.abs(fitted.width*fitted.scaleX-next.width)>1)return original;
+  const tolerance=Math.min(box.width,box.height)*.065;
+  const frames=[],marks=[];
+  for(const o of canvas.objects){
+    if(!o)return original;
+    const rect=o.type==='Rect';
+    if(rect&&['left','top'].every(k=>Math.abs(o[k]-box[k])<tolerance)&&
+       Math.abs(right(o)-right(box))<tolerance&&Math.abs(bottom(o)-bottom(box))<tolerance){
+      frames.push(o);
+      continue;
+    }
+    if(rect&&o.width<box.width*.25&&o.height<tolerance&&
+       (Math.abs(o.top-box.top)<tolerance||Math.abs(bottom(o)-bottom(box))<tolerance)&&
+       (Math.abs(o.left-box.left)<tolerance||Math.abs(right(o)-right(box))<tolerance)){
+      marks.push(o);
+      continue;
+    }
+    if(overlaps({...o,width:o.width||2*o.radius,height:o.height||o.fontSize||2*o.radius},next))return original;
+  }
+  if(!frames.length)return original;
+  for(const o of frames){
+    o.left+=next.left-box.left;
+    o.width+=next.width-box.width;
+  }
+  for(const o of marks)o.left+=o.left<box.left+box.width/2?next.left-box.left:right(next)-right(box);
+  return fitted;
 }
