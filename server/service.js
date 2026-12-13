@@ -60,7 +60,7 @@ import { generateCanvas, applyCanvasGeneration } from "./canvas-generation.js";
 import {previewPptxTemplate,commitPptxTemplate} from './template-pptx.js';
 import {startTemplateAI,readTemplateAI,cancelTemplateAI,candidateTemplate,aiTemplateEntry} from './template-ai.js';
 import { canvasTextProposal } from './canvas-selection.js';
-import {registerTemplate,listTemplates,readTemplate,saveTemplate,templateThumbnail,materializeTemplate,templatePreference,updateTemplate,importTemplatePackage} from './template-library.js';
+import {saveTemplatePreview,registerTemplate,listTemplates,readTemplate,saveTemplate,templateThumbnail,materializeTemplate,templatePreference,updateTemplate,importTemplatePackage} from './template-library.js';
 
 import { canvasDraft, syncCanvasContent, rewriteCanvasSlide } from "./canvas-draft.js";
 
@@ -352,6 +352,7 @@ export async function action(name, args = {}) {
   if(name==='template_update')return updateTemplate(args);
   if(name==='template_import')return importTemplatePackage(args.package);
   if(name==='template_save') {const p=await loadProject(args.id);checkRevision(p,args.revision);available(p);return saveTemplate(p,args);}
+  if(name==='template_preview_put')return saveTemplatePreview(args);
   if(name==='template_thumbnail')return templateThumbnail(args,await aiTemplateEntry(args.templateId,args.id));
   if(name==='canvas_reflow_start'){
     const project=await loadProject(args.id);checkRevision(project,args.revision);available(project);

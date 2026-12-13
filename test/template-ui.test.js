@@ -73,11 +73,18 @@ test('The canvas toolbar saves a deck at the page limit and My Templates can rem
     await saveTemplate.click();
     const save=page.getByRole('dialog',{name:'\u4fdd\u5b58\u4e3a\u6a21\u677f',exact:true});
     assert.equal(await save.getByLabel('\u4fdd\u5b58\u8303\u56f4').inputValue(),'deck');
+    const firstDerivative=page.waitForResponse(r=>r.url().endsWith('/api')&&r.request().postDataJSON()?.action==='template_preview_put');
     await save.getByLabel('\u6a21\u677f\u540d\u79f0').fill('Reusable deck');
     await save.getByRole('button',{name:'\u4fdd\u5b58\u5230\u6211\u7684\u6a21\u677f'}).click();
     await page.getByText('\u5df2\u4fdd\u5b58\u5230\u6211\u7684\u6a21\u677f：Reusable deck',{exact:true}).waitFor();
     const [entry]=(await action('template_list',{tab:'mine',query:'Reusable deck'})).templates;
     assert.equal(entry.variantCount,MAX_CANVAS_PAGES);
+    const derivative=await firstDerivative;
+    assert.equal((await derivative.json()).data.saved,true);
+    const {variantId,templateId}=derivative.request().postDataJSON().args;
+    assert.equal(templateId,entry.id);
+    const cached=await action('template_thumbnail',{templateId,variantId,preferPreview:true});
+    assert.ok(cached.previewImage.startsWith('data:image/webp;base64,'));
     const bundle=await exportTemplate(entry.id);
     const imported=await action('template_import',{package:bundle});
     assert.equal(imported.variantCount,MAX_CANVAS_PAGES);

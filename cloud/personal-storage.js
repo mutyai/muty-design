@@ -64,6 +64,9 @@ export async function deletePersonalStorage(user, kind, id) {
     if (!deleted) throw new CloudError(409, 'This item changed. Try deleting it again.');
   }
 
+  if(!work&&/^tpl-[a-f0-9-]{36}$/.test(id)){
+    unwrap(await owned(library).delete().eq('owner_id',user.id).like('key','thumb:'+id+':%'));
+  }
   if (!candidates.size) return { deleted: true, id, releasedFiles: 0 };
 
   // Include archived rows and history because they can still contain live references.

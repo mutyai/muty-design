@@ -1,3 +1,4 @@
+import {previewIndex,previewVersion,validatePreview} from '../server/template-previews.js';
 import {fitGeneratedPhotos} from './photo-fit.js';
 import {referenceDirection,verifyReference,referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {checkDesign} from '../server/design-quality.js';
@@ -207,17 +208,20 @@ async function entry(user,id){
   if(/^tpl-[a-f0-9-]{36}$/.test(id))return await getRecord(user,id)||fail('This personal template is unavailable.');
   return library.entry(z.string().regex(/^cloud-tpl-[a-f0-9-]{36}$/).parse(id));
 }
-function card(t){
-  return {id:t.id,name:t.name,description:t.description,category:t.category,tags:t.tags,origin:t.origin,ratio:t.ratio||'3:4',canvasSize:t.canvasSize,
+function card(t,ready){
+  const version=t.id.startsWith("tpl-")?previewVersion(t):null;
+  return {...(version?{previewVersion:version}:{}),id:t.id,name:t.name,description:t.description,category:t.category,tags:t.tags,origin:t.origin,ratio:t.ratio||'3:4',canvasSize:t.canvasSize,
     publishedAt:t.publishedAt,createdAt:t.createdAt,variantCount:t.variants.length,
-    variants:t.variants.map(v=>({id:v.id,name:v.name,kind:v.kind,...(v.thumbnail?{previewImage:new URL(v.thumbnail.path,catalogBase).href}:{})}))};
+    variants:t.variants.map((v,i)=>({id:v.id,name:v.name,kind:v.kind,...(version?{previewReady:ready?.get('thumb:'+t.id+':'+i)===version}:{}),...(v.thumbnail?{previewImage:new URL(v.thumbnail.path,catalogBase).href}:{})}))};
 }
 async function templates(user,args){
-  const [remote,own,prefs]=await Promise.all([library.metadata({refresh:!!user&&args.refreshCloud===true}),user?recordList(user,'tpl-'):[],user?recordList(user,'pref:'):[]]);
+  const [remote,own,prefs,previews]=await Promise.all([library.metadata({refresh:!!user&&args.refreshCloud===true}),user?recordList(user,'tpl-'):[],user?recordList(user,'pref:'):[],
+    user&&args.tab==='mine'?user.client.from(records).select('key,version:value->>version').like('key','thumb:%').then(r=>r.data||[],()=>[]):[]]);
+  const ready=new Map(previews.map(r=>[r.key,r.version]));
   const favoritePrefs=prefs.filter(x=>x.value.favorite);
   const favorites=favoritePrefs.map(x=>x.key.slice(5)),recent=prefs.filter(x=>x.value.recent).map(x=>x.key.slice(5));
   const favoriteTimes=Object.fromEntries(favoritePrefs.map(x=>[x.key.slice(5),x.value.favoritedAt]));
-  const entries=[...canvasTemplates.map(builtin),...remote.templates,...own.map(r=>r.value).filter(t=>!t.archived)].map(card);
+  const entries=[...canvasTemplates.map(builtin),...remote.templates,...own.map(r=>r.value).filter(t=>!t.archived)].map(t=>card(t,ready));
   return {templates:filterTemplates(entries,{favorites,favoriteTimes,recent},args),cloud:{enabled:true,count:remote.templates.length,offline:!!remote.offline}};
 }
 async function make(user){
@@ -625,11 +629,30 @@ export async function studioAction(user,action,a={}){
       return {};
     }
     case 'template_list':return templates(user,a);
+    case 'template_preview_put':{
+      if(!/^tpl-[a-f0-9-]{36}$/.test(a.templateId))fail('Invalid personal template.');
+      const t=await entry(user,a.templateId),index=previewIndex(t,a);
+      const data=await validatePreview(t,a);
+      if(!data||t.archived)return {saved:false};
+      await putRecord(user,'thumb:'+t.id+':'+index,data);
+      return {saved:true};
+    }
     case 'template_restyle_check':return checkRestyleTemplate(user,a.templateId).then(()=>({available:true}));
     case 'template_thumbnail':{
       if(a.templateId.startsWith('cloud-'))return library.thumbnail(a.templateId,a.variantId);
-      const t=await entry(user,a.templateId);
+      const personal=a.preferPreview&&/^tpl-[a-f0-9-]{36}$/.test(a.templateId);
+      // Fetch the derivative alongside the master. Never trust a client-supplied page or version.
+      const hint=Number.isInteger(a.previewIndex)&&a.previewIndex>=0&&a.previewIndex<30?a.previewIndex:null;
+      const read=i=>getRecord(user,'thumb:'+a.templateId+':'+i).catch(()=>null);
+      const [t,preview]=await Promise.all([entry(user,a.templateId),personal&&hint!==null?read(hint):null]);
       if(t.origin==='builtin')return templateThumbnail(a,t);
+      if(personal&&!t.archived){
+        const index=previewIndex(t,a);
+        const cached=index===hint?preview:await read(index);
+        if(cached?.version===previewVersion(t)&&cached.previewImage?.startsWith('data:image/webp;base64,')){
+          return {previewImage:cached.previewImage};
+        }
+      }
       const v=t.variants.find(v=>v.id===(a.variantId||t.variants[0].id));
       if(!v)fail('Unknown template page.');
       return {page:{canvas:v.canvas,assets:{},variantId:v.id}};

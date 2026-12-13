@@ -1,3 +1,4 @@
+import {previewIndex,previewVersion,validatePreview} from './template-previews.js';
 import templateSample from '../web/locales/templates/library-examples.zh-CN.json' with {type:'json'};
 import {templateCategoryId} from './template-category.js';
 import {cloudLibrary} from './template-cloud.js';
@@ -37,7 +38,7 @@ function validateLocalEntry(entry) {
   }
   return entry;
 }
-function summary(entry){const {variants,...meta}=entry;return {...meta,...(meta.originalSize?{originalRatio:aspectRatioKey(meta.originalSize)}:{}),ratio:canvasRatio(variants[0]?.canvas),variantCount:variants.length,variants:variants.map(({id,name,kind})=>({id,name,kind}))};}
+function summary(entry){const {variants,...meta}=entry;return {...meta,...(entry.id?.startsWith("tpl-")?{previewVersion:previewVersion(entry)}:{}),...(meta.originalSize?{originalRatio:aspectRatioKey(meta.originalSize)}:{}),ratio:canvasRatio(variants[0]?.canvas),variantCount:variants.length,variants:variants.map(({id,name,kind})=>({id,name,kind}))};}
 export async function readTemplate(id){
   if(typeof id==='string'&&id.startsWith('cloud-'))return cloudLibrary.entry(id);
   const preset=canvasTemplates.find(t=>t.id===id);if(preset)return builtin(preset);
@@ -51,7 +52,12 @@ export async function listTemplates({query='',tab='recommended',kind='all',categ
   for (const file of files.filter(f => /^tpl-[a-f0-9-]{36}\.json$/.test(f))) {
     try {
       const entry = await readTemplate(path.basename(file, '.json'));
-      entries.push(summary(entry));
+      const item=summary(entry);
+      if(tab==='mine'){
+        const files=await fs.readdir(previewDir(entry)).catch(()=>[]);
+        item.variants.forEach((v,i)=>{v.previewReady=files.includes(item.previewVersion+'-'+i+'.json');});
+      }
+      entries.push(item);
     } catch (error) {
       if (error.message !== 'this_template_was_removed' && error.message !== 'template_not_found') {
         console.warn('[Muty Design] Could not read template entry', file, error);
@@ -154,11 +160,11 @@ export async function registerTemplate(input){
     if(!entry.name||!entry.variants?.length||entry.variants.length>MAX_CANVAS_PAGES||new Set(entry.variants.map(v=>v.id)).size!==entry.variants.length)throw Error(`A template requires 1 to ${MAX_CANVAS_PAGES} pages.`);
     for(const v of entry.variants){if(!idPattern.test(v.id))throw Error('invalid_template_variant_id');v.canvas=normalizeCanvasDocument(v.canvas);const ids=new Set(canvasObjects(v.canvas).map(o=>o.id));if(!Array.isArray(v.slots)||v.slots.some(s=>!ids.has(s.objectId)||!fields.has(s.field)))throw Error('invalid_template_slot');}
     if(old)await atomicJson(path.join(templateRoot,'history',old.id+'-'+old.version+'.json'),old);
-    await atomicJson(filename(entry.id),entry);return summary(entry);
+    await atomicJson(filename(entry.id),entry);if(old)await discardPreviews(entry);return summary(entry);
   });
 }
 export async function updateTemplate({templateId,name,description,tags:inputTags,archived}){
-  return locked(async()=>{const entry=await readTemplate(templateId);if(['builtin','cloud'].includes(entry.origin))throw Error('save_a_copy_to_my_templates_before_editing');if(name!==undefined){if(!String(name).trim())throw Error('enter_a_name');entry.name=String(name).trim().slice(0,80);}if(description!==undefined)entry.description=String(description).slice(0,250);if(inputTags!==undefined)entry.tags=tags(inputTags);if(archived!==undefined)entry.archived=!!archived;entry.updatedAt=new Date().toISOString();await atomicJson(filename(entry.id),entry);return summary(entry);});
+  return locked(async()=>{const entry=await readTemplate(templateId);if(['builtin','cloud'].includes(entry.origin))throw Error('save_a_copy_to_my_templates_before_editing');if(name!==undefined){if(!String(name).trim())throw Error('enter_a_name');entry.name=String(name).trim().slice(0,80);}if(description!==undefined)entry.description=String(description).slice(0,250);if(inputTags!==undefined)entry.tags=tags(inputTags);if(archived!==undefined)entry.archived=!!archived;if(entry.archived)await discardPreviews(entry);entry.updatedAt=new Date().toISOString();await atomicJson(filename(entry.id),entry);return summary(entry);});
 }
 function boundValues(slide,index,count,project){return {title:slide.title||'',body:slide.body||'',note:slide.note||'',footer:(project.name||'').replace(/\s+/g,' '),kicker:canvasObjects(slide.canvas||{objects:[]}).find(o=>o.binding==='kicker')?.text||'',pageNumber:`${String(index+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}`};}
 function chooseVariant(entry,slide,index,count,variantId,slides){
@@ -169,11 +175,35 @@ function chooseVariant(entry,slide,index,count,variantId,slides){
 }
 function renewDocument(canvas,slots){const ids=new Map();for(const o of canvasObjects(canvas)){const id=randomUUID();ids.set(o.id,id);o.id=id;}for(const s of slots)s.objectId=ids.get(s.objectId);}
 // Catalogue previews show the master design, without binding any project content.
-export async function templateThumbnail({templateId,variantId}={},overrideEntry){
+function previewDir(t){
+  if(!/^tpl-[a-f0-9-]{36}$/.test(t.id))throw Error('invalid_template_id');
+  return path.join(templateRoot,'previews',t.id);
+}
+async function discardPreviews(t){
+  await fs.rm(previewDir(t),{recursive:true,force:true}).catch(()=>{});
+}
+export async function saveTemplatePreview(args){
+  return locked(async()=>{
+    if(!/^tpl-[a-f0-9-]{36}$/.test(args.templateId))throw Error('invalid_template_id');
+    const t=await readTemplate(args.templateId),index=previewIndex(t,args);
+    const data=await validatePreview(t,args);
+    if(!data)return {saved:false};
+    await atomicJson(path.join(previewDir(t),data.version+'-'+index+'.json'),data);
+    return {saved:true};
+  });
+}
+export async function templateThumbnail({templateId,variantId,preferPreview}={},overrideEntry){
   if(!overrideEntry&&templateId?.startsWith('cloud-'))return cloudLibrary.thumbnail(templateId,variantId);
   const entry=overrideEntry||await readTemplate(templateId);
   const index=variantId?entry.variants.findIndex(v=>v.id===variantId):0;
   if(index<0)throw Error('template_page_not_found');
+  if(preferPreview&&/^tpl-[a-f0-9-]{36}$/.test(entry.id)){
+    const version=previewVersion(entry);
+    try{
+      const data=JSON.parse(await fs.readFile(path.join(previewDir(entry),version+'-'+index+'.json'),'utf8'));
+      if(data.version===version&&data.previewImage?.startsWith('data:image/webp;base64,'))return {previewImage:data.previewImage};
+    }catch{/* Missing or damaged derivatives can be rebuilt from the original. */}
+  }
   const variant=entry.variants[index],assets={};
   const canvas=entry.origin==='builtin'?templateDocument(entry.id,{
     kind:variant.kind,variant:variant.id,index,count:entry.variants.length,

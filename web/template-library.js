@@ -1,3 +1,71 @@
+// Keep public covers independent from expensive private canvas renders.
+function templateQueue(limit){
+  let running=0;
+  const waiting=[];
+  function pump(){
+    while(running<limit&&waiting.length){
+      const {run,resolve,reject}=waiting.shift();
+      running++;
+      Promise.resolve().then(run).then(resolve,reject).finally(()=>{running--;pump();});
+    }
+  }
+  return run=>new Promise((resolve,reject)=>{waiting.push({run,resolve,reject});pump();});
+}
+const publicCovers=templateQueue(6),personalCovers=templateQueue(2),savedPages=templateQueue(1),previewWrites=templateQueue(2);
+function scheduleCover(item,run){
+  return (item.origin==='cloud'||item.variants[0]?.previewImage?publicCovers:personalCovers)(run);
+}
+async function referencePages(items,alive,run){
+  let cursor=0,failure;
+  async function worker(){
+    while(!failure&&alive()&&cursor<items.length){
+      const index=cursor++;
+      try{await run(items[index],index);}catch(error){failure=error;}
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,items.length)},worker));
+  if(failure)throw failure;
+}
+const templateImages=new Map();
+async function templateImageSource(item,variant,call,render){
+  if(variant.previewImage)return variant.previewImage;
+  const version=item.previewVersion;
+  const key=JSON.stringify([item.id,version,variant.id]);
+  if(version&&templateImages.has(key))return templateImages.get(key);
+  const task=(async()=>{
+    const args={templateId:item.id,variantId:variant.id};
+    const result=await call('template_thumbnail',{...args,preferPreview:!!version,
+      ...(version?{previewIndex:item.variants.indexOf(variant)}:{})});
+    if(result.previewImage)return result.previewImage;
+    if(!version)return render(result.page);
+    const previewImage=await galleryCanvasImage(result.page,true);
+    if(/^data:image\/(webp|png);/.test(previewImage)&&previewImage.length<=3200000){
+      // Persistence is best effort. A failed upload must not block preview or editing.
+      void previewWrites(()=>call('template_preview_put',{...args,previewVersion:version,previewImage})).catch(()=>{});
+    }
+    return previewImage;
+  })();
+  if(version){
+    templateImages.set(key,task);
+    if(templateImages.size>80)templateImages.delete(templateImages.keys().next().value);
+    task.catch(()=>{if(templateImages.get(key)===task)templateImages.delete(key);});
+  }
+  return task;
+}
+function backfillTemplates(items,alive){
+  // Only walk the user's own library while it is open, never the public feed.
+  setTimeout(()=>{
+    if(!alive())return;
+    for(const item of items)prepareSavedTemplate(item,alive);
+  },1500);
+}
+function prepareSavedTemplate(item,alive=()=>true){
+  if(!item?.previewVersion)return;
+  for(const v of item.variants)if(!v.previewReady){
+    void savedPages(()=>alive()&&templateImageSource(item,v,api,galleryCanvasImage)).catch(()=>{});
+  }
+}
+
 function templateRatioPicker(id,ratio) {
  const option=(value,label)=>`<option value="${value}" ${ratio===value?'selected':''}>${label}</option>`;
  const presets=Object.keys(CANVAS_RATIOS);
@@ -162,10 +230,14 @@ class CanvasTemplateLibrary {
     this.el('results').innerHTML=templates.length?templates.map(t=>`<article class="tpl-card" data-template-shape="${templateCardLayout(t).shape}"><button class="tpl-card-preview" style="--template-ratio:${templateCardLayout(t).aspect}" data-tpl-open="${t.id}" aria-label="${studioText("apply_template")} ${this.esc(t.name)}"><span class="tpl-thumb" data-tpl-thumb="${t.id}"></span><span class="tpl-badge" aria-hidden="true">${studioHtml("page_page_total",{page:1,total:t.variants.length})}</span></button><div class="tpl-card-meta"><button data-tpl-open="${t.id}" class="tpl-card-name">${this.esc(t.name)}</button><button data-tpl-details="${t.id}" aria-label="${studioHtml("details_for_name",{name:t.name})}" title="${studioHtml("details_and_more")}">⋯</button><button data-tpl-favorite="${t.id}" aria-label="${studioHtml("favorite_name",{name:t.name})}" aria-pressed="${!!t.favorite}" title="${studioHtml("favorites")}">${t.favorite?'★':'☆'}</button>${this.tab==='mine'?'<button data-tpl-delete="'+t.id+'" aria-label="'+studioHtml("delete_template_name",{name:t.name})+'" title="'+studioHtml("delete_template")+'">'+CanvasTools.icon('trash')+'</button>':''}</div></article>`).join(''):`<div class="tpl-empty">${this.pageCount==='all'?studioText("no_templates_found_try_another_search_or_create"):`${studioHtml("no_templates_with_count_pages",{count:this.pageCount})}<br><button data-tpl="clear-pages">${studioHtml("show_all_page_counts")}</button>`}</div>`;
     this.bindCarousels(templates,epoch);
     // Only render cards near the viewport. A growing library must not mount every canvas at once.
-    const queue=[],scheduled=new Set();let running=0;
+    const scheduled=new Set();
     const alive=()=>!this.e.closed&&epoch===this.epoch;
-    const pump=()=>{while(alive()&&running<2&&queue.length){const item=queue.shift();running++;this.renderThumbnail(item,epoch).finally(()=>{running--;pump();});}};
-    const schedule=item=>{if(!scheduled.has(item.id)){scheduled.add(item.id);queue.push(item);pump();}};
+    if(this.tab==='mine')backfillTemplates(templates,()=>alive()&&this.panel.isConnected&&!this.panel.hidden);
+    const schedule=item=>{
+      if(scheduled.has(item.id))return;
+      scheduled.add(item.id);
+      void scheduleCover(item,()=>alive()&&this.renderThumbnail(item,epoch));
+    };
     if(typeof IntersectionObserver==='function'){
       this.thumbnailObserver=new IntersectionObserver(entries=>{if(!alive())return;for(const entry of entries)if(entry.isIntersecting){this.thumbnailObserver.unobserve(entry.target);const item=templates.find(t=>t.id===entry.target.dataset.tplThumb);if(item)schedule(item);}},{root:this.panel.closest('.cs-left'),rootMargin:'240px 0px'});
       this.panel.querySelectorAll('[data-tpl-thumb]').forEach(host=>this.thumbnailObserver.observe(host));
@@ -200,8 +272,8 @@ class CanvasTemplateLibrary {
     const alive=()=>!this.e.closed&&epoch===this.epoch&&host.isConnected&&host.dataset.renderRequest===request&&(!carousel||this.carousel===carousel);
     try{
       const variantId=item.variants[index].id;
-      const signature=JSON.stringify([item.id,item.version,item.updatedAt,variantId]);let src=this.thumbnails.get(signature);
-      if(!src){const data=await this.call('template_thumbnail',{templateId:item.id,variantId});if(!alive())return;src=data.previewImage||await this.thumbnail(data.page);if(!alive())return;this.thumbnails.set(signature,src);while(this.thumbnails.size>80)this.thumbnails.delete(this.thumbnails.keys().next().value);}
+      const signature=JSON.stringify([item.id,item.previewVersion,item.version,item.updatedAt,variantId,item.variants[index].previewImage]);let src=this.thumbnails.get(signature);
+      if(!src){src=await templateImageSource(item,item.variants[index],this.call.bind(this),page=>this.thumbnail(page));if(!alive())return;this.thumbnails.set(signature,src);while(this.thumbnails.size>80)this.thumbnails.delete(this.thumbnails.keys().next().value);}
       if(!alive())return;const img=document.createElement('img');img.src=src;img.alt=studioText("name_preview_page_total",{name:item.name,page:index+1,total:item.variants.length});host.replaceChildren(img);host.dataset.previewIndex=String(index);
       const button=host.closest('button');button.querySelector('.tpl-badge').textContent=studioText("page_page_total",{page:index+1,total:item.variants.length});
     }catch(error){if(alive()&&!host.querySelector('img'))host.textContent=studioText("preview_unavailable_2");}
@@ -259,25 +331,24 @@ class CanvasTemplateLibrary {
       apply.disabled=true;
       body.querySelector('[data-tpl-dialog-error]')?.remove();
       try{
-        if(remote){
-          status.textContent=studioText("preparing_the_preview");
-          await this.call('template_restyle_check',{templateId});
-          if(!d.open)return;
-        }
-        for(const [index,variant] of item.variants.entries()){
-          if(gallery.children[index])continue;
-          status.textContent=studioText("reading_reference_template_page_total",{page:index+1,total:item.variants.length});
+        const alive=()=>d.open&&!this.e.closed;
+        gallery.replaceChildren();
+        references.length=0;
+        let completed=0;
+        status.textContent=studioText("preparing_the_preview");
+        const check=remote?this.call('template_restyle_check',{templateId}):Promise.resolve();
+        const pages=referencePages(item.variants,alive,async(variant,index)=>{
           const figure=document.createElement('figure'),caption=document.createElement('figcaption');
+          figure.dataset.page=String(index);
           const label=studioText("reference_page_page",{page:index+1});
           caption.textContent=label;
           try{
-            const data=await this.call('template_thumbnail',{templateId,variantId:variant.id});
-            if(!d.open)return;
             const img=new Image();
             img.alt=label;
-            img.src=data.previewImage||await this.thumbnail(data.page,320);
+            img.src=await templateImageSource(item,variant,this.call.bind(this),page=>this.thumbnail(page,320));
+            if(!alive())return;
             await img.decode();
-            if(!d.open)return;
+            if(!alive())return;
             if(!remote){
               const canvas=document.createElement('canvas');
               canvas.width=480;canvas.height=640;
@@ -286,19 +357,24 @@ class CanvasTemplateLibrary {
               const scale=Math.min(480/img.naturalWidth,640/img.naturalHeight);
               const width=img.naturalWidth*scale,height=img.naturalHeight*scale;
               context.drawImage(img,(480-width)/2,(640-height)/2,width,height);
-              references.push(canvas.toDataURL('image/jpeg',.85));
+              references[index]=canvas.toDataURL('image/jpeg',.85);
             }
             figure.append(img);
           }catch(error){
-            if(!d.open)return;
+            if(!alive())return;
             if(!remote)throw error;
             const placeholder=document.createElement('div');
             placeholder.className='tpl-restyle-preview-missing';
             placeholder.textContent=studioText("preview_unavailable_2");
             figure.append(placeholder);
           }
-          figure.append(caption);gallery.append(figure);
-        }
+          figure.append(caption);
+          gallery.insertBefore(figure,[...gallery.children].find(el=>Number(el.dataset.page)>index)||null);
+          status.textContent=studioText("reading_reference_template_page_total",{page:++completed,total:item.variants.length});
+        });
+        const results=await Promise.allSettled([check,pages]);
+        if(!alive())return;
+        for(const result of results)if(result.status==='rejected')throw result.reason;
         referencesReady=true;
         status.textContent='';
         apply.textContent=generateLabel;
