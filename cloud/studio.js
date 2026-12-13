@@ -1,3 +1,4 @@
+import {fitGeneratedPhotos} from './photo-fit.js';
 import {referenceGuide,styleRule,verifyRestyle,sourceLayers} from './restyle-guide.js';
 import {checkDesign} from '../server/design-quality.js';
 import {deploymentFeatures} from './deployment-features.js';
@@ -291,6 +292,7 @@ function previewCanvas(p,job,page,canvas){
   if(normalized.width!==target.width||normalized.height!==target.height||!normalized.objects.length)
     fail('Keep the selected canvas dimensions and editable layers.');
   const guide=job.guides?.[page%job.guides.length];
+  fitGeneratedPhotos(normalized,target);
   verifyRestyle(target,normalized,guide);
   checkDesign(normalized,{palette:guide?.inks});
   const heights=Object.fromEntries(normalized.objects.filter(o=>o.type==='Textbox').map(o=>[o.id,o.height]));
@@ -422,6 +424,7 @@ export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timi
         if(pages.some(c=>c.width!==target.width||c.height!==target.height))fail('Keep the selected canvas dimensions.');
         // Saved previews already passed validation before contrast repair.
         job.pages=pages.map((canvas,i)=>{
+          if(job.type==='canvas_reflow_start')fitGeneratedPhotos(canvas,p.draft.slides[indices[i]].canvas);
           if(!restyle)return {canvas,slideIndex:indices[i]??i,assets:{},heights:{}};
           return canvases==null?job.partial[i]:previewCanvas(p,job,i,canvas);
         });
@@ -468,7 +471,8 @@ export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timi
       canvases.forEach((source,i)=>{
         const canvas=validateCanvas(source);
         if(canvas.width!==target.width||canvas.height!==target.height)fail('Canvas dimensions must match the selected ratio.');
-        draft.slides[partial?p.hostInput.slideIndex:i].canvas=canvas;
+        const slide=draft.slides[partial?p.hostInput.slideIndex:i];
+        slide.canvas=fitGeneratedPhotos(canvas,partial?slide.canvas:undefined);
       });
     }
     if(p.job.type==='outline-render'){

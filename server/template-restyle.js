@@ -1,3 +1,4 @@
+import {fitPhoto,fitGeneratedPhotos} from '../cloud/photo-fit.js';
 import {referenceGuide,styleRule,verifyRestyle,sourceLayers} from '../cloud/restyle-guide.js';
 import {runPageQueue,pageStyle} from '../cloud/page-queue.js';
 import {projectDir,atomicJson} from './store.js';
@@ -44,7 +45,10 @@ export function composeRestyle(doc,plan,templateId){
       elements.push({...o,...position,type:'Textbox',width:w,height:h,scaleX:1,scaleY:1,fontSize:p.size,fontFamily:p.font,fontWeight:p.bold?'bold':'normal',textAlign:p.align,fill:p.ink,styles:[],strokeWidth:0,shadow:undefined,textBackgroundColor:'transparent'});
     }else{
       const cover=o.type==='Image'&&p.x===0&&p.y===0&&w===width&&h===height&&(o.role==='background'||(o.opacity??1)<.8);
-      if(cover){
+      const fit=o.type==='Image'&&o.assetRef.kind==='source'&&fitPhoto(o,{left:p.x,top:p.y,width:w,height:h},{background:cover});
+      if(fit){
+        elements.push({...o,...position,...fit,...(o.cornerRadius?{cornerRadius:o.cornerRadius*(o.scaleX||1)/fit.scaleX}:{})});
+      }else if(cover){
         const scale=Math.max(w/o.width,h/o.height);
         const cropWidth=w/scale,cropHeight=h/scale;
         elements.push({...o,...position,width:cropWidth,height:cropHeight,scaleX:scale,scaleY:scale,
@@ -62,6 +66,7 @@ export function composeRestyle(doc,plan,templateId){
   let next=0;
   const objects=elements.map(o=>typeof o.text==='string'||o.type==='Group'?content[next++]:o);
   const canvas=normalizeCanvasDocument({version:1,width:doc.width,height:doc.height,templateId,background,objects});
+  fitGeneratedPhotos(canvas,doc);
   const quality=checkDesign(canvas);
   return {canvas,heights,quality};
 }
@@ -89,6 +94,10 @@ export function composeRatioReflow(source, target, placements) {
         ...run, style:{...run.style,fontSize:Math.max(8,Math.min(500,run.style.fontSize*p.size/node.fontSize))},
       } : run);
       return {...node, ...position, type:'Textbox', width:w, height:h, scaleX:1, scaleY:1, fontSize:p.size, styles};
+    }
+    if(node.type==='Image'&&node.assetRef.kind==='source'&&!node.angle&&!node.cropX&&!node.cropY){
+      const fit=fitPhoto(node,{left:p.x,top:p.y,width:w,height:h});
+      if(fit)return {...node,...position,...fit,...(node.cornerRadius?{cornerRadius:node.cornerRadius*(node.scaleX||1)/fit.scaleX}:{})};
     }
     if (node.type === 'Rect' && !node.angle && !node.skewX && !node.skewY) {
       if(fillsPage) return {...node,...position,left:0,top:0,width,height,scaleX:1,scaleY:1};

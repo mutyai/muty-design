@@ -38,6 +38,7 @@ for (const [from, to] of Object.entries({
   'cloud/artwork-plan.js':'artwork-plan.js',
   'cloud/outline-layout.js': 'outline-layout.js',
   'cloud/restyle-guide.js': 'restyle-guide.js',
+  'cloud/photo-fit.js': 'photo-fit.js',
   'cloud/page-queue.js': 'page-queue.js',
   'cloud/browser-workflow.js': 'browser-workflow.js',
   'cloud/creation-direction.js': 'creation-direction.js',

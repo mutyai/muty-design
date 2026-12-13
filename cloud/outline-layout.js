@@ -1,3 +1,4 @@
+import {fitPhoto} from './photo-fit.js';
 // The model supplies geometry. Approved text and asset bindings stay local.
 const fields=['title','body','note'];
 const hex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
@@ -144,10 +145,10 @@ export function placePhoto(photo,box,dimensions){
      left+width>dimensions.width||top+height>dimensions.height){
     return null;
   }
-  const scale=Math.min(width/photo.width,height/photo.height);
+  const fit=fitPhoto(photo,box);
+  if(!fit)return null;
   return {id:crypto.randomUUID().replaceAll('-',''),type:'Image',assetRef:photo.assetRef,originX:'left',originY:'top',
-    width:photo.width,height:photo.height,name:photo.title,scaleX:scale,scaleY:scale,
-    left:left+(width-photo.width*scale)/2,top:top+(height-photo.height*scale)/2};
+    name:photo.title,...fit};
 }
 
 export function editorialPage(slide,photo,{width,height},index,cover){

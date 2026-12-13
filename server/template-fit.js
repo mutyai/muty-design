@@ -1,3 +1,4 @@
+import {fitPhoto} from '../cloud/photo-fit.js';
 import {canvasDimensions,canvasRatio,canvasLayoutDistance,canReuseCanvasRatio,resizeCanvasLayout} from '../web/canvas-limits.js';
 // Both creation and canvas editing trial the same editable masters before requesting AI.
 import fs from 'node:fs/promises';
@@ -132,6 +133,12 @@ export async function trialTemplate(project,templateId,indices,{canvas=false,ent
       if(pictures.length>targets.length)continue;
       pictures.forEach((o,i)=>{
         const t=targets[i],width=t.width*(t.scaleX||1),height=t.height*(t.scaleY||1);
+        const fit=o.assetRef.kind==='source'&&fitPhoto(o,{left:t.left,top:t.top,width,height});
+        if(fit){
+          const radius=(t.cornerRadius||0)*(t.scaleX||1)/fit.scaleX;
+          Object.assign(t,structuredClone(o),{id:t.id,originX:'left',originY:'top',...fit,cornerRadius:radius});
+          return;
+        }
         const scale=Math.min(width/o.width,height/o.height);
         Object.assign(t,structuredClone(o),{id:t.id,left:t.left+(width-o.width*scale)/2,top:t.top+(height-o.height*scale)/2,scaleX:scale,scaleY:scale});
       });
