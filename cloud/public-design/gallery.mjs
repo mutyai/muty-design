@@ -13,9 +13,18 @@ ${url?`<link rel="canonical" href="${esc(url)}"><meta property="og:url" content=
 <body><nav><a href="/">Muty Design</a><a href="${base}">Browse templates</a></nav>${body}</body></html>`;
 }
 const frames=(images,title)=>'<main>'+images.map((src,i)=>`<figure><img ${i?'loading="lazy"':''} src="${esc(src)}" alt="${esc(title)} · ${i+1}"><figcaption>${i+1} / ${images.length}</figcaption></figure>`).join('')+'</main>';
-export function publicPage({title,images,token}){
+function deferredFrames(pages,title,token,cover){
+  const data=JSON.stringify({pages,token}).replaceAll('<','\\u003c');
+  return `<main>${pages.map((page,i)=>`<figure data-page="${i}">
+    <img ${!i&&cover?'src="'+esc(cover)+'"':''} style="aspect-ratio:${Number(page.width)}/${Number(page.height)};background:#eee;object-fit:contain" alt="${esc(title)} · ${i+1}">
+    <figcaption>${i+1} / ${pages.length} <span>Loading…</span> <button hidden>Retry</button></figcaption>
+  </figure>`).join('')}</main>
+  <script type="application/json" id="snapshot">${data}</script>
+  <script src="/design/fabric.js" defer></script><script type="module" src="/design/share-view.js"></script>`;
+}
+export function publicPage({title,images,token,pages,cover}){
   return layout(title,'Shared design',`<header><div><h1>${esc(title)}</h1><p>Shared with a link · Edit a copy in your own workspace. Sign-in required.</p></div>
-<a class="cta" href="/#remix=${encodeURIComponent(token)}">Make a copy →</a></header>${frames(images,title)}`);
+<a class="cta" href="/#remix=${encodeURIComponent(token)}">Make a copy →</a></header>${images?frames(images,title):deferredFrames(pages,title,token,cover)}`);
 }
 export async function buildGallery(output,templates,catalogBase){
   const dir=join(output,'templates');

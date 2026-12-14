@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {usageDB} from './entitlements.js';
-import {CloudError,unwrap,assetId,workId,signedBlob,storeWorkflowPhoto} from './backend.js';
+import {CloudError,unwrap,assetId,workId,signedBlob,resolveAssets,storeWorkflowPhoto} from './backend.js';
 import {canvasObjects,normalizeCanvasDocument} from '../server/canvas-document.js';
 import {workbenchOrigin} from './public-address.js';
 
@@ -29,16 +29,16 @@ export async function manageShare(user,action,args,load){
     unwrap(await filter(owned().delete()));
     return {url:null};
   }
-  const p=await load(user,id);
+
   if(action==='share_status'){
     const row=unwrap(await filter(owned().select('token:value->>token')).maybeSingle());
     return {url:row?workbenchOrigin+path(workId.parse(row.token)):null};
   }
-  const images=previews.parse(args.images);
-  if(!p.draft||p.revision!==args.revision||images.length!==p.draft.slides.length)
+  const p=await load(user,id);
+  if(!p.draft||(args.revision!==undefined&&p.revision!==args.revision)||!p.draft.slides.length||p.draft.slides.length>30)
     throw new CloudError(409,'Reopen the design and try again.');
-  const value={token:randomUUID(),title:p.name,images,pages:p.draft.slides.map(s=>publishedCanvas(s.canvas))};
-  if(JSON.stringify(images).length>3000000)throw new CloudError(413,'Preview too large.');
+  const value={token:randomUUID(),title:p.name,pages:p.draft.slides.map(s=>publishedCanvas(s.canvas))};
+  if(preview.safeParse(p.cover).success)value.cover=p.cover;
   unwrap(await owned().upsert({owner_id:user.id,key,value},{onConflict:'owner_id,key'}));
   return {url:workbenchOrigin+path(value.token)};
 }
@@ -71,9 +71,42 @@ export async function remix(user,token){
   }
   return {title:z.string().max(150).parse(value.title),document:{pages}};
 }
-export async function sharedPage(token){
-  const {value}=await lookup(token);
+// Replace storage references with indices scoped to the visible snapshot.
+function viewModel(value){
+  const pages=z.array(z.unknown()).min(1).max(30).parse(value.pages).map(publishedCanvas);
+  const refs=[],indices=new Map();
+  for(const page of pages)for(const node of canvasObjects(page)){
+    if(!node.assetRef)continue;
+    const key=JSON.stringify(node.assetRef);
+    if(!indices.has(key))indices.set(key,refs.push(node.assetRef)-1);
+    node.assetRef=indices.get(key);
+  }
+  return {pages,refs};
+}
+const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+export async function sharedPage(token,image=null){
+  const {value,owner_id}=await lookup(token);
+  const legacy=Array.isArray(value.images);
+  const {pages,refs}=legacy?{}:viewModel(value);
+  if(image!==null){
+    if(!refs||!/^\d{1,5}$/.test(image)||!refs[Number(image)])throw unavailable();
+    const ref=refs[Number(image)];
+    const links=await resolveAssets({id:workId.parse(owner_id)},[ref]);
+    const link=links[ref.sourceId||ref.id];
+    const response=await fetch(link.url||link,{signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw unavailable();
+    const sharp=(await import('sharp')).default;
+    const input=sharp(Buffer.from(await response.arrayBuffer()),{limitInputPixels:48000000});
+    const info=await input.metadata();
+    if(!['png','jpeg','webp','avif','heif','gif'].includes(info.format))throw unavailable();
+    let data=await input.rotate().webp({quality:88}).toBuffer();
+    for(const quality of [68,45,25]){
+      if(data.length<4100000)break;
+      data=await input.webp({quality}).toBuffer();
+    }
+    return new Response(data,{headers:{...headers,'Content-Type':'image/webp'}});
+  }
   const {publicPage}=await import('./public-design/gallery.mjs');
-  const html=publicPage({title:value.title,images:previews.parse(value.images),token});
-  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'"}});
+  const html=publicPage({title:value.title,images:legacy?previews.parse(value.images):null,pages,cover:preview.safeParse(value.cover).data,token});
+  return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; img-src data: blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
 }

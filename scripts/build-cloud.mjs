@@ -30,6 +30,7 @@ for (const [from, to] of Object.entries({
   'cloud/membership-client.js':'membership-client.js',
   'web/conversation.css': 'conversation.css',
   'node_modules/@modelcontextprotocol/ext-apps/dist/src/app-with-deps.js': 'mcp-app.js',
+  'cloud/share-view.js': 'share-view.js',
   'cloud/studio-browser.js': 'studio-browser.js',
   'cloud/workspace-settings.js': 'workspace-settings.js',
   'cloud/membership-page.js': 'membership-page.js',

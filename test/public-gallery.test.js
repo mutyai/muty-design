@@ -59,15 +59,24 @@ test('Share snapshot is isolated, copied independently, then revoked',async t=>{
    return Response.json(record?[{token:record.value.token}]:[]);
  });
  const user={id:owner,client:createClient(process.env.MUTY_SUPABASE_URL,'test')};
- const call=(name,args={})=>manageShare(user,name,{id,images:[src],revision:1,...args},async()=>p);
+ const call=(name,args={})=>manageShare(user,name,{id,...args},async()=>p);
  await assert.rejects(call('share_publish',{revision:0}));
  const result=await call('share_publish'),token=result.url.split('/').pop();
- assert.deepEqual(await call('share_status'),result);
+ assert.equal(record.value.images,undefined);
+ assert.deepEqual(await manageShare(user,'share_status',{id},()=>assert.fail('loaded document')),result);
  assert.doesNotMatch(JSON.stringify(record),/private notes|secret/);
  const response=await sharedPage(token);
  assert.match(response.headers.get('cache-control'),/no-store/);
  const html=await response.text();
  assert.match(html,/noindex/);assert.ok(!html.includes(owner)&&!html.includes('<script>'));
+ assert.ok(!html.includes(photoId)&&!html.includes('private notes'));
+ assert.match(html,/share-view.js/);
+ await assert.rejects(sharedPage(token,'999'));
+ const image=await sharedPage(token,'0');
+ assert.equal(image.headers.get('content-type'),'image/webp');
+ record.value.images=[src];
+ assert.ok((await (await sharedPage(token)).text()).includes(src));
+ delete record.value.images;
  const target={...user,id:recipient};
  const copy=await remix(target,token);
  await remix(target,token);
@@ -77,5 +86,43 @@ test('Share snapshot is isolated, copied independently, then revoked',async t=>{
  copy.document.pages[0].background='#000000';
  assert.notEqual(p.draft.slides[0].canvas.background,'#000000');
  await call('share_revoke');
- await assert.rejects(sharedPage(token));await assert.rejects(remix(user,token));
+ await assert.rejects(sharedPage(token,'0'));await assert.rejects(sharedPage(token));await assert.rejects(remix(user,token));
+});
+
+test('visitor renders only nearby pages and reuses session previews',async t=>{
+ const {launchRenderBrowser}=await import('../server/runtime-dependencies.js');
+ const {publicPage}=await import('../cloud/public-design/gallery.mjs');
+ const browser=await launchRenderBrowser();
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:390,height:680}});
+ const pages=Array.from({length:4},(_,i)=>{
+   const doc=templateDocument('photo');
+   doc.objects.push(imageNode(i,320,240));
+   return doc;
+ });
+ const html=publicPage({pages,title:'Travel',token:randomUUID()});
+ const data=await sharp({create:{width:320,height:240,channels:3,background:'red'}}).webp().toBuffer();
+ const requests=[];
+ await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html});
+   if(url.pathname==='/design/api/remote'){
+     requests.push(url.searchParams.get('image'));
+     return route.fulfill({contentType:'image/webp',body:data});
+   }
+   const path={'/design/fabric.js':'node_modules/fabric/dist/index.min.js','/design/share-view.js':'cloud/share-view.js','/design/canvas-runtime.js':'web/canvas-runtime.js'}[url.pathname];
+   return path?route.fulfill({path,contentType:'text/javascript'}):route.abort();
+ });
+ await page.goto('https://example.org/');
+ const rendered=page.locator('figure img[src^="data:image/webp"]');
+ await rendered.first().waitFor({timeout:6000});
+ assert.ok(requests.includes('0')&&!requests.includes('3'));
+ for(let i=1;i<4;i++){
+   await page.locator('figure').nth(i).scrollIntoViewIfNeeded();
+   await rendered.nth(i).waitFor({timeout:6000});
+ }
+ assert.equal(requests.length,4);
+ await page.reload();
+ await rendered.first().waitFor({timeout:6000});
+ assert.equal(requests.length,4);
 });

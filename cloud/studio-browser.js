@@ -337,13 +337,6 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
       initialState=null;
       return pending;
     }
-    if(name==='share_publish'){
-      const p=await studio('get',{id:a.id}),images=[];
-      for(const slide of p.draft.slides){
-        images.push(await render(slide.canvas,p.draft.slides.length>12?420:680,{format:'webp',quality:.8}));
-      }
-      return studio(name,{id:p.id,revision:p.revision,images});
-    }
     if(name==='save_guest_work'){
       const p=await account?.workspace.save(a.id);
       if(p&&!p.hasCover)scheduleWorkCover(p.id,p.coverVersion,p.draft?.slides[0]?.canvas);

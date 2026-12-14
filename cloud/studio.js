@@ -607,7 +607,12 @@ export async function studioAction(user,action,a={}){
     case 'studio_progress':return {projectId:a.id,pages:[]};
     case 'creation_new':return make(user);
     case 'share_publish':case 'share_status':case 'share_revoke':
-      return (await import('./sharing.js')).manageShare(user,action,a,load);
+      return (await import('./sharing.js')).manageShare(user,action,a,async(user,id)=>{
+        const row=unwrap(await user.client.from(works).select('title,revision,document,hasDraft:studio->hasDraft').eq('id',id).single());
+        const pages=row.document.pages;
+        const cover=pages.length&&row.document.coverKey===coverKey(pages[0])?row.document.coverThumbnail:null;
+        return {name:row.title,revision:row.revision,cover,draft:row.hasDraft===false?null:{slides:pages.map(canvas=>({canvas}))}};
+      });
     case 'share_copy':
     case 'template_create_work':{
       let name,draft;
