@@ -122,6 +122,8 @@
   "license": "授权说明",
   "canvas_ratio_ratio": "画布比例 {ratio}",
   "all_ratios": "全部比例",
+  "guest_template_hint": "无需注册，即可体验编辑",
+  "guest_edit_template": "免费体验编辑 →",
   "featured_templates": "精选模板",
   "scroll_channels_left": "向左滚动渠道",
   "scroll_channels_right": "向右滚动渠道",

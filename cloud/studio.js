@@ -566,11 +566,11 @@ export async function guestStudio(action,a={}){
 }
 
 const featuredTemplateIds = [
+  'cloud-tpl-20898755-ae1c-4f24-adeb-312efbeff11a',
   'cloud-tpl-0bcf020a-2828-4dff-ce55-1b33fe0973d0',
-  'cloud-tpl-65502482-55bd-2e97-7d71-78dc20819ee5',
-  'cloud-tpl-5022e830-c888-c4d7-e647-27f1006ef7b8',
-  'cloud-tpl-3ee5aed4-3b5f-5801-cb41-5076d3301047',
-  'cloud-tpl-6e008f75-67b5-5dcf-3d1c-d310bbb39706',
+  'cloud-tpl-1d9f275b-5bc9-82d1-016e-50f564898a4a',
+  'cloud-tpl-4fd83760-e08d-875a-3998-f4100b252706',
+  'cloud-tpl-1b7d200c-47e6-b46f-0b5f-ca5f3db9f1b8',
 ];
 const builtinStarterIds = ['photostory','journal','knowledge','tech','bold'];
 const builtinStarters = builtinStarterIds.map(id=>builtin(canvasTemplates.find(template=>template.id===id)));

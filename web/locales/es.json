@@ -123,6 +123,8 @@
   "license": "Licencia",
   "canvas_ratio_ratio": "ratio de lienzos {ratio}",
   "all_ratios": "Todas las proporciones",
+  "guest_template_hint": "Edita sin registrarte",
+  "guest_edit_template": "Prueba a editar gratis →",
   "featured_templates": "Plantillas destacadas",
   "scroll_channels_left": "Canales de desplazamiento izquierdo",
   "scroll_channels_right": "Canales de excavación derecha",

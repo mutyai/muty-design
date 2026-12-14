@@ -123,6 +123,8 @@
   "license": "ライセンス",
   "canvas_ratio_ratio": "キャンバス比 {ratio}",
   "all_ratios": "すべての縦横比",
+  "guest_template_hint": "登録不要で編集できます",
+  "guest_edit_template": "無料で編集を試す →",
   "featured_templates": "厳選テンプレート",
   "scroll_channels_left": "左のスクロールチャンネル",
   "scroll_channels_right": "チャンネルを右下にスクロールする",

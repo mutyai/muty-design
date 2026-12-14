@@ -59,6 +59,8 @@
   "license": "License",
   "canvas_ratio_ratio": "Canvas ratio {ratio}",
   "all_ratios": "All ratios",
+  "guest_template_hint": "Edit without signing up",
+  "guest_edit_template": "Try editing for free →",
   "featured_templates": "Featured templates",
   "scroll_channels_left": "Scroll channels left",
   "scroll_channels_right": "Scroll channels right",

@@ -617,6 +617,11 @@ function creationShortcuts() {
    <div id="creation-recent-list">${creationRecentDesigns()}</div>`;
 }
 
+function isGuestVisitor() {
+ const account=window.mutyRemote?.account;
+ return Boolean(account && !account.user());
+}
+
 function creationRecentDesigns() {
  if(state.homeProjectsPending){
    return `<section class="creation-recent" aria-busy="true"><header><h2>${studioHtml("recent_designs")}</h2></header>
@@ -629,7 +634,7 @@ function creationRecentDesigns() {
  const recent=state.init.projects.filter(work=>work.hasDraft).slice(0,5);
  const starters=(state.init.starterTemplates??starterTemplateIds.map(starterTemplate).filter(Boolean)).slice(0,5-recent.length);
  const dates=new Intl.DateTimeFormat(studioLanguage(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
- return `<section class="creation-recent"><header><h2>${studioHtml(recent.length?"recent_designs":"featured_templates")}</h2>${recent.length?`<button type="button" data-workspace="works">${studioHtml("view_all")}</button>`:`<button type="button" id="home-browse-templates">${studioHtml("browse_templates")}</button>`}</header>
+ return `<section class="creation-recent"><header><h2>${studioHtml(recent.length?"recent_designs":"featured_templates")}</h2>${!recent.length&&starters.length&&isGuestVisitor()?`<span class="guest-template-hint">${studioHtml("guest_template_hint")}</span>`:''}${recent.length?`<button type="button" data-workspace="works">${studioHtml("view_all")}</button>`:`<button type="button" id="home-browse-templates">${studioHtml("browse_templates")}</button>`}</header>
    <div class="creation-recent-grid">${recent.map(work=>{
      const time=new Date(work.updatedAt);
      const type=work.mode==='canvas'?'canvas_design':'post_design';
@@ -1018,7 +1023,7 @@ async function openGalleryPreview(item,onUse,ratio,onEdit){
  const size=item.ratio?studioHtml("canvas_ratio_ratio",{ratio:item.ratio}):"";
  const d=document.createElement('dialog');d.className='reference-dialog gallery-preview-dialog';d.dataset.templateShape=templateCardLayout(item).shape;bindDialogBackdrop(d);d.innerHTML=`<header><div><h2>${escape(item.name)}</h2><p>${studioHtml("page_designs_count",{count:item.variants.length})}${size?` · ${size}`:""}</p></div><button aria-label="${studioHtml("close_preview")}">×</button></header><div class="gallery-preview-pages"></div>${onUse||onEdit?`<footer>
   ${onUse?`<button type="button" data-use-reference class="${onEdit?'gallery-reference-button':'primary'}">${studioHtml(distant&&!onEdit?"use_this_style_at_the_selected_ratio":"use_as_reference")}</button>`:''}
-  ${onEdit?`<button type="button" class="primary" data-edit-template>${studioHtml("use_this_template")}</button>`:''}
+  ${onEdit?`<button type="button" class="primary" data-edit-template>${studioHtml(isGuestVisitor()?"guest_edit_template":"use_this_template")}</button>`:''}
  </footer>`:''}`;document.body.append(d);d.onclose=()=>d.remove();d.querySelector('header button').onclick=()=>d.close();const actions=[...d.querySelectorAll('footer button')];
  for(const button of actions)button.onclick=async()=>{
   for(const action of actions)action.disabled=true;

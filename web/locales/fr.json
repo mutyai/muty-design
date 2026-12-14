@@ -123,6 +123,8 @@
   "license": "Licence",
   "canvas_ratio_ratio": "▁Taux de▁toiles {ratio}",
   "all_ratios": "Tous les formats",
+  "guest_template_hint": "Modifiez sans inscription",
+  "guest_edit_template": "Essayer gratuitement →",
   "featured_templates": "Modèles sélectionnés",
   "scroll_channels_left": "▁Défiler les▁canaux à▁gauche",
   "scroll_channels_right": "▁Faites▁défiler les▁canaux à▁droite",

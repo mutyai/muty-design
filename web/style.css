@@ -1116,6 +1116,9 @@ select,.outline-page select{appearance:none!important;background-image:url("data
 .creation-recent{margin:22px auto 20px;max-width:980px;text-align:left}
 .creation-recent header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .creation-recent h2{margin:0;font-size:18px}
+.creation-recent .guest-template-hint{flex:1;color:#726970;font-size:12px;line-height:1.4}
+.creation-recent header :is(h2,button){flex-shrink:0}
+@media(max-width:600px){.creation-recent header{flex-wrap:wrap;row-gap:4px}.creation-recent .guest-template-hint{order:3;flex-basis:100%}}
 .creation-recent header button{border:0;background:transparent;color:#854259;padding:6px 8px;font-size:12px}
 .creation-recent-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(145px,1fr);gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
 .creation-recent-card{display:grid;gap:6px;min-width:0;padding:7px;text-align:left;scroll-snap-align:start;background:#fff;border:1px solid #eee6ea;border-radius:11px}

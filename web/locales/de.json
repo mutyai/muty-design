@@ -123,6 +123,8 @@
   "license": "Lizenz",
   "canvas_ratio_ratio": "Leinwand-Verhältnis {ratio}",
   "all_ratios": "Alle Seitenverhältnisse",
+  "guest_template_hint": "Ohne Anmeldung bearbeiten",
+  "guest_edit_template": "Kostenlos bearbeiten →",
   "featured_templates": "Ausgewählte Vorlagen",
   "scroll_channels_left": "Scrollkanäle nach links",
   "scroll_channels_right": "Scrollen Sie Kanäle rechts",
