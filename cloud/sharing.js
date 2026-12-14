@@ -51,23 +51,35 @@ async function lookup(token){
 export async function remix(user,token){
   const {owner_id,value}=await lookup(token);
   const pages=z.array(z.unknown()).min(1).max(30).parse(value.pages).map(publishedCanvas);
-  const copied=new Map();
-  for(const page of pages)for(const node of canvasObjects(page)){
-    if(node.assetRef?.kind!=='source')continue;
-    const id=node.assetRef.sourceId;
-    if(!copied.has(id)){
-      const url=await signedBlob({id:workId.parse(owner_id)},id,'get');
-      const res=await fetch(url,{signal:AbortSignal.timeout(15000)});
-      if(!res.ok)throw unavailable();
-      const bytes=Buffer.from(await res.arrayBuffer());
-      const sharp=(await import('sharp')).default;
-      const image=sharp(bytes,{limitInputPixels:48000000});
-      const info=await image.metadata();
-      if(!['png','jpeg','webp','avif','heif','gif'].includes(info.format))throw unavailable();
-      const clean=await image.rotate().webp({quality:94}).toBuffer();
-      copied.set(id,await storeWorkflowPhoto(user,clean,'image/webp'));
+  // Source paths are owner-scoped. The storage collector retains assets
+  // referenced by other works, so an owner's copy can use the same bytes.
+  if(owner_id!==user.id){
+    const nodes=pages.flatMap(canvasObjects).filter(n=>n.assetRef?.kind==='source');
+    const ids=[...new Set(nodes.map(n=>n.assetRef.sourceId))];
+    const copied=new Map();
+    async function worker(){
+      while(ids.length){
+        const id=ids.shift();
+        try{
+          const url=await signedBlob({id:workId.parse(owner_id)},id,'get');
+          const res=await fetch(url,{signal:AbortSignal.timeout(15000)});
+          if(!res.ok)throw unavailable();
+          const bytes=Buffer.from(await res.arrayBuffer());
+          const sharp=(await import('sharp')).default;
+          const image=sharp(bytes,{limitInputPixels:48000000});
+          const info=await image.metadata();
+          if(!['png','jpeg','webp','avif','heif','gif'].includes(info.format))throw unavailable();
+          const clean=await image.rotate().webp({quality:94}).toBuffer();
+          copied.set(id,await storeWorkflowPhoto(user,clean,'image/webp'));
+        }catch(error){
+          ids.length=0;
+          throw error;
+        }
+      }
     }
-    node.assetRef=copied.get(id);
+    // Bound concurrent decodes for large photos.
+    await Promise.all(Array.from({length:Math.min(2,ids.length)},worker));
+    for(const node of nodes)node.assetRef=copied.get(node.assetRef.sourceId);
   }
   return {title:z.string().max(150).parse(value.title),document:{pages}};
 }

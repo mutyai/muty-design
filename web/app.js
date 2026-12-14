@@ -2286,13 +2286,46 @@ async function restoreWorkspaceUrl(query){
     if(view==='settings')void openWorkspaceSettings({section:tab||'general'}).catch(error=>toast(error.message));
   }finally{restoringView=false;}
 }
-async function applyStudioEntry(request,{pushHistory=false}={}) {
+async function openSharedCopy(token){
+  const dialog=document.createElement('dialog');
+  dialog.className='project-action-dialog';
+  dialog.innerHTML=`<form method="dialog"><h3>${studioHtml('share_make_copy')}</h3>
+    <p role="status"></p><progress style="width:100%;accent-color:#e52556"></progress>
+    <footer><button hidden>${studioHtml('close')}</button></footer></form>`;
+  const status=dialog.querySelector('p'),close=dialog.querySelector('button');
+  dialog.oncancel=e=>{if(close.hidden)e.preventDefault();};
+  dialog.onclose=()=>dialog.remove();
+  let project;
+  try{
+    await window.mutyRemote.account.workspace.require('account');
+    document.body.append(dialog);
+    status.textContent=studioText('share_copy_pending');
+    dialog.showModal();
+    project=await api('share_copy',{token});
+    history.replaceState(null,'','/?work='+project.id+'&step=canvas');
+    status.textContent=studioText('opening_project');
+    await applyStudioEntry({workId:project.id,step:'canvas'},{copiedProject:project});
+    dialog.close();
+    void refreshList().catch(()=>{});
+  }catch(error){
+    if(error.code==='AUTH_CANCELLED')return;
+    if(!dialog.open){document.body.append(dialog);dialog.showModal();}
+    dialog.querySelector('progress').hidden=true;
+    status.textContent=(project?studioText('share_copy_saved'):studioText('share_copy_check'))+' '+error.message;
+    close.hidden=false;
+    close.focus();
+  }
+}
+
+async function applyStudioEntry(request,{pushHistory=false,copiedProject}={}) {
   const version=++studioOpenVersion;
   state.entryUnavailable=false;
   if(request.view==='error'){state.entryMode='error';state.error=request.error||studioText("couldn_t_open_project_2");state.entryRequest=request;render();return;}
   const requestedStep=request.requestedStep||(request.view==='progress'?'auto':request.step)||'auto';
   state.entryRequest={...request,step:requestedStep};
-  const {project:openedProject,...entry}=await api('studio_open',{...request,step:requestedStep,...(window.mutyRemote&&request.workId?{includeProject:true}:{})});
+  const {project:openedProject,...entry}=copiedProject&&copiedProject.id===request.workId
+    ? {project:copiedProject,workId:copiedProject.id,view:'project',step:'canvas'}
+    : await api('studio_open',{...request,step:requestedStep,...(window.mutyRemote&&request.workId?{includeProject:true}:{})});
   if(version!==studioOpenVersion)return;
   state.entryRequest={...request,...entry,step:entry.requestedStep||request.step||'auto'};
   state.error='';state.workspace=null;state.entryTask=entry.task||null;
@@ -2404,12 +2437,7 @@ async function boot() {
         }catch(e){toast(e.message);}
       }else if(/^[a-f0-9-]{36}$/.test(remixToken||'')){
         const ok=await projectActionDialog({title:studioText('share_make_copy'),message:studioText('share_confirm'),confirmLabel:studioText('share_make_copy')});
-        if(ok)try{
-          const p=await api('share_copy',{token:remixToken});
-          history.replaceState(null,'','/?work='+p.id+'&step=canvas');
-          await applyStudioEntry({workId:p.id,step:'canvas'});
-          await refreshList();
-        }catch(e){toast(e.message);}
+        if(ok)await openSharedCopy(remixToken);
       }
       try{
         const restored=JSON.parse(sessionStorage.getItem(aiSetupDraftKey));

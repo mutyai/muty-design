@@ -77,6 +77,9 @@ test('Share snapshot is isolated, copied independently, then revoked',async t=>{
  record.value.images=[src];
  assert.ok((await (await sharedPage(token)).text()).includes(src));
  delete record.value.images;
+ const ownCopy=await remix(user,token);
+ assert.ok(JSON.stringify(ownCopy).includes(photoId));
+ assert.equal(uploads.length,0);
  const target={...user,id:recipient};
  const copy=await remix(target,token);
  await remix(target,token);

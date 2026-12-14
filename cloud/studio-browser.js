@@ -429,6 +429,7 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
       const previous=a.paths.some(id=>!fileRefs.has(id))?await studio('get',{id:p.id}):null;
       return studio('add_sources',{id:p.id,revision:p.revision,sources:a.paths.map(id=>fileRefs.get(id)||previous?.creation?.attachments?.find(s=>s.id===id)?.source)});
     }
+    if(name==='share_copy')return api('studio',{action:name,args:a},AbortSignal.timeout(120000));
     const result=await studio(name,a);
     if(result?.draft&&!result.hasCover&&['edit','template_create_work','canvas_change_ratio','canvas_reflow_copy','restore_design','undo_edit','redo_edit'].includes(name)){
       scheduleWorkCover(result.id,result.coverVersion,result.draft.slides[0]?.canvas);
