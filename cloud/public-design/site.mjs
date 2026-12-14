@@ -8,8 +8,8 @@ const asset = designServicePath + '/product-assets/';
 const appId = workbenchUrl + '#application';
 const shareImage = workbenchOrigin + asset + 'share.jpg';
 export const workspaceSeo = {
-  title: 'Muty Design | AI Design Workspace for Social Posts & Slides',
-  description: 'Create marketing posts, social media carousels and presentations with Muty Design by Muty AI. Generate copy and illustrations, edit the canvas, and export images, PDF or PowerPoint.',
+  title: 'Muty Design by Muty AI | Open-Source AI Design Tool',
+  description: 'Create editable social media posts, carousels and presentations with Muty Design by Muty AI. Try the browser editor or self-host the open-source app from GitHub.',
   url: workbenchUrl,
 };
 
@@ -52,8 +52,15 @@ const application = {
 
 export const workspaceSeoHead = seoHead(workspaceSeo) + '\n  ' + jsonLd({
   '@context': 'https://schema.org',
-  ...application,
-  description: workspaceSeo.description,
+  '@graph': [
+    {'@type':'Organization','@id':workbenchUrl+'#organization',name:'Muty AI',
+      url:workbenchUrl,logo:workbenchUrl+'muty-logo.png',sameAs:['https://github.com/mutyai']},
+    {'@type':'WebSite','@id':workbenchUrl+'#website',name:'Muty AI',alternateName:'MutyAI',
+      url:workbenchUrl,publisher:{'@id':workbenchUrl+'#organization'},mainEntity:{'@id':appId}},
+    {...application,'@type':['SoftwareApplication','WebApplication'],
+      publisher:{'@id':workbenchUrl+'#organization'},description:workspaceSeo.description,
+      sameAs:['https://github.com/mutyai/muty-design']},
+  ],
 });
 
 function pageHtml(key, locale, page, galleryEnabled=false) {
@@ -124,6 +131,8 @@ function pageHtml(key, locale, page, galleryEnabled=false) {
   <footer class="site-footer">
     <nav aria-label="${labels.related}">
       ${nav}
+      <a href="https://github.com/mutyai/muty-design">Muty Design on GitHub</a>
+      ${workbenchOrigin === 'https://www.mutyai.com' ? '<a href="/note">Muty Note</a>' : ''}
       ${stripeCheckoutEnabled() ? `<a href="/?view=membership">${labels.plans}</a>` : ''}
       <a href="/design/support">${labels.support}</a>
       <a href="/design/privacy">${labels.privacy}</a>
@@ -154,6 +163,10 @@ export async function buildPublicDesign(output) {
   const {buildGallery}=await import('./gallery.mjs');
   const urls = [workbenchUrl,...await buildGallery(output,(await library.metadata()).templates,catalogBase)];
   const galleryEnabled=urls.length>1;
+  if (workbenchOrigin === 'https://www.mutyai.com') {
+    for (const suffix of ['', '/pricing', '/privacy', '/terms', '/security'])
+      urls.push(workbenchOrigin + '/note' + suffix);
+  }
   for (const [key, content] of Object.entries(pages)) {
     for (const [locale, page] of Object.entries(content)) {
       const relative = publicPath(key, locale);
