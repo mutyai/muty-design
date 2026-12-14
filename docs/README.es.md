@@ -2,9 +2,13 @@
 
 [English](../README.md) · [Simplified Chinese](../web/locales/documentation/README.zh-CN.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [Japanese](../web/locales/documentation/README.ja.md)
 
+[![MIT](https://img.shields.io/badge/license-MIT-24292f)](../LICENSE) [![Release](https://img.shields.io/github/v/release/mutyai/muty-design?color=e92c56)](https://github.com/mutyai/muty-design/releases/latest)
+
 Convierte una idea, tus fotos o un texto en una publicación editable, una guía visual o una presentación. Pide a la IA que prepare el esquema y el diseño, elige una plantilla o empieza con un lienzo en blanco. Edita el texto, las imágenes y las capas, y exporta a imagen, PDF o PowerPoint.
 
 **[Probar Muty Design en el sitio oficial →](https://www.mutyai.com/)**
+
+[![Cambiar el título sin mover los gráficos](../docs/editor.gif)](https://www.mutyai.com/)
 
 Elige cualquiera de estas tres formas independientes de usar Muty Design.
 

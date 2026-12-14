@@ -2,9 +2,13 @@
 
 **English** · [Simplified Chinese](web/locales/documentation/README.zh-CN.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Español](docs/README.es.md) · [Japanese](web/locales/documentation/README.ja.md)
 
+[![MIT](https://img.shields.io/badge/license-MIT-24292f)](LICENSE) [![Release](https://img.shields.io/github/v/release/mutyai/muty-design?color=e92c56)](https://github.com/mutyai/muty-design/releases/latest)
+
 Turn an idea, a few photos, or your own copy into an editable social post, visual guide, or slide deck. Let AI draft the outline and design the pages, pick a template, or start with a blank canvas. Edit text, images, and layouts layer by layer, then export images, PDF, or PowerPoint.
 
 **[Try Muty Design in your browser →](https://www.mutyai.com/)**
+
+[![Editing a poster headline without moving the artwork](docs/editor.gif)](https://www.mutyai.com/)
 
 Choose any of these three independent ways to use Muty Design.
 

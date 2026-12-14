@@ -2,9 +2,13 @@
 
 [English](../../../README.md) · **简体中文** · [Français](../../../docs/README.fr.md) · [Deutsch](../../../docs/README.de.md) · [Español](../../../docs/README.es.md) · [日本語](README.ja.md)
 
+[![MIT](https://img.shields.io/badge/license-MIT-24292f)](../../../LICENSE) [![Release](https://img.shields.io/github/v/release/mutyai/muty-design?color=e92c56)](https://github.com/mutyai/muty-design/releases/latest)
+
 把一个想法、几张照片或一段现成文案，做成可编辑的社媒图文、视觉指南或演示文稿。可以让 AI 写大纲、做排版，也可以选用模板或从空白画布开始。文字、图片和版式都能按图层编辑，完成后可导出图片、PDF 或 PowerPoint。
 
 **[打开 Muty Design 官网，开始创作 →](https://www.mutyai.com/)**
+
+[![双击修改海报标题，其他图层保持不变](../../../docs/editor.gif)](https://www.mutyai.com/)
 
 以下是三种独立的使用方式，按需要任选一种。
 

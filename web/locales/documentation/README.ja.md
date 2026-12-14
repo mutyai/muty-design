@@ -2,9 +2,13 @@
 
 [English](../../../README.md) · [简体中文](README.zh-CN.md) · [Français](../../../docs/README.fr.md) · [Deutsch](../../../docs/README.de.md) · [Español](../../../docs/README.es.md) · **日本語**
 
+[![MIT](https://img.shields.io/badge/license-MIT-24292f)](../../../LICENSE) [![Release](https://img.shields.io/github/v/release/mutyai/muty-design?color=e92c56)](https://github.com/mutyai/muty-design/releases/latest)
+
 アイデアや写真、手元の文章から、編集できる SNS 投稿、ビジュアルガイド、プレゼン資料を作成できます。AI で構成案とレイアウトを作るほか、テンプレートや空白のキャンバスからも始められます。テキスト、画像、レイヤーを調整し、画像・PDF・PowerPoint に書き出せます。
 
 **[公式サイトで Muty Design を試す →](https://www.mutyai.com/)**
+
+[![ポスターの見出しだけを編集し、他のレイヤーはそのまま保持](../../../docs/editor.gif)](https://www.mutyai.com/)
 
 Muty Design は次の 3 つの方法から選んで使えます。
 
