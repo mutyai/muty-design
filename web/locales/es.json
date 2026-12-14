@@ -1,4 +1,11 @@
 {
+  "share_work": "Compartir diseño",
+  "share_notice": "Cualquier persona con el enlace puede ver y copiar esta versión con las imágenes sin recortar. Comparte solo contenido autorizado. Las copias existentes se conservarán.",
+  "share_stop": "Dejar de compartir",
+  "share_publish_link": "Crear enlace",
+  "share_copy_link": "Copiar enlace",
+  "share_make_copy": "Crear copia",
+  "share_confirm": "¿Guardar una copia editable sin cambiar el original?",
   "restyled_reference_mismatch": "La vista previa no coincide con la plantilla. Vuelve a intentarlo.",
   "codex_model_unavailable": "El modelo configurado y el predeterminado de Codex no están disponibles. Elige un modelo compatible con tu cuenta y vuelve a intentarlo.",
   "completed_page_count": "{count} de {total} páginas completadas",

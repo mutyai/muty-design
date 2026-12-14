@@ -56,7 +56,7 @@ export const workspaceSeoHead = seoHead(workspaceSeo) + '\n  ' + jsonLd({
   description: workspaceSeo.description,
 });
 
-function pageHtml(key, locale, page) {
+function pageHtml(key, locale, page, galleryEnabled=false) {
   const labels = locales[locale];
   const en = locale === 'en';
   const url = fullUrl(key, locale);
@@ -100,7 +100,7 @@ function pageHtml(key, locale, page) {
         <p>${escapeHtml(page.lead)}</p>
         <div class="hero-actions">
           <a class="primary" href="/">${labels.open}<span aria-hidden="true"> →</span></a>
-          <a class="secondary" href="/?view=templates&amp;tab=recommended">${labels.templates}</a>
+          <a class="secondary" href="${galleryEnabled?'/design/templates':'/?view=templates&amp;tab=recommended'}">${labels.templates}</a>
         </div>
       </div>
       <figure class="carousel" aria-label="${labels.visualAlt}">
@@ -150,13 +150,16 @@ function channelSection(labels, en) {
 export async function buildPublicDesign(output) {
   const assets = join(output, 'product-assets');
   await mkdir(assets, {recursive:true});
-  const urls = [workbenchUrl];
+  const {library,catalogBase}=await import('../backend.js');
+  const {buildGallery}=await import('./gallery.mjs');
+  const urls = [workbenchUrl,...await buildGallery(output,(await library.metadata()).templates,catalogBase)];
+  const galleryEnabled=urls.length>1;
   for (const [key, content] of Object.entries(pages)) {
     for (const [locale, page] of Object.entries(content)) {
       const relative = publicPath(key, locale);
       const file = join(output, relative.slice(1) + '.html');
       await mkdir(dirname(file), {recursive:true});
-      await writeFile(file, pageHtml(key, locale, page));
+      await writeFile(file, pageHtml(key, locale, page, galleryEnabled));
       urls.push(fullUrl(key, locale));
     }
   }

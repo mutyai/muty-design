@@ -86,7 +86,9 @@ export function createCloudServer(){
       url.search=query===-1?'':req.url.slice(query);
       const route=url.pathname.replace(/^\/design(?=\/|$)/,'')||'/';
       if(route==='/healthz' && req.method==='GET'){res.writeHead(200,{'Content-Type':'text/plain'}).end('ok');return;}
-      const handler=handlers.get(route);
+      const share=route.match(/^\/share\/([a-f0-9-]{36})$/);
+      if(share)url.searchParams.set('share',share[1]);
+      const handler=share?remote.fetch:handlers.get(route);
       if(!handler){
         if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
         await staticFile(url,route,res,req.method==='GET');

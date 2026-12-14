@@ -1,4 +1,11 @@
 {
+  "share_work": "Design teilen",
+  "share_notice": "Alle mit dem Link können diese Version samt unbeschnittenen Bildern ansehen und kopieren. Nur freigegebene Inhalte teilen. Bestehende Kopien bleiben erhalten.",
+  "share_stop": "Freigabe beenden",
+  "share_publish_link": "Link erstellen",
+  "share_copy_link": "Link kopieren",
+  "share_make_copy": "Kopie erstellen",
+  "share_confirm": "Eine bearbeitbare Kopie speichern? Das Original bleibt unverändert.",
   "restyled_reference_mismatch": "Die Vorschau entspricht nicht der Vorlage. Bitte erneut versuchen.",
   "codex_model_unavailable": "Das konfigurierte Modell und das Codex-Standardmodell sind nicht verfügbar. Wähle ein unterstütztes Modell und versuche es erneut.",
   "completed_page_count": "{count} von {total} Seiten fertig",

@@ -1,4 +1,11 @@
 {
+  "share_work": "Partager la création",
+  "share_notice": "Toute personne ayant le lien peut voir et copier cette version avec les images non recadrées. Vérifiez les droits de diffusion. Les copies existantes resteront après révocation.",
+  "share_stop": "Révoquer",
+  "share_publish_link": "Créer un lien",
+  "share_copy_link": "Copier le lien",
+  "share_make_copy": "Créer une copie",
+  "share_confirm": "Enregistrer une copie modifiable sans changer l’original ?",
   "restyled_reference_mismatch": "L’aperçu ne correspond pas au modèle. Réessayez.",
   "codex_model_unavailable": "Le modèle configuré et le modèle par défaut de Codex sont indisponibles. Sélectionnez un modèle compatible avec votre compte et réessayez.",
   "completed_page_count": "{count} pages terminées sur {total}",

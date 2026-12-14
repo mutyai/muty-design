@@ -144,12 +144,12 @@ export async function signedBlob(user, id, operation, restrictions = {}) {
   }
 }
 
-export async function storeWorkflowPhoto(user,bytes){
+export async function storeWorkflowPhoto(user,bytes,contentType='image/jpeg'){
   const id=createHash('sha256').update(bytes).digest('hex');
   const {reserveBlob}=await import('./entitlements.js');
   unwrap(await user.client.from('muty_image_edit_assets').upsert({asset_id:id,image_edit:false},{onConflict:'owner_id,asset_id',ignoreDuplicates:true}));
   await reserveBlob(user.id,id,bytes.length);
-  await (await objectStorage()).put(blobPath(user,id),bytes,{contentType:'image/jpeg'});
+  await (await objectStorage()).put(blobPath(user,id),bytes,{contentType});
   return {kind:'source',sourceId:id,imageIndex:0};
 }
 

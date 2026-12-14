@@ -907,7 +907,7 @@ window.addEventListener('pagehide',()=>{if(isLocal&&state.activeVoiceId)fetch('/
 document.addEventListener('click',event=>{for(const hint of document.querySelectorAll('.local-storage-hint[open]'))if(!hint.contains(event.target))hint.removeAttribute('open');});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')for(const hint of document.querySelectorAll('.local-storage-hint[open]'))hint.removeAttribute('open');});
 function localStorageHint(){if(window.mutyRemote)return "";return `<details class="local-storage-hint"><summary title="${studioHtml("view_storage_location")}">${sidebarIcon('works')}<span>${studioHtml("stored_locally")}</span></summary><div><strong>${studioHtml("your_projects_and_personal_templates_are_stored_on")}</strong><p>${studioHtml("to_back_up_or_move_your_projects_copy")}</p><button id="open-local-storage" class="open-local-storage">${studioHtml("open_folder_2")}</button></div></details>`;}
-function worksScreen(){return `<section class="works-workspace"><header class="workspace-heading"><div><div class="workspace-title-storage"><h1>${studioHtml("my_projects")}</h1>${localStorageHint()}</div></div><div class="works-tools">${searchField(`<input id="works-query" type="search" placeholder="${studioHtml("search_projects")}" aria-label="${studioHtml("search_projects")}">`)}<button id="works-manage">${studioHtml("manage_projects_2")}</button></div></header><div class="works-grid">${listedWorks().map(p=>`<article class="work-card" data-work-name="${escape(p.name.toLowerCase())}"><button data-open="${p.id}"><div class="work-cover" ${p.hasDraft?`data-work-preview="${p.id}" data-cover-version="${escape(p.coverVersion||'')}"`:''}><span aria-hidden="true">▤</span></div><strong>${escape(p.name)}</strong><small>${escape((p.updatedAt||'').slice(0,10))} · ${!p.hasDraft?studioHtml("outline_draft"):p.slideCount||p.pageCount?studioHtml((p.slideCount||p.pageCount)===1?"message_1_page":"count_pages",{count:p.slideCount||p.pageCount}):studioHtml("create")}</small></button><details class="project-menu"><summary aria-label="${studioHtml("manage_project_name",{name:p.name})}" title="${studioHtml("project_actions")}">⋯</summary><div><button data-project-rename="${p.id}">${studioHtml("rename")}</button><button data-project-delete="${p.id}">${studioHtml("permanently_delete")}</button></div></details></article>`).join('')||`<p class="hint">${studioHtml("no_projects_yet_start_with_an_idea")}</p>`}</div></section>`;}
+function worksScreen(){return `<section class="works-workspace"><header class="workspace-heading"><div><div class="workspace-title-storage"><h1>${studioHtml("my_projects")}</h1>${localStorageHint()}</div></div><div class="works-tools">${searchField(`<input id="works-query" type="search" placeholder="${studioHtml("search_projects")}" aria-label="${studioHtml("search_projects")}">`)}<button id="works-manage">${studioHtml("manage_projects_2")}</button></div></header><div class="works-grid">${listedWorks().map(p=>`<article class="work-card" data-work-name="${escape(p.name.toLowerCase())}"><button data-open="${p.id}"><div class="work-cover" ${p.hasDraft?`data-work-preview="${p.id}" data-cover-version="${escape(p.coverVersion||'')}"`:''}><span aria-hidden="true">▤</span></div><strong>${escape(p.name)}</strong><small>${escape((p.updatedAt||'').slice(0,10))} · ${!p.hasDraft?studioHtml("outline_draft"):p.slideCount||p.pageCount?studioHtml((p.slideCount||p.pageCount)===1?"message_1_page":"count_pages",{count:p.slideCount||p.pageCount}):studioHtml("create")}</small></button><details class="project-menu"><summary aria-label="${studioHtml("manage_project_name",{name:p.name})}" title="${studioHtml("project_actions")}">⋯</summary><div>${window.mutyRemote?.browserMode&&p.hasDraft?`<button data-share-work="${p.id}">${studioHtml("share_work")}</button>`:''}<button data-project-rename="${p.id}">${studioHtml("rename")}</button><button data-project-delete="${p.id}">${studioHtml("permanently_delete")}</button></div></details></article>`).join('')||`<p class="hint">${studioHtml("no_projects_yet_start_with_an_idea")}</p>`}</div></section>`;}
 function galleryFavoriteIcon(selected){return `<svg width="18" height="18" viewBox="0 0 24 24" fill="${selected?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.2-5.7-3-5.7 3 1.1-6.2L3.2 9.6l6.3-.9Z"/></svg>`;}
 async function deletePersonalTemplate(item){
  const confirmed=await projectActionDialog({
@@ -1843,7 +1843,38 @@ function bindProjectMenuDismissal(){
  document.addEventListener('toggle',event=>{if(event.target.matches?.('.project-menu')&&event.target.open)closeProjectMenus(event.target);},true);
  document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;const menu=document.querySelector('.project-menu[open]');if(menu){event.preventDefault();closeProjectMenus();menu.querySelector('summary')?.focus();}});
 }
+async function shareWork(id){
+  closeProjectMenus();
+  const dialog=document.createElement('dialog');
+  dialog.className='reference-dialog';
+  dialog.style.cssText='width:min(490px,92vw);padding:24px;border-radius:20px';
+  dialog.innerHTML=`<h2>${studioHtml("share_work")}</h2><p style="line-height:1.6">${studioHtml("share_notice")}</p>
+    <input readonly hidden style="width:100%;padding:12px" aria-label="${studioHtml("share_work")}">
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button data-close>${studioHtml("close")}</button>
+    <button data-revoke hidden>${studioHtml("share_stop")}</button><button data-main class="primary" disabled>…</button></div>`;
+  const input=dialog.querySelector('input'),main=dialog.querySelector('[data-main]'),stop=dialog.querySelector('[data-revoke]');
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+  const update=async action=>{
+    stop.disabled=main.disabled=true;main.textContent='…';
+    try{
+      const {url}=await api(action,{id});
+      input.hidden=stop.hidden=!url;input.value=url||'';
+      main.textContent=studioText(url?'share_copy_link':'share_publish_link');
+      if(url)input.select();
+    }catch(e){dialog.close();toast(e.message);}
+    finally{stop.disabled=main.disabled=false;}
+  };
+  stop.onclick=()=>update('share_revoke');
+  main.onclick=async()=>{
+    if(!input.value)return update('share_publish');
+    input.select();
+    try{await navigator.clipboard.writeText(input.value);main.textContent=studioText('copy_copied_to_clipboard');}catch{input.focus();input.select();}
+  };
+  await update('share_status');
+}
 function bindProjectNavigation() {
+  document.querySelectorAll('[data-share-work]').forEach(b=>b.onclick=()=>shareWork(b.dataset.shareWork));
   bindProjectMenuDismissal();
   on('manage-projects','click',()=>openProjectManager().catch(e=>toast(e.message)));
   document.querySelectorAll('[data-project-rename]').forEach(b=>b.onclick=()=>renameManagedProject(b.dataset.projectRename).catch(e=>toast(e.message)));
@@ -2354,12 +2385,27 @@ async function boot() {
     if(!state.init||!Array.isArray(state.init.projects))throw Error(studioText("the_project_list_is_incomplete_reopen_the_studio"));
     state.init.projects=state.init.projects.filter(p=>p?.id&&typeof p.name==='string');
     const query=new URLSearchParams(location.search);
+    const initialTemplate=query.get('template'),remixToken=hash.get('remix');
     const requested=query.has('work')||query.has('task')||query.has('new')?{workId:query.get('work')||undefined,taskId:query.get('task')||undefined,step:query.get('step')||'auto',newWork:query.get('new')==='1'}:null;
     const earlyInput=root.querySelector('#home-first-paint textarea');
     if(earlyInput?.dataset.composing)await new Promise(done=>earlyInput.addEventListener('compositionend',done,{once:true}));
     if(window.mutyRemote?.browserMode&&['works','templates','settings'].includes(query.get('view')))await restoreWorkspaceUrl(query);
     else await applyStudioEntry(pendingStudioEntry||cardHost?.entry||requested||{});
     if(window.mutyRemote?.browserMode&&!requested&&!query.has('view')){
+      if(/^cloud-tpl-[a-f0-9-]{36}$/.test(initialTemplate||'')){
+        try{
+          const guest=await api('guest_new',{templateId:initialTemplate});
+          await applyStudioEntry({workId:guest.id,step:'canvas'});
+        }catch(e){toast(e.message);}
+      }else if(/^[a-f0-9-]{36}$/.test(remixToken||'')){
+        const ok=await projectActionDialog({title:studioText('share_make_copy'),message:studioText('share_confirm'),confirmLabel:studioText('share_make_copy')});
+        if(ok)try{
+          const p=await api('share_copy',{token:remixToken});
+          history.replaceState(null,'','/?work='+p.id+'&step=canvas');
+          await applyStudioEntry({workId:p.id,step:'canvas'});
+          await refreshList();
+        }catch(e){toast(e.message);}
+      }
       try{
         const restored=JSON.parse(sessionStorage.getItem(aiSetupDraftKey));
         sessionStorage.removeItem(aiSetupDraftKey);

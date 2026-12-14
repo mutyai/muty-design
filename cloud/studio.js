@@ -606,8 +606,16 @@ export async function studioAction(user,action,a={}){
     case 'get':return visible(await load(user,a.id));
     case 'studio_progress':return {projectId:a.id,pages:[]};
     case 'creation_new':return make(user);
+    case 'share_publish':case 'share_status':case 'share_revoke':
+      return (await import('./sharing.js')).manageShare(user,action,a,load);
+    case 'share_copy':
     case 'template_create_work':{
-      const {name,draft}=await templateDesign(user,a.templateId);
+      let name,draft;
+      if(action==='share_copy'){
+        const snapshot=await (await import('./sharing.js')).remix(user,a.token);
+        name=snapshot.title;
+        draft=fallbackDraft(snapshot);
+      }else ({name,draft}=await templateDesign(user,a.templateId));
       const document={pages:draft.slides.map(s=>validateCanvas(s.canvas)),caption:draft.body,tags:draft.tags};
       if(Buffer.byteLength(JSON.stringify(document))>3000000)fail('This design exceeds the 3 MB document limit.');
       const copy={...draft,slides:draft.slides.map(({canvas,...s})=>s)};
@@ -738,6 +746,7 @@ export async function studioAction(user,action,a={}){
     }
     case 'project_delete':{
       if(a.confirmPermanent!==true)fail('Confirm deletion first.');
+      await (await import('./sharing.js')).manageShare(user,'share_revoke',a,load);
       return deletePersonalStorage(user,'work',workId.parse(a.id));
     }
     case 'personal_assets_list':case 'personal_asset_preview':{

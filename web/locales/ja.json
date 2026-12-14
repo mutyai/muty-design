@@ -1,4 +1,11 @@
 {
+  "share_work": "作品を共有",
+  "share_notice": "リンクを知っている人は切り抜き前の画像を含めて閲覧・複製できます。再配布可能な素材のみ共有してください。共有停止後も既存のコピーは残ります。",
+  "share_stop": "共有を停止",
+  "share_publish_link": "リンクを作成",
+  "share_copy_link": "リンクをコピー",
+  "share_make_copy": "コピーを作成",
+  "share_confirm": "編集可能なコピーを保存しますか？原本は変更されません。",
   "restyled_reference_mismatch": "プレビューがテンプレートと一致しません。もう一度お試しください。",
   "codex_model_unavailable": "設定したモデルと Codex の既定のモデルは利用できません。アカウントで利用可能なモデルを選択して再試行してください。",
   "completed_page_count": "{total} ページ中 {count} ページ完了",

@@ -77,6 +77,8 @@ export async function deletePersonalStorage(user, kind, id) {
     row => assetIds(row.value, referenced));
   await scan(() => owned(library).select('key,value').eq('owner_id', user.id).like('key','image-history:%'), 'key',
     row=>{if(Date.parse(row.value?.expiresAt)>Date.now())assetIds(row.value.assetIds,referenced);});
+  await scan(() => owned(library).select('key,value').eq('owner_id', user.id).like('key','share:%'), 'key',
+    row => assetIds(row.value, referenced));
   const paths = [...candidates].filter(asset => !referenced.has(asset)).map(asset => 'users/' + user.id + '/' + asset);
   for (let index = 0; index < paths.length; index += 100) {
     const batch=paths.slice(index,index+100);

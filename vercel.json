@@ -6,6 +6,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/design/share/:token",
+      "destination": "/api/remote?share=:token"
+    },
+    {
       "source": "/blob-upload",
       "has": [
         {

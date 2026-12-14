@@ -1,4 +1,11 @@
 {
+  "share_work": "Share design",
+  "share_notice": "Anyone with the link can view and copy this snapshot, including full images and cropped areas. Only share content you may redistribute. Revoking the link cannot remove existing copies.",
+  "share_stop": "Stop sharing",
+  "share_publish_link": "Create link",
+  "share_copy_link": "Copy link",
+  "share_make_copy": "Make a copy",
+  "share_confirm": "Save an editable copy to your workspace? The original stays unchanged.",
   "codex_model_unavailable": "The configured and default Codex models are unavailable. Select a model supported by your account and retry.",
   "checking_muty_connector": "Checking Muty Connector…",
   "couldn_t_reach_muty_connector": "Couldn’t reach Muty Connector",

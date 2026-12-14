@@ -7,6 +7,11 @@ export default {
   async fetch(request) {
     try {
       if (request.method === 'GET') {
+        const token=new URL(request.url).searchParams.get('share');
+        if(token!==null){
+          try{return await (await import('../cloud/sharing.js')).sharedPage(token);}
+          catch{return new Response('This share is unavailable.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});}
+        }
         const config = publicConfig();
         if (!config.key) return Response.json(
           {error:'This deployment is awaiting its Supabase configuration.',code:'AUTH_NOT_CONFIGURED',features:deploymentFeatures()},
