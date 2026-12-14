@@ -114,6 +114,9 @@ test('visitor renders only nearby pages and reuses session previews',async t=>{
    return path?route.fulfill({path,contentType:'text/javascript'}):route.abort();
  });
  await page.goto('https://example.org/');
+ const placeholder=page.locator('figure').last();
+ assert.equal(await placeholder.locator('img').evaluate(el=>getComputedStyle(el).opacity),'0');
+ assert.ok(await placeholder.getByText('Loading…').isVisible());
  const rendered=page.locator('figure img[src^="data:image/webp"]');
  await rendered.first().waitFor({timeout:6000});
  assert.ok(requests.includes('0')&&!requests.includes('3'));

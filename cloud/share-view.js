@@ -50,12 +50,19 @@ function pump(){
     observer.unobserve(frame);
     running++;
     const retry=frame.querySelector('button');
+    frame.removeAttribute('data-error');
+    frame.querySelector('small').textContent='Loading…';
     retry.hidden=true;
-    preview(Number(frame.dataset.page)).then(url=>{
+    preview(Number(frame.dataset.page)).then(async url=>{
+      const next=new Image();
+      next.src=url;
+      await next.decode();
       frame.querySelector('img').src=url;
       frame.querySelector('span').remove();
     }).catch(()=>{
-      frame.querySelector('span').textContent='Preview unavailable';
+      frame.dataset.error='true';
+      try{sessionStorage.removeItem('muty-preview-v1:'+token+':'+frame.dataset.page);}catch{}
+      frame.querySelector('small').textContent='Preview unavailable';
       retry.hidden=false;
       retry.onclick=()=>{queue.add(frame);pump();};
     }).finally(()=>{running--;pump();});

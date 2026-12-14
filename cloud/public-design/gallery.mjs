@@ -15,9 +15,26 @@ ${url?`<link rel="canonical" href="${esc(url)}"><meta property="og:url" content=
 const frames=(images,title)=>'<main>'+images.map((src,i)=>`<figure><img ${i?'loading="lazy"':''} src="${esc(src)}" alt="${esc(title)} · ${i+1}"><figcaption>${i+1} / ${images.length}</figcaption></figure>`).join('')+'</main>';
 function deferredFrames(pages,title,token,cover){
   const data=JSON.stringify({pages,token}).replaceAll('<','\\u003c');
-  return `<main>${pages.map((page,i)=>`<figure data-page="${i}">
-    <img ${!i&&cover?'src="'+esc(cover)+'"':''} style="aspect-ratio:${Number(page.width)}/${Number(page.height)};background:#eee;object-fit:contain" alt="${esc(title)} · ${i+1}">
-    <figcaption>${i+1} / ${pages.length} <span>Loading…</span> <button hidden>Retry</button></figcaption>
+  return `<style>
+.preview-slot{position:relative;overflow:hidden;border-radius:14px;margin-bottom:12px;background:#f2eeef;box-shadow:0 6px 22px #37212a12}
+.preview-slot img{position:absolute;inset:0;height:100%;object-fit:contain;margin:0;opacity:0;transition:opacity .24s ease}
+.preview-slot img[src]{opacity:1}
+.preview-slot:not(:has(img[src])):before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 32%,#ffffffad 50%,transparent 68%) 100% 0/300% 100%;animation:sweep 2s ease-in-out infinite}
+.preview-slot span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:#75656c;font-size:14px}
+.preview-slot span:before{content:"";width:24px;height:24px;border-radius:50%;border:3px solid #e6d9dd;border-top-color:#db2458;animation:spin .9s linear infinite}
+.preview-slot img[src]+span{visibility:hidden}
+[data-error] .preview-slot:before,[data-error] span:before{display:none}
+[data-error] span{visibility:visible!important;background:#fff9}
+.preview-slot button{background:white;border:1px solid #e5ced6;border-radius:20px;padding:7px 18px;color:#ae1644;cursor:pointer}
+@keyframes sweep{to{background-position:0 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.preview-slot:before,.preview-slot span:before{animation:none!important}.preview-slot img{transition:none}}
+</style><main>${pages.map((page,i)=>`<figure data-page="${i}">
+    <div class="preview-slot" style="aspect-ratio:${Number(page.width)}/${Number(page.height)}">
+      <img ${!i&&cover?'src="'+esc(cover)+'"':''} alt="${esc(title)} · ${i+1}">
+      <span role="status"><small>Loading…</small><button hidden>Retry</button></span>
+    </div>
+    <figcaption>${i+1} / ${pages.length}</figcaption>
   </figure>`).join('')}</main>
   <script type="application/json" id="snapshot">${data}</script>
   <script src="/design/fabric.js" defer></script><script type="module" src="/design/share-view.js"></script>`;
