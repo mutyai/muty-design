@@ -32,8 +32,62 @@ export async function buildGallery(output,templates,catalogBase){
     const images=t.variants.map(v=>new URL(v.thumbnail.path,catalogBase).href);
     items.push({name,images,id:t.id,credit:t.description,url:workbenchOrigin+base+'/'+slug,slug});
   }
-  items.splice(48);
-  items.sort((a,b)=>a.slug.localeCompare(b.slug));
+  const featured=new Set([
+    "announcement-story-with-blob",
+    "assembly-manual-page",
+    "atomic-home-exhibition",
+    "big-number-story",
+    "block-party-flyer",
+    "boxed-info-flyer",
+    "ceramics-fair-poster",
+    "checker-warp-poster",
+    "city-arches-poster",
+    "coordinates-announcement",
+    "dissolving-block",
+    "exhibition-poster-big-lowercase",
+    "exhibition-poster-red-disc",
+    "exhibition-poster-with-photos",
+    "fashion-house-poster-giant-letter",
+    "flower-market-printed-poppies",
+    "flower-share-cut-paper-blooms",
+    "funding-announcement",
+    "grumpy-mascot-product-poster",
+    "hand-lettered-cover",
+    "herbarium-exhibition-blue-ink",
+    "horizon-story-first-light",
+    "invoice-tight-grid",
+    "marked-up-manifesto",
+    "menu-in-colour-cards",
+    "mist-and-hills-poster",
+    "open-mic-with-red-loop",
+    "open-roles-post",
+    "orb-flyer",
+    "paper-layers-portrait",
+    "playground-club-poster",
+    "practice-poster-ink-circle",
+    "price-list-on-a-receipt",
+    "run-club-poster",
+    "seaside-travel-poster",
+    "seed-library-torn-paper-collage",
+    "sliced-portrait-cover",
+    "smiley-flyer",
+    "spec-sheet",
+    "specimen-label-card",
+    "stepped-blocks-poster",
+    "sun-and-blocks-poster",
+    "symposium-flyer-gradient-blocks",
+    "twin-birthday-post",
+    "welcome-a-new-hire",
+    "window-portrait-poster",
+    "wine-fair-poster-cut-paper-grapes",
+    "workshop-flyer-hands-in-clay",
+    "video-thumbnail",
+    "sketchbook-pitch-deck",
+    "startup-pitch-deck",
+    "quarterly-review-deck"
+]);
+  items.sort((a,b)=>Number(featured.has(b.slug))-Number(featured.has(a.slug))||a.slug.localeCompare(b.slug));
+  items.splice(52);
   if(!items.length)return [];
   await mkdir(dir,{recursive:true});
   const cards=list=>'<section>'+list.map(t=>`<a href="${esc(t.url)}"><img loading="lazy" alt="${esc(t.name)}" src="${esc(t.images[0])}">${esc(t.name)}<br><small>${t.images.length} ${t.images.length===1?'page':'pages'}</small></a>`).join('')+'</section>';

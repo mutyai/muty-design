@@ -10,6 +10,10 @@
       "destination": "/api/remote?share=:token"
     },
     {
+      "source": "/share/:token",
+      "destination": "/api/remote?share=:token"
+    },
+    {
       "source": "/blob-upload",
       "has": [
         {
