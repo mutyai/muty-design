@@ -147,7 +147,10 @@ export async function signedBlob(user, id, operation, restrictions = {}) {
 export async function storeWorkflowPhoto(user,bytes,contentType='image/jpeg'){
   const id=createHash('sha256').update(bytes).digest('hex');
   const {reserveBlob}=await import('./entitlements.js');
-  unwrap(await user.client.from('muty_image_edit_assets').upsert({asset_id:id,image_edit:false},{onConflict:'owner_id,asset_id',ignoreDuplicates:true}));
+  // The user can insert only. A conflict target would also require SELECT on owner_id.
+  const registration=await user.client.from('muty_image_edit_assets').insert({asset_id:id,image_edit:false});
+  // The only unique constraint is the owner's content hash.
+  if(registration.error?.code!=='23505')unwrap(registration);
   await reserveBlob(user.id,id,bytes.length);
   await (await objectStorage()).put(blobPath(user,id),bytes,{contentType});
   return {kind:'source',sourceId:id,imageIndex:0};
