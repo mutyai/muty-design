@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {workbenchOrigin} from '../public-address.js';
 const base='/design/templates';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-function layout(title,description,body,url,image,schema){
+function layout(title,description,body,url,image,schema,browseUrl='/?view=templates&tab=recommended'){
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="256x256" href="/design/muty-logo.png">
 <title>${esc(title)} · Muty Design</title><meta name="description" content="${esc(description)}">
@@ -11,7 +11,7 @@ ${url?`<link rel="canonical" href="${esc(url)}"><meta property="og:url" content=
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(image)}"><script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org',...schema}).replaceAll('<','\\u003c')}</script>`:'<meta name="robots" content="noindex,nofollow">'}
 <style>*{box-sizing:border-box}body{margin:auto;padding:0 5vw 72px;max-width:1340px;background:#faf8f6;color:#251d24;font:16px/1.5 system-ui}nav,header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}nav{padding:24px 0;border-bottom:1px solid #ded9d5}nav a:first-child{font-size:21px;color:#cf174a}a{color:inherit;text-decoration:none;font-weight:650}a:hover{text-decoration:underline}header{margin:44px 0 28px}h1{font-size:clamp(30px,5vw,62px);letter-spacing:-.045em;line-height:1.08;margin:0;overflow-wrap:anywhere}header div{max-width:100%}p,small{color:#675e67}p{max-width:65ch}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,246px),1fr));gap:32px 20px}img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px #37212a12;margin-bottom:12px}section img{aspect-ratio:3/4;object-fit:contain;background:white}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}figure{margin:0 auto;width:100%;max-width:660px}figcaption{text-align:center;color:#675e67}.cta{background:#ce1246;color:white;border-radius:32px;padding:14px 24px}h2{margin-top:60px}</style><script defer src="/design/public-language.js"></script></head>
-<body><nav><a href="/">Muty Design</a><a href="${base}" data-copy="browse_templates">Browse templates</a></nav>${body}</body></html>`;
+<body><nav><a href="/">Muty Design</a><a href="${esc(browseUrl)}" data-copy="browse_templates">Browse templates</a></nav>${body}</body></html>`;
 }
 const frames=(images,title)=>'<main>'+images.map((src,i)=>`<figure><img ${i?'loading="lazy"':''} src="${esc(src)}" alt="${esc(title)} · ${i+1}"><figcaption>${i+1} / ${images.length}</figcaption></figure>`).join('')+'</main>';
 function deferredFrames(pages,title,token,cover){
@@ -124,7 +124,7 @@ export async function buildGallery(output,templates,catalogBase){
     const title='Editable design templates'+(i?' · '+page:'');
     const desc='Browse social posts, posters and slide decks. Open a template and edit text, images and layout in your browser.';
     const links=`<nav>${i?`<a href="${base}${i===24?'':'/page-'+(page-1)}">← <span data-copy="public_prev">Previous</span></a>`:''}<span>${page} / ${Math.ceil(items.length/24)}</span>${i+24<items.length?`<a href="${base}/page-${page+1}"><span data-copy="public_next">Next</span> →</a>`:''}</nav>`;
-    await writeFile((i?join(dir,'page-'+page):dir)+'.html',layout(title,desc,`<header><div><h1><span data-copy="public_gallery">Editable design templates</span>${i?' · '+page:''}</h1><p data-copy="public_intro">${desc}</p></div></header>${cards(list)}${links}`,url,list[0].images[0],{'@type':'ItemList',itemListElement:list.map((t,j)=>({'@type':'ListItem',position:j+1,url:t.url,name:t.name}))}));
+    await writeFile((i?join(dir,'page-'+page):dir)+'.html',layout(title,desc,`<header><div><h1><span data-copy="public_gallery">Editable design templates</span>${i?' · '+page:''}</h1><p data-copy="public_intro">${desc}</p></div></header>${cards(list)}${links}`,url,list[0].images[0],{'@type':'ItemList',itemListElement:list.map((t,j)=>({'@type':'ListItem',position:j+1,url:t.url,name:t.name}))},base));
     urls.push(url);
   }
   for(const t of items){
