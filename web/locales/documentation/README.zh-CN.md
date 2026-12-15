@@ -52,6 +52,8 @@ codex plugin add muty-design@muty-design
 
 新建 Codex 对话，登录 Muty Design 并批准连接。官网也可以打开同一账号下的云端作品。
 
+如果 Codex 提示尚未登录，请在当前使用的 Codex 应用内打开 Muty Design 并重新连接。终端可能使用另一套凭据存储。插件会自动注册 `muty_design`，无需手动添加同名 MCP 服务。重新连接不会改动本地作品。
+
 ### macOS 客户端插件
 
 使用 Node.js 22.24.0 或以上版本安装客户端依赖。使用 AI 功能前先登录 Codex CLI。作品和个人模板保存在 Mac 上。

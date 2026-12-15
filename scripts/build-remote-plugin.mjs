@@ -9,8 +9,8 @@ const manifest = JSON.parse(await fs.readFile(path.join(source, 'plugin.json'), 
 const mcp = JSON.parse(await fs.readFile(path.join(source, 'mcp.json'), 'utf8'));
 const presentation = manifest.extensions['com.openai'].interface;
 const server = mcp.mcpServers.muty_design;
-if (server.type !== 'streamable-http' || new URL(server.url).protocol !== 'https:' || server.command || server.headers) {
-  throw new Error('The public plugin must reference an HTTPS MCP endpoint.');
+if (server.type !== 'streamable-http' || new URL(server.url).protocol !== 'https:' || Object.keys(server).some(key => !['type','url'].includes(key))) {
+  throw new Error('Use only type and HTTPS url for Codex. OAuth is discovered from the MCP endpoint.');
 }
 
 const files = ['plugin.json', 'mcp.json', presentation.logo.slice(2), 'skills/design-with-muty/SKILL.md'];

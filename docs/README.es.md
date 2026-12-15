@@ -52,6 +52,8 @@ codex plugin add muty-design@muty-design
 
 Abre una conversación nueva en Codex e inicia sesión en Muty Design. También puedes abrir tus diseños en la nube desde el sitio web con la misma cuenta.
 
+Si Codex indica que no has iniciado sesión, abre Muty Design en la misma aplicación de Codex y vuelve a conectarte. La terminal puede guardar las credenciales por separado. El complemento registra `muty_design` automáticamente. No hace falta añadir otro servidor MCP. Tus diseños locales se conservan.
+
 ### Complemento local para macOS
 
 Usa Node.js 22.24.0 o posterior. Inicia sesión en la CLI de Codex para usar IA. Los diseños y las plantillas personales se guardan en tu Mac.

@@ -52,6 +52,8 @@ codex plugin add muty-design@muty-design
 
 Start a new Codex chat, sign in to Muty Design, and approve the connection. Your cloud designs are also available on the website under the same account.
 
+If Codex says you are not signed in, open Muty Design in the same Codex app and reconnect there. A terminal login may use a separate credential store. The plugin registers `muty_design` automatically. No manual MCP entry is needed. Reconnecting leaves your local designs untouched.
+
 ### Local plugin for macOS
 
 Use Node.js 22.24.0 or later to install the local plugin’s dependencies. Sign in to the Codex CLI before using AI features. Your designs and personal templates are saved on your Mac.

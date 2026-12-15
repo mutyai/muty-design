@@ -52,6 +52,8 @@ codex plugin add muty-design@muty-design
 
 Connectez-vous à Muty Design et autorisez la connexion dans une nouvelle conversation Codex. Retrouvez également vos créations cloud sur le site en utilisant le même compte.
 
+Si Codex vous indique que vous êtes déconnecté, ouvrez Muty Design dans la même application Codex et reconnectez-vous. Le terminal peut stocker les identifiants séparément. Le module enregistre automatiquement `muty_design`. Aucun ajout manuel de serveur MCP n’est nécessaire. Vos créations locales restent intactes.
+
 ### Extension locale pour macOS
 
 Utilisez Node.js 22.24.0 ou ultérieur. Connectez-vous à la CLI Codex pour l’IA. Les créations et les modèles personnels sont enregistrés sur votre Mac.
