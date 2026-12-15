@@ -105,7 +105,7 @@ test('cloud result previews finished pages and opens a connected editor only aft
         testState.calls.push(action==='studio'?payload.action:action);
         if(payload?.action==='init')assert.equal(payload.args.deferProjects,true);
         if(payload?.action==='studio_open'&&payload.args.workId)assert.equal(payload.args.includeProject,true);
-        if(action==='membership')return {content:[],_meta:{data:{plan:'ai',credits:100,remaining:80,used_bytes:1000,storage_limit:1000000}}};
+        if(action==='membership')return {content:[],_meta:{data:{plan:'pro',credits:100,remaining:80,used_bytes:1000,storage_limit:1000000}}};
         if(action==='account_profile'){
           connectedUser.user_metadata.display_name=payload.name;
           return {content:[],_meta:{data:connectedUser}};

@@ -121,7 +121,7 @@ export function clearProviderKeys(){
   write('sessionStorage',secretKey,null);
 }
 export function mutyPlatformAvailable(member=window.mutyMembership?.current?.()){
-  return window.mutyMembership?.hostedAIEnabled!==false && (member?.plan==='creator'||member?.plan==='ai');
+  return window.mutyMembership?.hostedAIEnabled!==false && (member?.plan==='plus'||member?.plan==='pro');
 }
 
 export function browserModelOptions(){

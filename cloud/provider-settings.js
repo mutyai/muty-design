@@ -461,7 +461,7 @@ export function mountProviderSettings(container,{focusModel=false,initialProvide
     try{
       const member=service.signedIn()?await service.summary():null;
       if(!pane.contains(note)||!mutyPlatformAvailable(member))return;
-      title.textContent=t("included_with_plan",{plan:member.plan==='ai'?'Pro':'Plus'});
+      title.textContent=t("included_with_plan",{plan:member.plan==='pro'?'Pro':'Plus'});
       detail.textContent=t("select_muty_ai_in_the_workspace_to_get");
       pane.querySelector('dl').hidden=false;
       link.hidden=true;

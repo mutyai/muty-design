@@ -14,7 +14,7 @@ export async function generateForMember(user,payload,signal){
   const model=process.env[modelKey];
   if(!model)throw new CloudError(503,'Platform AI is not configured.');
   const db=usageDB();
-  const hold=await db.rpc('muty_take_credits',{uid:user.id,rid:requestId,amount:100});
+  const hold=await db.rpc('muty_reserve_ai',{uid:user.id,rid:requestId,request_kind:kind,requested:model});
   if(hold.error?.code==='23505')throw new CloudError(409,'This generation request was already submitted.');
   if(hold.error?.message==='AI credit limit reached')throw new CloudError(402,'Insufficient Muty AI credits. Choose a paid plan or switch to your own AI.');
   unwrap(hold);
@@ -35,6 +35,25 @@ export async function generateForMember(user,payload,signal){
       throw new CloudError(502,'The platform AI provider could not complete this request.');
     }
     const result=await res.json();
+    const complete=async output=>{
+      // Accounting metadata should never turn delivered content into a failed request.
+      const usage=result.usage||{};
+      const tokens=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+      const input=tokens(usage.prompt_tokens??usage.input_tokens);
+      const generated=tokens(usage.completion_tokens??usage.output_tokens);
+      const row={
+        model:typeof result.model==='string'?result.model:null,
+        provider_request_id:typeof result.id==='string'?result.id:null,
+        prompt_tokens:input,completion_tokens:generated,
+        total_tokens:tokens(usage.total_tokens)??(input!=null&&generated!=null?input+generated:null),
+        cost_usd:Number.isFinite(usage.cost)&&usage.cost>=0?usage.cost:null,
+        completed_at:new Date().toISOString(),
+      };
+      try{
+        unwrap(await db.from('muty_ai_usage').update(row).eq('request_id',requestId).eq('owner_id',user.id));
+      }catch{console.warn('AI usage metadata unavailable',{requestId});}
+      return output;
+    };
     if(image){
       const {b64_json,media_type='image/png'}=result.data?.[0]||{};
       if(typeof b64_json!=='string'||!b64_json||!['image/png','image/jpeg','image/webp'].includes(media_type))
@@ -45,13 +64,13 @@ export async function generateForMember(user,payload,signal){
         const bytes=await sharp(Buffer.from(url.slice(url.indexOf(',')+1),'base64')).resize({width:2048,height:2048,fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();
         url='data:image/webp;base64,'+bytes.toString('base64');
       }
-      return {image:url};
+      return complete({image:url});
     }
     const message=result.choices?.[0]?.message;
     if(!message?.content?.trim())throw new CloudError(502,'The model returned no text.');
-    return {result:json?JSON.parse(message.content):message.content};
+    return complete({result:json?JSON.parse(message.content):message.content});
   }catch(error){
-    unwrap(await db.from('muty_ai_usage').delete().eq('request_id',requestId).eq('owner_id',user.id));
+    unwrap(await db.rpc('muty_refund_ai',{uid:user.id,rid:requestId}));
     throw error instanceof CloudError?error:new CloudError(502,'Generation did not finish. Please try again.');
   }
 }

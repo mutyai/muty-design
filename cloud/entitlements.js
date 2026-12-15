@@ -12,8 +12,5 @@ export async function reserveBlob(owner,id,bytes){
   unwrap(result);
 }
 export async function membershipSummary(user){
-  const summary=unwrap(await usageDB().rpc('muty_membership_summary',{uid:user.id}).single());
-  const credits=Math.round(summary.credits*10/7);
-  const used=Math.round((summary.credits-summary.remaining)*10/7);
-  return {...summary,credits,remaining:credits-used};
+  return unwrap(await usageDB().rpc('muty_member_balance',{uid:user.id}).single());
 }
