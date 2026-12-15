@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {buildGallery} from '../cloud/public-design/gallery.mjs';
+import {buildGallery,expiredPage} from '../cloud/public-design/gallery.mjs';
 import {manageShare,sharedPage,remix} from '../cloud/sharing.js';
 import sharp from 'sharp';
 import {objectStorage} from '../cloud/storage/index.js';
@@ -20,6 +20,9 @@ test('Only public licensed templates produce indexable, escaped pages and editab
  const html=await readFile(join(dir,'templates/jazz-poster.html'),'utf8');
  assert.ok(html.includes('Jazz &lt;poster&gt;')&&html.includes('?template='+item.id)&&html.includes('rel="canonical"')&&html.includes('application/ld+json'));
  assert.ok(!html.includes('Private'));
+ for(const page of [html,expiredPage()])assert.ok(page.includes('href="/?view=templates&amp;tab=recommended" data-copy="browse_templates"'));
+ const listing=await readFile(join(dir,'templates.html'),'utf8');
+ assert.ok(listing.includes('href="/design/templates" data-copy="browse_templates"'));
 });
 test('Share snapshot is isolated, copied independently, then revoked',async t=>{
  const owner=randomUUID(),id=randomUUID();
@@ -68,6 +71,7 @@ test('Share snapshot is isolated, copied independently, then revoked',async t=>{
  const response=await sharedPage(token);
  assert.match(response.headers.get('cache-control'),/no-store/);
  const html=await response.text();
+ assert.ok(html.includes('href="/?view=templates&amp;tab=recommended" data-copy="browse_templates"'));
  assert.ok(html.includes('href="/design/muty-logo.png"'));
  assert.ok(response.headers.get("content-security-policy").includes("img-src 'self'"));
  assert.match(html,/noindex/);assert.ok(!html.includes(owner)&&!html.includes('<script>'));
