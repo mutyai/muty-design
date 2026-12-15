@@ -68,6 +68,8 @@ test('Share snapshot is isolated, copied independently, then revoked',async t=>{
  const response=await sharedPage(token);
  assert.match(response.headers.get('cache-control'),/no-store/);
  const html=await response.text();
+ assert.ok(html.includes('href="/design/muty-logo.png"'));
+ assert.ok(response.headers.get("content-security-policy").includes("img-src 'self'"));
  assert.match(html,/noindex/);assert.ok(!html.includes(owner)&&!html.includes('<script>'));
  assert.ok(!html.includes(photoId)&&!html.includes('private notes'));
  assert.match(html,/share-view.js/);

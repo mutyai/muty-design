@@ -5,6 +5,7 @@ const base='/design/templates';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function layout(title,description,body,url,image,schema){
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" sizes="256x256" href="/design/muty-logo.png">
 <title>${esc(title)} · Muty Design</title><meta name="description" content="${esc(description)}">
 ${url?`<link rel="canonical" href="${esc(url)}"><meta property="og:url" content="${esc(url)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">

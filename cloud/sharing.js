@@ -120,5 +120,5 @@ export async function sharedPage(token,image=null){
   }
   const {publicPage}=await import('./public-design/gallery.mjs');
   const html=publicPage({title:value.title,images:legacy?previews.parse(value.images):null,pages,cover:preview.safeParse(value.cover).data,token});
-  return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; img-src data: blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+  return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
 }
