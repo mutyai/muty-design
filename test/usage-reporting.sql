@@ -61,3 +61,31 @@ begin
     exception when raise_exception then if sqlerrm<>'AI credit limit reached' then raise; end if;end;
   end loop;
 end $$;
+
+\i supabase/migrations/20261215110000_muty_final_ai_request.sql
+do $$
+declare u uuid:=(select id from auth.users); r uuid:=gen_random_uuid();
+begin
+  for tier_index in 1..2 loop
+    if tier_index=2 then
+      update muty_memberships set plan='plus', period_start=period_start-interval '1 second';
+    end if;
+    perform muty_reserve_ai(u,r,'image','test');
+    assert (select remaining=case plan when 'plus' then -50 else -100 end from muty_member_balance(u));
+    assert (select used_credits=case plan when 'plus' then 10050 else 50100 end from muty_user_overview);
+    begin
+      perform muty_reserve_ai(u,gen_random_uuid(),'text','test');
+      raise exception 'negative balance permitted';
+    exception when raise_exception then if sqlerrm<>'AI credit limit reached' then raise; end if;end;
+    perform muty_refund_ai(u,r);
+    assert (select remaining_credits=case plan when 'plus' then 100 else 50 end from muty_user_overview);
+  end loop;
+  update muty_memberships set period_start=period_start-interval '1 second';
+  assert (select remaining_credits=0 from muty_user_overview);
+  begin
+    perform muty_reserve_ai(u,r,'text','test');
+    raise exception 'zero balance permitted';
+  exception when raise_exception then if sqlerrm<>'AI credit limit reached' then raise; end if;end;
+  update muty_memberships set period_start=period_start+interval '1 day';
+  assert (select remaining_credits=10000 from muty_user_overview);
+end $$;
