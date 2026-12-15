@@ -20,7 +20,7 @@ test('member selects platform AI, sees monthly credits, and own providers never 
   });
   await page.goto(origin+'/?view=membership');
   await page.evaluate(async()=>{
-    const member={plan:'creator',remaining:9857};
+    const member={plan:'plus',remaining:9857};
     window.mutyMembership={signedIn:()=>true,accountId:()=>'user1',url:'/?view=membership',
       hostedAIEnabled:true,billingEnabled:true,priceLabel:()=>undefined,
       current:()=>member,summary:async()=>member};
@@ -46,7 +46,7 @@ test('member selects platform AI, sees monthly credits, and own providers never 
   assert.ok(locked);
   await page.evaluate(async()=>{
     const {mountMembership}=await import('./membership-page.js');
-    const service={...window.mutyMembership,summary:async()=>({plan:'creator',remaining:9857,credits:10000,used_bytes:1000000})};
+    const service={...window.mutyMembership,summary:async()=>({plan:'plus',remaining:9857,credits:10000,used_bytes:1000000})};
     mountMembership(document.body,service,{home:'/'});
   });
   await page.getByRole('button',{name:'\u5f53\u524d\u65b9\u6848',exact:true}).waitFor();
@@ -54,10 +54,10 @@ test('member selects platform AI, sees monthly credits, and own providers never 
   assert.deepEqual(await page.locator('.membership-card h2').allTextContents(),['Free','Plus','Pro']);
   assert.match(await page.locator('[data-plan=free]').textContent(),/\u6700\u591a\u4fdd\u5b58 100 \u4e2a\u4f5c\u54c1/);
   assert.match(await page.locator('[data-plan=free]').textContent(),/PowerPoint/);
-  assert.match(await page.locator('[data-plan=creator]').textContent(),/\u91cd\u65b0\u6392\u7248/);
-  assert.match(await page.locator('[data-plan=ai]').textContent(),/\u591a\u6e20\u9053\u7248\u672c/);
-  assert.match(await page.locator('[data-plan=ai]').textContent(),/50,000/);
-  assert.match(await page.locator('[data-plan=creator]').textContent(),/10,000/);
+  assert.match(await page.locator('[data-plan=plus]').textContent(),/\u91cd\u65b0\u6392\u7248/);
+  assert.match(await page.locator('[data-plan=pro]').textContent(),/\u591a\u6e20\u9053\u7248\u672c/);
+  assert.match(await page.locator('[data-plan=pro]').textContent(),/50,000/);
+  assert.match(await page.locator('[data-plan=plus]').textContent(),/10,000/);
   assert.equal(await page.getByText('\u6b21\u6807\u51c6\u8bf7\u6c42',{exact:false}).count(),0);
   assert.equal(await page.locator('.membership-overview').count(),0);
   assert.ok(await page.getByRole('button',{name:'\u5f53\u524d\u65b9\u6848',exact:true}).isDisabled());

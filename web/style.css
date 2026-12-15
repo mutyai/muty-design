@@ -1885,7 +1885,7 @@ body :is(.idea-composer.dragging,.attachment-chip.template-chip) {
 .membership-hero p{margin:7px 0 0;font-size:.94rem}
 .membership-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .membership-card{display:flex;flex-direction:column;min-width:0;padding:clamp(17px,2vw,25px);border:1px solid var(--settings-line);background:var(--settings-surface);border-radius:17px;box-shadow:0 4px 16px #57253c06}
-.membership-card[data-plan=creator]{border-color:var(--ui-accent-fill);background:linear-gradient(155deg,var(--ui-accent-soft),var(--settings-surface) 64%);box-shadow:0 6px 22px color-mix(in srgb,var(--ui-accent-fill) 14%,transparent)}
+.membership-card[data-plan=plus]{border-color:var(--ui-accent-fill);background:linear-gradient(155deg,var(--ui-accent-soft),var(--settings-surface) 64%);box-shadow:0 6px 22px color-mix(in srgb,var(--ui-accent-fill) 14%,transparent)}
 .membership-card h2{margin:0 0 7px;font-size:1.3rem}
 .membership-value{margin:0;color:var(--ui-accent-ink);font-weight:650}
 .membership-price{display:flex;align-items:baseline;gap:8px;margin-top:14px}
@@ -1896,7 +1896,7 @@ body :is(.idea-composer.dragging,.attachment-chip.template-chip) {
 .membership-card li:first-child{font-weight:700}
 .membership-card li::before{content:'✓';color:var(--ui-accent-ink);font-weight:700}
 .membership-page .membership-card button{border:1px solid var(--settings-line);border-radius:10px;color:var(--settings-ink);background:var(--settings-surface);padding:9px 14px;min-height:42px}
-.membership-page .membership-card[data-plan=creator] button:not(:disabled){background:var(--ui-accent-fill);color:#fff}
+.membership-page .membership-card[data-plan=plus] button:not(:disabled){background:var(--ui-accent-fill);color:#fff}
 .membership-page .membership-card button:disabled{border-color:var(--settings-line);color:var(--settings-muted);background:var(--ui-subtle)}
 .membership-status{color:var(--ui-accent-ink)}
 @media(max-width:720px){.membership-grid{grid-template-columns:1fr}}

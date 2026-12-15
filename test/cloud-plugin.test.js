@@ -32,7 +32,7 @@ test('connected workbench shares account operations and validates workflow input
       }
       return Response.json(profile);
     }
-    if(url.includes('/rest/v1/rpc/muty_membership_summary'))return Response.json({plan:'ai',credits:70,remaining:56,used_bytes:0,storage_limit:1000000});
+    if(url.includes('/rest/v1/rpc/muty_member_balance'))return Response.json({plan:'pro',credits:100,remaining:80,used_bytes:0,storage_limit:1000000});
     if(url.includes('/rest/v1/muty_remote_works'))return Response.json([]);
     throw Error('Unexpected network request '+url);
   };
@@ -54,7 +54,7 @@ test('connected workbench shares account operations and validates workflow input
   assert.equal(init._meta.connectedUser.email,profile.email);
   assert.equal(init._meta.connectedUser.user_metadata.private_field,undefined);
   const member=await call('membership');
-  assert.equal(member._meta.data.plan,'ai');
+  assert.equal(member._meta.data.plan,'pro');
   assert.equal(member._meta.data.remaining,80);
   const changed=await call('account_profile',{name:'Updated name'});
   assert.equal(changed._meta.data.user_metadata.display_name,'Updated name');

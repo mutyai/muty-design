@@ -6,6 +6,7 @@ import {membershipSummary,usageDB} from './entitlements.js';
 import {stripeCheckoutEnabled,stripePrices} from './deployment-features.js';
 import {workbenchUrl} from './public-address.js';
 
+const normalizePlan=plan=>plan==='creator'?'plus':plan==='ai'?'pro':plan;
 const returnUrl=process.env.MUTY_BILLING_RETURN_URL||workbenchUrl+'?view=membership';
 function stripe(){
   if(!process.env.MUTY_STRIPE_SECRET_KEY)throw new CloudError(503,'Subscription checkout is not configured.');
@@ -20,7 +21,7 @@ async function customerFor(db,s,user){
   return unwrap(await table.select('customer').eq('owner_id',user.id).single()).customer;
 }
 export async function billingLink(user,payload){
-  const target=z.enum(['creator','ai','manage']).parse(payload?.plan);
+  const target=z.enum(['plus','pro','manage']).parse(normalizePlan(payload?.plan));
   if(!stripeCheckoutEnabled())throw new CloudError(503,'Subscription checkout is not configured.');
   const db=usageDB(),s=stripe(),customer=await customerFor(db,s,user);
   const lease=new Date(Date.now()+120000).toISOString();
@@ -38,7 +39,7 @@ async function checkoutFor(s,customer,target){
   }
   const sessions=await s.checkout.sessions.list({customer,status:'open',limit:50});
   for(const session of sessions.data.filter(item=>item.metadata?.muty_plan)){
-    if(session.metadata.muty_plan===target)return {url:session.url};
+    if(normalizePlan(session.metadata.muty_plan)===target)return {url:session.url};
     await s.checkout.sessions.expire(session.id);
   }
   const session=await s.checkout.sessions.create({customer,mode:'subscription',line_items:[{price:prices[target],quantity:1}],
@@ -72,11 +73,11 @@ export async function confirmCheckout(user,payload){
 }
 async function syncSubscription(s,table,customer){
   const prices=stripePrices();
-  if(!prices.creator||!prices.ai)throw new CloudError(503,'Subscription prices are not configured.');
+  if(!prices.plus||!prices.pro)throw new CloudError(503,'Subscription prices are not configured.');
   const timestamp=new Date().toISOString();
   const list=await s.subscriptions.list({customer,status:'all',limit:100});
   const items=list.data.filter(sub=>['active','trialing'].includes(sub.status)).flatMap(sub=>sub.items.data);
-  const plan=['ai','creator'].find(p=>items.some(i=>i.price.id===prices[p]));
+  const plan=['pro','plus'].find(p=>items.some(i=>i.price.id===prices[p]));
   const item=items.find(i=>i.price.id===prices[plan]);
   const iso=n=>n?new Date(n*1000).toISOString():null;
   unwrap(await table.update({plan:plan||'free',period_start:iso(item?.current_period_start),period_end:iso(item?.current_period_end),synced_at:timestamp})

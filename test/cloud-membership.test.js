@@ -15,11 +15,19 @@ test('platform generation reserves credits before dispatch, uses fixed models an
   const user={id:randomUUID()};
   t.mock.method(globalThis,'fetch',async(input,init)=>{
     const url=typeof input==='string'?input:input.url;
-    if(url.includes('/rpc/muty_take_credits')){
+    if(url.includes('/rpc/muty_reserve_ai')){
       calls.push('reserve');
       return Response.json(entitled?null:{code:'P0001',message:'AI credit limit reached'},{status:entitled?200:400});
     }
-    if(url.includes('/muty_ai_usage')){
+    if(url.includes('/muty_ai_usage')||url.includes('/rpc/muty_refund_ai')){
+      if(init.method==='PATCH'){
+        const row=JSON.parse(init.body);
+        if(row.model==='resolved/text'){
+          assert.equal(row.total_tokens,23);
+          assert.equal(row.cost_usd,0.003);
+        }else assert.equal(row.cost_usd,null);
+        calls.push(row.model);return new Response(null,{status:204});
+      }
       calls.push('refund');return new Response(null,{status:204});
     }
     const body=JSON.parse(init.body);
@@ -35,7 +43,7 @@ test('platform generation reserves credits before dispatch, uses fixed models an
     assert.equal(body.model,'test/text');
     assert.deepEqual(body.reasoning,{effort:'medium',exclude:true});
     assert.deepEqual(body.response_format,{type:'json_object'});
-    return Response.json({choices:[{message:{content:'{"pages":[]}'}}]});
+    return Response.json({model:'resolved/text',usage:{prompt_tokens:20,completion_tokens:3,total_tokens:23,cost:0.003},choices:[{message:{content:'{"pages":[]}'}}]});
   });
   const env={MUTY_PLATFORM_TEXT_MODEL:'test/text',MUTY_PLATFORM_IMAGE_MODEL:'test/image',MUTY_SUPABASE_SERVICE_ROLE_KEY:'test-only',MUTY_OPENROUTER_API_KEY:'test-only'};
   for(const [key,value] of Object.entries(env)){
@@ -50,7 +58,7 @@ test('platform generation reserves credits before dispatch, uses fixed models an
   assert.deepEqual(await run('image'),{image:'data:image/jpeg;base64,AQ=='});
   failed=true;
   await assert.rejects(run('text'),{status:502});
-  assert.deepEqual(calls.slice(1),['reserve','test/text','reserve','test/image','reserve','test/text','refund']);
+  assert.deepEqual(calls.slice(1),['reserve','test/text','resolved/text','reserve','test/image',null,'reserve','test/text','refund']);
   failed=false;const cancelled=new AbortController();cancelled.abort();
   await assert.rejects(generateForMember(user,{requestId:randomUUID(),prompt:'Cancelled',kind:'text'},cancelled.signal),{status:502});
   assert.deepEqual(calls.slice(-3),['reserve','test/text','refund']);
@@ -71,7 +79,7 @@ test('checkout return confirms the signed-in customer and syncs the Stripe price
     t.after(()=>{if(old===undefined)delete process.env[key];else process.env[key]=old;});
   }
   let customer='cus_other',update;
-  const summary={plan:'ai',credits:35000,remaining:35000};
+  const summary={plan:'pro',credits:50000,remaining:50000};
   t.mock.method(globalThis,'fetch',async(input,init)=>{
     const url=String(input.url||input);
     if(url.includes('/checkout/sessions/'))return Response.json({customer,mode:'subscription',status:'complete'});
@@ -81,21 +89,21 @@ test('checkout return confirms the signed-in customer and syncs the Stripe price
       if(init?.method==='PATCH'){update=JSON.parse(init.body);return new Response(null,{status:204});}
       return Response.json([{customer:'cus_mine'}]);
     }
-    if(url.includes('/muty_membership_summary'))return Response.json(summary);
+    if(url.includes('/muty_member_balance'))return Response.json(summary);
     throw Error('Unexpected request '+url);
   });
   const run=()=>confirmCheckout({id:randomUUID()},{session:'cs_test_123456789'});
   await assert.rejects(run(),{status:409});
   assert.equal(update,undefined);
   customer='cus_mine';
-  assert.deepEqual(await run(),{plan:'ai',credits:50000,remaining:50000});
-  summary.remaining=34900;
-  assert.deepEqual(await membershipSummary({id:randomUUID()}),{plan:'ai',credits:50000,remaining:49857});
+  assert.deepEqual(await run(),{plan:'pro',credits:50000,remaining:50000});
+  summary.remaining=49857;
+  assert.deepEqual(await membershipSummary({id:randomUUID()}),{plan:'pro',credits:50000,remaining:49857});
   summary.remaining=0;
   assert.equal((await membershipSummary({id:randomUUID()})).remaining,0);
-  Object.assign(summary,{plan:'creator',credits:7000,remaining:6300});
-  assert.deepEqual(await membershipSummary({id:randomUUID()}),{plan:'creator',credits:10000,remaining:9000});
-  assert.equal(update.plan,'ai');
+  Object.assign(summary,{plan:'plus',credits:10000,remaining:9000});
+  assert.deepEqual(await membershipSummary({id:randomUUID()}),{plan:'plus',credits:10000,remaining:9000});
+  assert.equal(update.plan,'pro');
   assert.equal(Date.parse(update.period_end),1802600000000);
 });
 
@@ -113,14 +121,14 @@ test('a workspace with Stripe disabled can reserve storage and report usage',asy
       assert.deepEqual(JSON.parse(init.body),{uid:user.id,aid:asset,size_bytes:1024});
       return Response.json(null);
     }
-    if(url.endsWith('/rpc/muty_membership_summary')){
+    if(url.endsWith('/rpc/muty_member_balance')){
       calls.push('summary');
       return Response.json({plan:'free',credits:0,remaining:0,storage_limit:500000000,used_bytes:1024});
     }
     throw Error('Unexpected request '+url);
   });
   assert.equal(deploymentFeatures().stripeBilling,false);
-  await assert.rejects(billingLink(user,{plan:'creator'}),{status:503});
+  await assert.rejects(billingLink(user,{plan:'plus'}),{status:503});
   await reserveBlob(user.id,asset,1024);
   assert.equal((await membershipSummary(user)).used_bytes,1024);
   assert.deepEqual(calls,['reserve','summary']);

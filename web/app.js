@@ -346,7 +346,7 @@ let aiSetupChoice;
 function chooseCreationAI(trigger){
   if(aiSetupChoice)return aiSetupChoice;
   const service=window.mutyMembership;
-  const paid=['creator','ai'].includes(service?.current()?.plan);
+  const paid=['plus','ai'].includes(service?.current()?.plan);
   const hostedAI=service&&service.hostedAIEnabled!==false&&(service.billingEnabled!==false||paid);
   const dialog=document.createElement('dialog');
   dialog.className='ai-setup-dialog';
@@ -1185,7 +1185,7 @@ async function changeWorkspaceLanguage(language) {
 }
 
 let accountPopup,accountAnchor,accountCloseTimer,accountPinned=false;
-const membershipLabels={free:'Free',creator:'Plus',ai:'Pro'};
+const membershipLabels={free:'Free',plus:'Plus',pro:'Pro'};
 function closeAccountPopup(){
  clearTimeout(accountCloseTimer);
  if(accountPopup?.matches(':popover-open'))accountPopup.hidePopover();
@@ -1213,7 +1213,7 @@ function fillAccountPopup(popup,user,member){
  const upgrade=popup.querySelector('[data-account-upgrade]');
  const billingEnabled=window.mutyMembership?.billingEnabled!==false;
  upgrade.hidden=!billingEnabled;
- upgrade.textContent=studioText(member?.plan==='ai'?"view_plans":"upgrade");
+ upgrade.textContent=studioText(member?.plan==='pro'?"view_plans":"upgrade");
  popup.querySelector('[data-billing]').hidden=!billingEnabled||!member||member.plan==='free';
  popup.querySelector('[data-account-credits]').textContent=member?
    (member.credits?count.format(member.remaining):studioText("use_your_own_ai")):'…';

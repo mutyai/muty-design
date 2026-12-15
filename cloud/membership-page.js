@@ -3,8 +3,8 @@ import {studioLanguage,t} from './browser-i18n.js';
 const number=value=>new Intl.NumberFormat(studioLanguage()).format(value);
 const plans=[
   {id:'free',name:'Free',credits:0,storage:'500 MB',storageBytes:500e6},
-  {id:'creator',name:'Plus',credits:10000,storage:'10 GB',storageBytes:10e9},
-  {id:'ai',name:'Pro',credits:50000,storage:'20 GB',storageBytes:20e9}
+  {id:'plus',name:'Plus',credits:10000,storage:'10 GB',storageBytes:10e9},
+  {id:'pro',name:'Pro',credits:50000,storage:'20 GB',storageBytes:20e9}
 ];
 
 function node(tag,text,className){
