@@ -73,3 +73,19 @@ test('connected workbench shares account operations and validates workflow input
   assert.ok(_meta.ui.csp.connectDomains.includes('https://*'),'custom API endpoints must be reachable');
   assert.ok(!_meta.ui.csp.connectDomains.some(origin=>origin.includes('127.0.0.1')));
 });
+
+test('cloud plugin uses a Codex-compatible server and discovers OAuth without a manual entry',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const root=new URL('../plugins/muty-design/',import.meta.url);
+  const manifest=JSON.parse(await readFile(new URL('.codex-plugin/plugin.json',root),'utf8'));
+  const {mcpServers}=JSON.parse(await readFile(new URL(manifest.mcpServers,root),'utf8'));
+  const server=mcpServers.muty_design;
+  assert.deepEqual(Object.keys(server).sort(),['type','url']);
+  assert.equal(server.type,'streamable-http');
+  const url=new URL(server.url);
+  assert.equal(url.protocol,'https:');
+  assert.equal(url.pathname,new URL(publicMcpResource).pathname);
+  const response=await endpoint.fetch(new Request(publicMcpResource,{method:'POST'}));
+  assert.equal(response.status,401);
+  assert.match(response.headers.get('www-authenticate'),/resource_metadata="https:\/\/[^"]+\/\.well-known\/oauth-protected-resource\/design\/api\/mcp", scope="openid"/);
+});
