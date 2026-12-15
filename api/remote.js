@@ -10,7 +10,11 @@ export default {
         const token=new URL(request.url).searchParams.get('share');
         if(token!==null){
           try{return await (await import('../cloud/sharing.js')).sharedPage(token,new URL(request.url).searchParams.get("image"));}
-          catch{return new Response('This share is unavailable.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});}
+          catch{
+            const asset=new URL(request.url).searchParams.has('image');
+            const body=asset?null:(await import('../cloud/public-design/gallery.mjs')).expiredPage();
+            return new Response(body,{status:404,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}});
+          }
         }
         const config = publicConfig();
         if (!config.key) return Response.json(

@@ -144,3 +144,12 @@ if(await fs.readFile(model).then(hash).catch(()=>false)!==modelHash){
   if(hash(bytes)!==modelHash)throw new Error('Unexpected MediaPipe model checksum.');
   await fs.writeFile(model,bytes);
 }
+
+const publicLocales={};
+for(const lang of Object.keys(translations)){
+  const entries=JSON.parse(await fs.readFile('web/locales/'+lang+'.json','utf8'));
+  publicLocales[lang]=Object.fromEntries(Object.entries(entries).filter(([key])=>
+    key.startsWith('public_')||['browse_templates','loading','retry','share_make_copy','preview_unavailable','count_pages','message_1_page','use_this_template'].includes(key)));
+}
+await fs.writeFile('cloud-dist/public-language.js',(await fs.readFile('cloud/public-design/localize.js','utf8'))
+  .replace('/* PUBLIC_LOCALES */ {}',()=>JSON.stringify(publicLocales)));
