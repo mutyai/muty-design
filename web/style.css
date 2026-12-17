@@ -2014,7 +2014,6 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
 .mobile-language .mobile-create-toggle { display:inline-flex; align-items:center; gap:6px; margin-inline-end:auto; }
 
 #use-codex { padding: 0; border: 0; background: transparent; cursor: pointer; }
-#use-codex svg { width: 24px; height: 24px; }
 #use-codex, .home-github-link {
   display: inline-grid;
   place-items: center;
