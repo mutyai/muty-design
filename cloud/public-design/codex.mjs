@@ -2,7 +2,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {workbenchOrigin,designServicePath} from '../public-address.js';
 
-const languages={en:'English','zh-CN':'\u7b80\u4f53\u4e2d\u6587',ja:'日本語',fr:'Français',de:'Deutsch',es:'Español'};
+const langs=['en','zh-CN','ja','fr','de','es'];
 const repo='https://github.com/mutyai/muty-design';
 const path=lang=>'/codex'+(lang==='en'?'':'/'+lang);
 const url=lang=>workbenchOrigin+path(lang);
@@ -16,12 +16,11 @@ const commands=local=>[
 
 export async function buildCodex(output,{seoHead,escapeHtml,jsonLd}){
   await mkdir(join(output,'codex'),{recursive:true});
-  const langs=Object.keys(languages);
   const css=await readFile(new URL('./codex.css',import.meta.url),'utf8');
   for(const locale of langs){
     const copy=JSON.parse(await readFile(new URL('../../web/locales/'+locale+'.json',import.meta.url),'utf8'));
     const t=key=>escapeHtml(copy['codex_'+key]);
-    const title=copy.codex_guide+' · Muty Design';
+    const title=copy.codex_guide;
     const plugins=['cloud','local'];
     const schema={'@context':'https://schema.org','@type':'WebPage',name:title,url:url(locale),
       description:copy.codex_lead,inLanguage:locale,relatedLink:repo,
@@ -38,9 +37,8 @@ ${langs.map(l=>`<link rel="alternate" hreflang="${l}" href="${url(l)}">`).join('
 ${jsonLd(schema)}
 <style>${css}</style></head>
 <body>
-<header><a href="/"><img width="28" height="28" src="${designServicePath}/muty-logo.png" alt="">Muty Design</a>
-<select aria-label="Language">${langs.map(l=>`<option value="${path(l)}${l==='en'?'?lang=en':''}" ${l===locale?'selected':''}>${languages[l]}</option>`).join('')}</select></header>
-<main><small>${t('guide')}</small><h1>${t('heading')}</h1>
+<header><a href="/"><img width="28" height="28" src="${designServicePath}/muty-logo.png" alt="">Muty Design</a></header>
+<main><h1>${t('guide')}</h1>
 <p class="lead">${t('lead')}</p>
 <p>${t('prepare')}<br>${t('existing')}</p>
 <div class="paths">${plugins.map(kind=>`<section id="${kind}">
@@ -51,7 +49,6 @@ ${jsonLd(schema)}
 <aside><h2>${t('example')}</h2><p>${t('prompt')}</p></aside>
 <a href="${repo}">${t('repo')} ↗</a></main>
 <script>
-document.querySelector('select').onchange=e=>location.assign(e.target.value+location.hash);
 for(const button of document.querySelectorAll('button')){
   const label=button.textContent;
   button.onclick=async()=>{

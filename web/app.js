@@ -269,37 +269,15 @@ function sidebarIcon(name){
  const paths={create:'<path d="m15 4 5 5M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/><path d="M14 20h6"/>',works:'<rect x="6" y="3" width="14" height="17" rx="3"/><path d="M6 7H4a1 1 0 0 0-1 1v12a2 2 0 0 0 2 2h11M10 8h6M10 12h6M10 16h3"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M10 3h4l.5 2.3 2 .9 2-.9 2 3.4-1.6 1.6.1 2.5 1.6 1.6-2 3.5-2.1-.9-2 .9-.5 2.1h-4l-.5-2.1-2-.9-2.1.9-2-3.5 1.6-1.6v-2.5L3.4 8.7l2-3.4 2 .9 2-.9z"/>',templates:'<rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',collapse:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/>'};
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
 }
-function codexIcon(kind){
- const path=kind==='cloud'?'M6 18a4.5 4.5 0 0 1-1-8.9A7 7 0 0 1 18.6 10 4 4 0 0 1 18 18Z':kind==='local'?'M3 4h18v12H3zM12 16v4M8 20h8':'M4 5h4a3 3 0 1 1 6 0h4a1 1 0 0 1 1 1v4a3 3 0 1 1 0 6v4a1 1 0 0 1-1 1h-4a3 3 0 1 0-6 0H4a1 1 0 0 1-1-1v-4a3 3 0 1 0 0-6V6a1 1 0 0 1 1-1Z';
+function codexIcon(){
+ const path='M4 5h4a3 3 0 1 1 6 0h4a1 1 0 0 1 1 1v4a3 3 0 1 1 0 6v4a1 1 0 0 1-1 1h-4a3 3 0 1 0-6 0H4a1 1 0 0 1-1-1v-4a3 3 0 1 0 0-6V6a1 1 0 0 1 1-1Z';
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
 }
 function codexLauncher(){
  const label=studioHtml("codex_use");
- return `<button type="button" id="use-codex" aria-haspopup="dialog" aria-label="${label}" title="${label}">${codexIcon()}</button>`;
-}
-function showCodexChoice(){
  const lang=studioLanguage();
- const guide=lang==='en'?'/codex?lang=en':'/codex/'+lang;
- const dialog=document.createElement('dialog');
- dialog.className='codex-choice';
- dialog.setAttribute('aria-labelledby','codex-choice-heading');
- dialog.innerHTML=`<header><h2 id="codex-choice-heading">${studioHtml("codex_use")}</h2><button aria-label="${studioHtml("close")}">×</button></header>
- <p>${studioHtml("codex_choose")}</p>
- <div class="codex-options">${['cloud','local'].map(kind=>`<a data-choice="${kind}" href="${guide}#${kind}" target="_blank" rel="noopener">
- <strong>${codexIcon(kind)}${studioHtml('codex_'+kind)}</strong>
- <span>${studioHtml('codex_'+kind+'_note')}</span>
- <b>${studioHtml('codex_'+kind+'_cta')} ↗</b></a>`).join('')}</div>`;
- dialog.querySelector('button').onclick=()=>dialog.close();
- for(const link of dialog.querySelectorAll('a'))link.onclick=()=>{
-   if(!dialog.open)return;
-   window.mutyRemote?.account?.reportCodex?.(link.dataset.choice);
-   dialog.close();
- };
- dialog.onclose=()=>dialog.remove();
- bindDialogBackdrop(dialog);
- document.body.append(dialog);
- dialog.showModal();
- window.mutyRemote?.account?.reportCodex?.('open');
+ const guide=lang==='en'?'/codex':'/codex/'+lang;
+ return `<a id="use-codex" href="${guide}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${codexIcon()}</a>`;
 }
 function githubLink() {
   return `<a class="home-github-link" href="https://github.com/mutyai/muty-design" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.4-1.23.71-1.51-2.5-.29-5.12-1.25-5.12-5.56 0-1.23.44-2.23 1.15-3.02-.12-.28-.5-1.43.1-2.98 0 0 .94-.3 3.1 1.15a10.8 10.8 0 0 1 5.64 0c2.15-1.45 3.1-1.15 3.1-1.15.6 1.55.22 2.7.1 2.98.72.79 1.15 1.79 1.15 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.09v3.42c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg></a>`;
@@ -1729,7 +1707,7 @@ function render() {
     }
   }
   bind();
-  if(websiteHome)on("use-codex","click",showCodexChoice);
+  if(websiteHome)on("use-codex","click",()=>window.mutyRemote?.account?.reportCodex?.("open"));
   if(window.mutyRemote?.browserMode && !state.workspace && !['waiting','error','progress'].includes(state.entryMode)
     && new URLSearchParams(location.search).get('view')!=='settings'){
     const stage=state.step===1&&!project?.outline&&!running()?0:state.step;
