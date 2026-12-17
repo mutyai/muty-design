@@ -2013,11 +2013,6 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
 #creation-modes svg,.mobile-create-toggle svg { width:18px; height:18px; }
 .mobile-language .mobile-create-toggle { display:inline-flex; align-items:center; gap:6px; margin-inline-end:auto; }
 
-.outline-artwork-choice,.outline-photo-upload{display:inline-flex;align-items:center;gap:.5rem;font-size:.875rem}
-.outline-photo-upload{position:relative;align-self:flex-start;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.outline-photo-upload input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-.outline-photo-upload:focus-within{outline:2px solid currentColor;outline-offset:3px}
-
 .home-github-link {
   display: inline-grid;
   place-items: center;
