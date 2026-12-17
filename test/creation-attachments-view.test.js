@@ -22,3 +22,31 @@ test('web composer stages browser files directly and keeps the returned private 
  await stage([{files:[{file,path:'brief.txt'}]}]);
  assert.deepEqual(calls,[file]);assert.equal(state.imports[0].stageId,'remote-brief');assert.equal(state.imports[0].status,'attached');
 });
+
+test('Legacy idea inputs group by bytes and keep artwork, canvas and unverified files separate',async()=>{
+ const sources=['a','b','c','d','e','f'].map(id=>({id,title:'same.png',images:[0]}));
+ sources[4].sourceRole='artwork';
+ const project={sources,selectedSourceIds:['a','b','c','d','e']};
+ const original=structuredClone(project);
+ const ctx=vm.createContext({state:{project},window:{mutyRemote:{attachmentHash:async id=>{
+   if(id==='d')throw Error('Offline');
+   return id==='c'?'different':'same';
+ }}},refreshCreationAttachments(){}});
+ const view=vm.runInContext(src.slice(src.indexOf('function activeSources()'),src.indexOf('function currentAnalysisPlan()'))+';({materialGroups,checkLegacyAttachments})',ctx);
+ await view.checkLegacyAttachments();
+ assert.equal(JSON.stringify(view.materialGroups().map(g=>g.sources.map(s=>s.id))),JSON.stringify([['a','b'],['c'],['d']]));
+ assert.deepEqual(project,original);
+ ctx.window.mutyRemote=null;
+ sources[5].archived=true;
+ sources[0].contentHash=sources[1].contentHash='image';
+ assert.equal(view.materialGroups().length,3);
+});
+
+test('Repeated staged files merge by content while different files sharing a name survive',async()=>{
+ const state={imports:[],stagingPromise:Promise.resolve()};
+ const ctx=vm.createContext({state,studioObjectId:()=>crypto.randomUUID(),refreshCreationAttachments(){},window:{},
+   api:async()=>({attachments:['one','one','two'].map((contentHash,id)=>({id,contentHash,label:'same.png'}))})});
+ const stage=vm.runInContext(src.slice(src.indexOf('async function stageCreationItems('),src.indexOf('function refreshCreationAttachments()'))+';stageCreationItems',ctx);
+ await stage([{},{}]);
+ assert.deepEqual(state.imports.map(x=>x.contentHash),['one','two']);
+});

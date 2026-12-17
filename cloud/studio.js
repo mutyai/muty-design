@@ -59,7 +59,7 @@ export const webPhotoCandidate=z.object({url:publicUrl,source:publicUrl,title:z.
 function attachArtworkSource(sources,id,title,attribution){
   let source=sources.find(s=>s.id===id);
   if(!source){
-    source={id,title,type:'image',mime:'image/jpeg',images:[0],content:'',origin:{title}};
+    source={id,title,sourceRole:'artwork',type:'image',mime:'image/jpeg',images:[0],content:'',origin:{title}};
     sources.push(source);
   }
   if(attribution)source.attribution=attribution;
@@ -235,7 +235,7 @@ async function make(user){
 }
 const hostActions={outline_generate:'outline',outline_revise:'outline-revise',outline_render:'outline-render',regenerate_slide:'slide',canvas_generate:'canvas'};
 const auxiliary = new Set(['canvas_text_proposal','template_ai_start','canvas_reflow_start','template_restyle_start']);
-const sourceInfo=z.object({id:assetId,title:z.string().max(250),content:z.string().max(14000),images:z.array(z.literal(0)).max(1),mime:z.string().max(120)});
+const sourceInfo=z.object({id:assetId,contentHash:assetId.optional(),title:z.string().max(250),content:z.string().max(14000),images:z.array(z.literal(0)).max(1),mime:z.string().max(120)});
 const auxKey = id => 'job:'+workId.parse(id);
 async function auxJob(user,p,id){
   const job=await getRecord(user,auxKey(id));
@@ -255,7 +255,7 @@ function workflowPhotoSources(project){
   const attachments=(project.creation?.attachments??[]).map(({source})=>source).filter(Boolean);
   const selected=new Set([...project.selectedSourceIds,...attachments.map(({id})=>id)]);
   const sources=new Map([...attachments,...project.sources].map(source=>[source.id,source]));
-  return [...sources.values()].filter(source=>source.images?.length&&!source.archived&&!source.imageEdit)
+  return [...sources.values()].filter(source=>source.images?.length&&!source.archived&&!source.imageEdit&&!source.detached)
     .map(source=>({id:source.id,title:source.title,image:true,selected:selected.has(source.id)}));
 }
 
@@ -288,7 +288,7 @@ function outlineRenderKey(p){
   return coverKey({
     referenceVersion:outline.method==='template'?2:undefined,outline,creation:p.creation,photos:workflowArtworkCandidates(p),
     dimensions:canvasDimensions(p.creation?.ratio||canvasRatio(p.draft?.slides[0]?.canvas)),
-    sources:p.sources.filter(source=>source.content).map(({id,title,content})=>({id,title,content})),
+    sources:p.sources.filter(source=>source.content&&p.selectedSourceIds.includes(source.id)).map(({id,title,content})=>({id,title,content})),
   });
 }
 function templateChecks(template){
@@ -837,10 +837,27 @@ export async function studioAction(user,action,a={}){
       return persist(user,next);
     }
     case 'remove_sources':{
-      const ids=new Set(a.sourceIds);p.sources=p.sources.filter(s=>!ids.has(s.id));p.selectedSourceIds=p.selectedSourceIds.filter(id=>!ids.has(id));break;
+      // Keep every source snapshot available to the canvas, undo and exports.
+      const ids=new Set(a.sourceIds);
+      p.selectedSourceIds=p.selectedSourceIds.filter(id=>!ids.has(id));
+      for(const source of p.sources)if(ids.has(source.id))source.detached=true;
+      if(p.creation?.attachments)p.creation.attachments=p.creation.attachments.filter(item=>!ids.has(item.id));
+      break;
     }
     case 'project_rename':p.name=z.string().trim().min(1).max(120).parse(a.name);break;
     case 'creation_save':{
+      // Only consolidate inputs on an explicit generation, never on opening a work.
+      if(a.inputHashes){
+        const seen=new Set();
+        for(const source of p.sources){
+          if(!p.selectedSourceIds.includes(source.id))continue;
+          const hash=source.contentHash||a.inputHashes[source.id];
+          if(!hash)continue;
+          source.contentHash=assetId.parse(hash);
+          if(seen.has(hash))p.selectedSourceIds=p.selectedSourceIds.filter(id=>id!==source.id);
+          seen.add(hash);
+        }
+      }
       const ratio=ratioInput.parse(a.ratio||p.creation?.ratio||'3:4');
       const prompt=z.string().trim().max(3000).parse(a.prompt);
       const pageCountPreference=creationPageCount.nullable().optional().parse(a.pageCountPreference);
@@ -851,7 +868,17 @@ export async function studioAction(user,action,a={}){
     }
     case 'add_sources':{
       const sources=z.array(sourceInfo).max(100).parse(a.sources);
-      for(const s of sources)if(!p.sources.some(old=>old.id===s.id)){p.sources.push({...s,origin:{title:s.title},type:s.images.length?'image':'document'});p.selectedSourceIds.push(s.id);}break;
+      for(const s of sources){
+        const existing=p.sources.find(old=>old.id===s.id);
+        if(existing?.detached){
+          delete existing.detached;
+          p.selectedSourceIds.push(s.id);
+        }else if(!existing){
+          p.sources.push({...s,sourceRole:'input',origin:{title:s.title},type:s.images.length?'image':'document'});
+          p.selectedSourceIds.push(s.id);
+        }
+      }
+      break;
     }
     case 'outline_save':{
       if(!p.outline)fail('Create an outline first.');
@@ -891,7 +918,7 @@ export async function studioAction(user,action,a={}){
     case 'register_image':{
       const s=z.object({id:assetId,name:z.string().max(250),width:z.number().int().positive(),height:z.number().int().positive(),imageEdit:z.boolean().optional()}).parse(a.asset);
       const ref={kind:'source',sourceId:s.id,imageIndex:0};
-      if(!p.sources.some(x=>x.id===s.id))p.sources.push({id:s.id,title:s.name,content:'',images:[0],origin:{title:s.name},...(s.imageEdit?{imageEdit:true}:{})});
+      if(!p.sources.some(x=>x.id===s.id))p.sources.push({id:s.id,sourceRole:'canvas',title:s.name,content:'',images:[0],origin:{title:s.name},...(s.imageEdit?{imageEdit:true}:{})});
       return {asset:{...s,ref},project:await persist(user,p)};
     }
     case 'template_save':{

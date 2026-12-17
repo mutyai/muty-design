@@ -1,3 +1,4 @@
+import {createReadStream} from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID, createHash } from "node:crypto";
@@ -16,11 +17,23 @@ export async function atomicJson(filename, value) {
   await fs.rename(temporary, filename);
 }
 
+async function fingerprintImage(source,id){
+  if(source.contentHash||source.kind!=='image'||source.images?.length!==1||source.origin?.image||source.origin?.url)return;
+  const file=source.images[0];
+  if(path.dirname(file)!==path.join(projectDir(id),'sources','images'))return;
+  try{
+    const hash=createHash('sha256');
+    for await(const bytes of createReadStream(file))hash.update(bytes);
+    source.contentHash=hash.digest('hex');
+  }catch{} // Missing legacy files must not prevent opening the project.
+}
+
 export async function loadProject(id) {
   try {
     const project = JSON.parse(
       await fs.readFile(path.join(projectDir(id), "project.json"), "utf8"),
     );
+    for(const source of project.sources||[])await fingerprintImage(source,id);
     // Older template trial works saved canvas pages without the source fields.
     for (const slide of project.draft?.slides || []) {
       if (!slide.canvas) continue;
@@ -110,6 +123,7 @@ export async function copySourceImages(id, sources) {
       }
       source.images.push(copied.get(image));
     }
+    await fingerprintImage(source,id);
   }
 }
 
