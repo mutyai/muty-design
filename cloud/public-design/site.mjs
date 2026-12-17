@@ -1,3 +1,4 @@
+import {buildCodex} from './codex.mjs';
 import {stripeCheckoutEnabled} from '../deployment-features.js';
 import { mkdir, copyFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -27,7 +28,7 @@ export function seoHead({title, description, url, locale='en'}) {
   <meta name="robots" content="max-image-preview:large">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Muty Design">
-  <meta property="og:locale" content="${locale === 'en' ? 'en_US' : 'zh_CN'}">
+  <meta property="og:locale" content="${({en:'en_US',ja:'ja_JP',de:'de_DE',es:'es_ES',fr:'fr_FR','zh-CN':'zh_CN'})[locale]}">
   <meta property="og:title" content="${t}">
   <meta property="og:description" content="${d}">
   <meta property="og:url" content="${u}">
@@ -163,6 +164,7 @@ export async function buildPublicDesign(output) {
   const {buildGallery}=await import('./gallery.mjs');
   const urls = [workbenchUrl,...await buildGallery(output,(await library.metadata()).templates,catalogBase)];
   const galleryEnabled=urls.length>1;
+  urls.push(...await buildCodex(output,{seoHead,escapeHtml,jsonLd}));
   if (workbenchOrigin === 'https://www.mutyai.com') {
     for (const suffix of ['', '/pricing', '/privacy', '/terms', '/security'])
       urls.push(workbenchOrigin + '/note' + suffix);

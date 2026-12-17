@@ -6,7 +6,7 @@
 
 Verwandle eine Idee, eigene Fotos oder einen Text in einen bearbeitbaren Social-Media-Beitrag, einen visuellen Leitfaden oder eine Präsentation. Lass die KI Gliederung und Layout erstellen, wähle eine Vorlage oder beginne mit einer leeren Leinwand. Bearbeite Texte, Bilder und Ebenen und exportiere als Bild, PDF oder PowerPoint.
 
-**[Muty Design auf der offiziellen Website ausprobieren →](https://www.mutyai.com/)**
+**[Muty Design auf der offiziellen Website ausprobieren →](https://www.mutyai.com/)** · [Installationsanleitung für Codex](https://www.mutyai.com/codex/de)
 
 [![Plakattitel ändern, ohne die Grafik zu verschieben](../docs/editor.gif)](https://www.mutyai.com/)
 

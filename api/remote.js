@@ -1,3 +1,5 @@
+import {workbenchOrigin} from '../cloud/public-address.js';
+import {usageDB} from '../cloud/entitlements.js';
 import {deploymentFeatures} from '../cloud/deployment-features.js';
 import {workspaceAction} from '../cloud/workspace-actions.js';
 import {guestStudio} from '../cloud/studio.js';
@@ -27,6 +29,12 @@ export default {
       }
       if (request.method !== 'POST') return new Response(null, { status: 405 });
       const { action, payload } = await request.json();
+      if(action==='codex_funnel'){
+        if(request.headers.get('origin')!==workbenchOrigin||!deploymentFeatures().analytics||
+           !['open','cloud','local'].includes(payload))return new Response(null,{status:400});
+        const {error}=await usageDB().rpc('muty_record_codex_click',{choice:payload});
+        return new Response(null,{status:error?503:204});
+      }
       if(!request.headers.has('authorization')){
         if(action==='studio')return Response.json(await guestStudio(payload?.action,payload?.args));
         if(action==='assets')return Response.json(await resolveAssets(null,payload?.refs));

@@ -6,7 +6,7 @@
 
 Transformez une idée, vos photos ou un texte en publication sociale, guide visuel ou présentation. Demandez à l’IA de préparer le plan et la mise en page, choisissez un modèle ou partez d’un canevas vierge. Modifiez le texte, les images et les calques, puis exportez en image, PDF ou PowerPoint.
 
-**[Essayer Muty Design sur le site officiel →](https://www.mutyai.com/)**
+**[Essayer Muty Design sur le site officiel →](https://www.mutyai.com/)** · [Guide d’installation pour Codex](https://www.mutyai.com/codex/fr)
 
 [![Modifier le titre sans déplacer les éléments graphiques](../docs/editor.gif)](https://www.mutyai.com/)
 
