@@ -7,7 +7,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { pluginRoot, runtimeFile } from "./paths.js";
-import { atomicJson, recoverJobs } from "./store.js";
+import { atomicJson, recoverJobs, sweepLocalHistory } from "./store.js";
 import { action, stopGenerationJobs } from "./service.js";
 import { stopXhsPreparations } from "./xhs-preparation.js";
 import { xhsBrowser } from "./xhs-browser.js";
@@ -85,6 +85,9 @@ server.listen(
   "127.0.0.1",
   async () => {
     await recoverJobs();
+    const maintain=()=>sweepLocalHistory().catch(error=>console.warn('History maintenance failed',error.code||error.name));
+    void maintain();
+    setInterval(maintain,86400000).unref();
     await recoverSearches();
     const port = server.address().port;
     await atomicJson(runtimeFile, {

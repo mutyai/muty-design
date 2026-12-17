@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import {objectStorage} from '../cloud/storage/index.js';
+import {sweepHistory} from '../cloud/history-retention.js';
 import { cleanupImageEdits } from '../cloud/image-edit-cleanup.js';
 
 export default {
@@ -19,7 +20,10 @@ export default {
       if(expired.length){await storage.del(expired.map(blob=>blob.pathname));removed+=expired.length;}
       cursor=result.hasMore?result.cursor:undefined;
     }while(cursor);
+    let history;
+    try{history=await sweepHistory();}
+    catch(error){history={failed:true};console.error('History maintenance failed',error.code||error.name);}
     const imageEdits=await cleanupImageEdits();
-    return Response.json({removed,imageEdits},{headers:{'Cache-Control':'no-store'}});
+    return Response.json({removed,imageEdits,history},{headers:{'Cache-Control':'no-store'}});
   }
 };

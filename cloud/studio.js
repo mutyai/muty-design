@@ -13,7 +13,7 @@ import { CloudError, library, catalogBase, workId, assetId, unwrap, signedBlob, 
 import { studioDestination } from '../web/studio-entry.js';
 import { canvasTemplates, templateDocument, masterCanvas } from '../server/canvas-templates.js';
 import { analysisPlan } from '../web/analysis-plan.js';
-import { historyState, rememberEdit, applyHistory, historyTarget } from '../server/edit-history.js';
+import { pruneHistory, historyState, rememberEdit, applyHistory, historyTarget } from '../server/edit-history.js';
 import { draftForRatio, saveRatioLayout } from '../server/canvas-ratio-layouts.js';
 import { CANVAS_RATIOS, DEFAULT_CREATION_PAGES, MAX_GENERATED_PAGES, MAX_TEMPLATE_REFERENCE_IMAGES, canvasDimensions, canvasRatio, resizeCanvasLayout } from '../web/canvas-limits.js';
 import { resolveCreationPageCount } from '../server/creation-page-count.js';
@@ -105,6 +105,9 @@ function hydrate(row) {
   const full=copy?{...copy,slides:copy.slides.map((s,i)=>({...s,canvas:row.document.pages[i]}))}:
     row.studio?.hasDraft===false?null:fallbackDraft(row);
   const history=archive?JSON.parse(gunzipSync(Buffer.from(archive,'base64'),{maxOutputLength:64*1024*1024})): {};
+  const retained={...meta,...history,updatedAt:row.updated_at};
+  pruneHistory(retained);
+  delete retained.historyNextCheck;
   const sources=meta.sources||[];
   moveLegacyCredits(full,sources);
   // Replan prior search misses once so a rebuild can use the improved fallback terms.
@@ -115,7 +118,7 @@ function hydrate(row) {
     }
   }
   return {mode:'creative',packages:[],selectedSourceIds:[],inputPaths:[],warnings:[],brief:'',topic:'',audience:'',
-    ...meta,...history,sources,id:row.id,name:row.title,revision:row.revision,updatedAt:row.updated_at,draft:full,
+    ...retained,sources,id:row.id,name:row.title,revision:row.revision,updatedAt:row.updated_at,draft:full,
     outline:meta.outline || (full?outlineFor(full,meta.creation):null),
     coverVersion:full?coverVersion(row):undefined,coverThumbnail:full?row.document.coverThumbnail:undefined};
 }
@@ -135,6 +138,7 @@ function validateCanvas(canvas) {
   return normalized;
 }
 async function persist(user,p){
+  pruneHistory(p);
   const {id,name,revision,updatedAt,draft,draftHistory,editorBaseline,ratioLayouts,coverVersion:previousCover,coverThumbnail, ...studio}=p;
   const pages=draft?draft.slides.map(s=>validateCanvas(s.canvas)):[blank()];
   const document={pages,caption:draft?.body||'',tags:draft?.tags||[]};
@@ -481,7 +485,7 @@ export async function finishWorkflow(user,{workId:id,jobId,revision,outline,timi
     const draft={title:result.title,body:result.caption,tags:result.tags,alternatives:[],slides:result.pages.map((s,i)=>({
       kind:i===0?'cover':i===result.pages.length-1?'summary':'content',title:s.title,body:s.body,note:s.note||'',sourceIds:[],
       imageSourceId:null}))};
-    p.outlineUndo=p.outline;
+    p.outlineUndo=p.outline;p.outlineUndoAt=new Date().toISOString();
     p.outline={...outlineFor(draft,p.creation),researchSources:result.researchSources,pages:result.pages.map(({expression,visual,artwork})=>({expression,visual,...(artwork?{artwork}:{})}))};
     p.outline.artworkKey=await artworkKey(p.outline,p.creation,workflowArtworkCandidates(p).map(({id})=>id));
     if(p.job.type==='outline')p.name=draft.title;
