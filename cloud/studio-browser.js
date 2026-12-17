@@ -318,7 +318,7 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
   }
   async function fileHash(file){
     const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
-    return Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
+    return 'sha256:'+Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
   }
   async function stageFiles(files,knownHashes=[]){
     const seen=new Set(knownHashes);

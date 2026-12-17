@@ -235,7 +235,9 @@ async function make(user){
 }
 const hostActions={outline_generate:'outline',outline_revise:'outline-revise',outline_render:'outline-render',regenerate_slide:'slide',canvas_generate:'canvas'};
 const auxiliary = new Set(['canvas_text_proposal','template_ai_start','canvas_reflow_start','template_restyle_start']);
-const sourceInfo=z.object({id:assetId,contentHash:assetId.optional(),title:z.string().max(250),content:z.string().max(14000),images:z.array(z.literal(0)).max(1),mime:z.string().max(120)});
+// Raw 64-character hex strings are reserved for storage references.
+const attachmentFingerprint=z.string().regex(/^sha256:[a-f0-9]{64}$/);
+const sourceInfo=z.object({id:assetId,contentHash:attachmentFingerprint.optional(),title:z.string().max(250),content:z.string().max(14000),images:z.array(z.literal(0)).max(1),mime:z.string().max(120)});
 const auxKey = id => 'job:'+workId.parse(id);
 async function auxJob(user,p,id){
   const job=await getRecord(user,auxKey(id));
@@ -853,7 +855,7 @@ export async function studioAction(user,action,a={}){
           if(!p.selectedSourceIds.includes(source.id))continue;
           const hash=source.contentHash||a.inputHashes[source.id];
           if(!hash)continue;
-          source.contentHash=assetId.parse(hash);
+          source.contentHash=attachmentFingerprint.parse(hash);
           if(seen.has(hash))p.selectedSourceIds=p.selectedSourceIds.filter(id=>id!==source.id);
           seen.add(hash);
         }
