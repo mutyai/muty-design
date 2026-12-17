@@ -4,7 +4,55 @@ import path from "node:path";
 import { randomUUID, createHash } from "node:crypto";
 import { dataRoot } from "./paths.js";
 
+import {pruneHistory,historyLifetime} from './edit-history.js';
 const locks = new Map();
+const openedProjects=new Set();
+export function noteOpenProject(id){openedProjects.add(id);}
+
+export function planLocalHistory(project,now){
+  pruneHistory(project,now);
+  const {designAssets=[],...other}=project;
+  const live=JSON.stringify(other);
+  const expired=[];
+  for(const asset of designAssets){
+    if(!/^[a-f0-9]{64}$/.test(asset.id)||asset.animated)continue;
+    if(!asset.generated && !asset.provenance?.generatedAt &&
+       !['Template artwork','Artwork saved for template undo'].includes(asset.name))continue;
+    if(live.includes(asset.id)){delete asset.unusedSince;continue;}
+    asset.unusedSince ||= new Date(now).toISOString();
+    if(Date.parse(asset.unusedSince)<=now-48*3600000 &&
+       Date.parse(project.updatedAt)<=now-historyLifetime)expired.push(asset.id);
+  }
+  return expired;
+}
+
+// Templates have independent copies in template-library/assets. Never touch
+// those files, source uploads, or a project opened in this server session.
+export async function sweepLocalHistory(now=Date.now()){
+  const directory=path.join(dataRoot,'projects');
+  const entries=await fs.readdir(directory,{withFileTypes:true}).catch(error=>{
+    if(error.code==='ENOENT')return [];
+    throw error;
+  });
+  for(const entry of entries){
+    const id=entry.name;
+    if(!entry.isDirectory()||!/^[a-f0-9-]{36}$/.test(id)||openedProjects.has(id))continue;
+    try{
+      await withProject(id,async project=>{
+        if(openedProjects.has(id)||project.job?.status==='running')return;
+        const filename=path.join(projectDir(id),'project.json');
+        const before=JSON.stringify(project);
+        const expired=planLocalHistory(project,now);
+        for(const asset of expired){
+          const file=path.join(projectDir(id),'design-assets',asset+'.png');
+          await fs.unlink(file).catch(error=>{if(error.code!=='ENOENT')throw error;});
+          project.designAssets=project.designAssets.filter(item=>item.id!==asset);
+        }
+        if(before!==JSON.stringify(project))await atomicJson(filename,project);
+      },true);
+    }catch(error){console.warn('Skipped local history maintenance',error.code||error.name);}
+  }
+}
 export function projectDir(id) {
   if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("invalid_project_id");
   return path.join(dataRoot, "projects", id);
@@ -28,12 +76,14 @@ async function fingerprintImage(source,id){
   }catch{} // Missing legacy files must not prevent opening the project.
 }
 
-export async function loadProject(id) {
+export async function loadProject(id,maintenance=false) {
   try {
     const project = JSON.parse(
       await fs.readFile(path.join(projectDir(id), "project.json"), "utf8"),
     );
+    if(maintenance)return project;
     for(const source of project.sources||[])await fingerprintImage(source,id);
+    pruneHistory(project);
     // Older template trial works saved canvas pages without the source fields.
     for (const slide of project.draft?.slides || []) {
       if (!slide.canvas) continue;
@@ -50,17 +100,18 @@ export async function loadProject(id) {
 }
 
 export async function writeProject(project) {
+  pruneHistory(project);
   project.updatedAt = new Date().toISOString();
   project.revision = (project.revision || 0) + 1;
   await atomicJson(path.join(projectDir(project.id), "project.json"), project);
   return project;
 }
 
-export async function withProject(id, callback) {
+export async function withProject(id, callback,maintenance=false) {
   const previous = locks.get(id) || Promise.resolve();
   const current = previous
     .catch(() => {})
-    .then(async () => callback(await loadProject(id)));
+    .then(async () => callback(await loadProject(id,maintenance)));
   locks.set(id, current);
   try {
     return await current;

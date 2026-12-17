@@ -407,7 +407,7 @@ class CanvasStudio {
   async prepareEdit(){await this.flush();}
   async keepImageHistory({release=false}={}){
     if(this.closed&&!release)return;
-    const tracked=new Set(this.project.sources?.filter(source=>source.imageEdit===true).map(source=>source.id));
+    const tracked=new Set(this.project.sources?.filter(source=>source.imageEdit===true||source.sourceRole==="artwork"||(!source.sourceRole&&source.type==="image")).map(source=>source.id));
     const assetIds=new Set();
     if(tracked.size&&!release){
       for(const snapshot of [...this.history,...this.future]){

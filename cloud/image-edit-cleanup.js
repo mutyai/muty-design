@@ -13,7 +13,7 @@ function owned(client, table, owner) {
   return client.from(table).select().eq('owner_id', owner);
 }
 
-async function ownerReferences(client, owner, now) {
+export async function ownerReferences(client, owner, now) {
   const referenced = new Set();
   await scan(() => client.from('muty_remote_works').select('id,document,studio').eq('owner_id', owner), 'id',
     row => workAssets(row, referenced, {includeEditRegistrations:false}));
@@ -23,6 +23,9 @@ async function ownerReferences(client, owner, now) {
     row => {
       if(Date.parse(row.value?.expiresAt)>now)assetIds(row.value.assetIds,referenced);
     });
+  // A public snapshot can outlive every edit and even the original work.
+  await scan(() => client.from(library).select('key,value').eq('owner_id', owner).like('key', 'share:%'), 'key',
+    row => assetIds(row.value, referenced));
   return referenced;
 }
 

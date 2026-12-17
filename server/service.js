@@ -26,7 +26,7 @@ import sharp from "sharp";
 import { dataRoot } from "./paths.js";
 import { importJihu, importLocal } from "./importers.js";
 import {
-  trashProject,listProjectTrash,restoreProject,
+  trashProject,listProjectTrash,restoreProject,noteOpenProject,
   createProject,
   appendSources,
   loadProject,
@@ -149,9 +149,9 @@ async function startJob(id, type, revision, slideIndex, instruction, artworkMode
       await withProject(id, async (project) => {
         if (project.job?.id !== jobId || project.job.status !== "running")
           return;
-        if(type==='outline-revise'){project.outlineUndo=structuredClone(project.outline);project.outline=result;}
+        if(type==='outline-revise'){project.outlineUndo=structuredClone(project.outline);project.outlineUndoAt=new Date().toISOString();project.outline=result;}
         else if(type==='outline'){project.outline=outline;if(project.creationNamed)project.name=outline.draft.title;}
-        else if(type==='outline-render'||type==='quick-design'){project.job.progress={...project.job.progress,phase:'validating',message:'checking_assets_and_saving_design'};const next=draftSchema.parse(syncCanvasContent(await materializeTemplate(project,result)));await checkDraft(project,next);rememberEdit(project,next,type==='quick-design'?'generate_editable_design_history_label':'generate_design_from_outline_history_label');project.editorBaseline ||=structuredClone(next);if(result.outline)project.outline=result.outline;project.outline.stage='done';if(type==='quick-design'&&project.creationNamed)project.name=next.title;if(result.metrics)project.job.timing=result.metrics;}
+        else if(type==='outline-render'||type==='quick-design'){project.job.progress={...project.job.progress,phase:'validating',message:'checking_assets_and_saving_design'};const next=draftSchema.parse(syncCanvasContent(await materializeTemplate(project,result)));await checkDraft(project,next);rememberEdit(project,next,type==='quick-design'?'generate_editable_design_history_label':'generate_design_from_outline_history_label');if(!project.editorBaseline){project.editorBaseline=structuredClone(next);project.editorBaselineAt=new Date().toISOString();}if(result.outline)project.outline=result.outline;project.outline.stage='done';if(type==='quick-design'&&project.creationNamed)project.name=next.title;if(result.metrics)project.job.timing=result.metrics;}
         else if (type === "slide") {
           const next = structuredClone(project.draft);
           next.slides[slideIndex] = rewriteCanvasSlide(next.slides[slideIndex], result);
@@ -449,7 +449,7 @@ export async function action(name, args = {}) {
       tags:tags.length?tags:[legacyCreationCopy.templateTag],alternatives:[],slides});
     const project = await createProject({mode:"canvas",inputPaths:[],warnings:[],packages:[],sources:[]},title);
     project.draft = await materializeTemplate(project,{draft,pages});
-    project.editorBaseline = structuredClone(project.draft);
+    project.editorBaseline = structuredClone(project.draft);project.editorBaselineAt=new Date().toISOString();
     await writeProject(project);
     return publicProject(project);
   }
@@ -458,7 +458,7 @@ export async function action(name, args = {}) {
     if (args.templateId && !canvasTemplates.some((t) => t.id === args.templateId)) throw new Error("design_template_not_found");
     const project = await createProject({ mode: "canvas", inputPaths: [], warnings: [], packages: [], sources: [] }, title);
     project.draft = draftSchema.parse({ title, alternatives: [], body: legacyCreationCopy.newDesignDescription, tags: [legacyCreationCopy.lifestyleTag], slides: [enableCanvasSlide({ kind: "cover", title, body: legacyCreationCopy.newDesignBody, note: "", sourceIds: [], imageSourceId: null }, args.templateId)] });
-    project.editorBaseline = structuredClone(project.draft);
+    project.editorBaseline = structuredClone(project.draft);project.editorBaselineAt=new Date().toISOString();
     await writeProject(project);
     return publicProject(project);
   }
@@ -483,7 +483,7 @@ export async function action(name, args = {}) {
   if(name==='project_restore')return restoreProject(args.id);
   if(name==='project_rename')return withProject(args.id,async p=>{checkRevision(p,args.revision);available(p);const name=String(args.name||'').trim();if(!name||name.length>120)throw Error('enter_a_valid_project_name');p.name=name;await writeProject(p);return publicProject(p);});
   if (name === "list") return listProjects();
-  if (name === "get") return publicProject(await loadProject(args.id));
+  if (name === "get") {noteOpenProject(args.id);return publicProject(await loadProject(args.id));}
   if (name === "preflight") {
     const project = await loadProject(args.id);
     if (args.selectedSourceIds !== undefined && !Array.isArray(args.selectedSourceIds)) throw new Error("invalid_material_selection");
@@ -612,7 +612,7 @@ export async function action(name, args = {}) {
         if(project.outline)copy.outline=structuredClone(project.outline);
         copy.selectedSourceIds=structuredClone(project.selectedSourceIds);
         copy.topic=project.topic;copy.brief=project.brief;copy.audience=project.audience;
-        copy.draft=draft;copy.editorBaseline=structuredClone(draft);
+        copy.draft=draft;copy.editorBaseline=structuredClone(draft);copy.editorBaselineAt=new Date().toISOString();
         validateSources(copy,draft);
         await validateDesignAssets(copy,draft);
         await validateCanvasAssets(copy,draft);
