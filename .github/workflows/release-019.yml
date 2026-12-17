@@ -1,0 +1,24 @@
+name: Publish Muty Design 0.2.19
+on:
+  push:
+    branches: [release/plugins-0.2.19]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.2.19
+          persist-credentials: false
+      - run: |
+          test "$(git rev-parse HEAD)" = 50634e17f17b6fe5509edbd17eeb0a40ef5cbf6b
+          npm run release:remote
+          npm run release -- --source
+          mv dist/muty-design-remote-0.2.19.zip dist/muty-design-cloud-0.2.19.zip
+          for f in dist/*.zip; do unzip -tq "$f"; done
+      - run: |
+          gh release create v0.2.19 dist/*.zip --verify-tag --title 'Muty Design v0.2.19 — Simpler outlines' --notes 'Removed per-page image uploads from outline cards. Artwork notes, home attachments and canvas uploads remain available. Both cloud and desktop plugins are now at 0.2.19.'
+        env:
+          GH_TOKEN: ${{ github.token }}
