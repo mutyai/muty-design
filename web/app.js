@@ -270,8 +270,10 @@ function sidebarIcon(name){
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
 }
 function codexIcon(){
- const path='M4 5h4a3 3 0 1 1 6 0h4a1 1 0 0 1 1 1v4a3 3 0 1 1 0 6v4a1 1 0 0 1-1 1h-4a3 3 0 1 0-6 0H4a1 1 0 0 1-1-1v-4a3 3 0 1 0 0-6V6a1 1 0 0 1 1-1Z';
- return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
+ return `<svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+   <path d="M21.5 23.37A12 12 0 1 1 26 14c0 5-4.25 6.75-7.85 3.15"/>
+   <path d="M9 16l7-7 2 2a4.95 4.95 0 0 1-7 7zM10.5 14.5l-2-2m6-2-2-2"/>
+ </svg>`;
 }
 function codexLauncher(){
  const label=studioHtml("codex_use");
