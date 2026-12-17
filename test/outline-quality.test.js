@@ -123,7 +123,7 @@ test('reuse uploaded art and cover style when repairing an impossible photo regi
         {binding:'body',left:80,top:400,width:920,fill:'#ffffff'},
       ]}],artworkBox:{left:10,top:100,width:1800,height:1200}};
     },{input:{files:[{id,title:'Trail',image:true,selected:false,url:photo.toDataURL()}],
-      outline:{draft:{slides},pages:[{},{uploadedArtworkId:id}]}},settings:{id:'deepseek',vision:false}});
+      outline:{draft:{slides},pages:[{},{artwork:{mode:"reuse",sourceId:id}}]}},settings:{id:'deepseek',vision:false}});
     return {canvases,requests};
   });
   assert.deepEqual(requests,[{identity:false,web:false},{identity:true,web:false}]);

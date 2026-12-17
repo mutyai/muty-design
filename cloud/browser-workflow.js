@@ -142,13 +142,10 @@ ${JSON.stringify({brief,instruction:request?.instruction,currentOutline:type==='
     const slides=outline.draft.slides;
     const planKey=await artworkKey(outline,creation,photos.keys());
     artwork=outline.pages.map(page=>outline.artworkKey===planKey?parsePlan(page.artwork,directionsFor(page)):null);
-    outline.pages.forEach((page,i)=>{
-      if(photos.has(page.uploadedArtworkId))artwork[i]={mode:'reuse',sourceId:page.uploadedArtworkId};
-    });
     if(!capabilities.generate){
       // Honor page assignments first, then distribute the remaining uploads once.
       artwork=outline.pages.map((page,i)=>{
-        const id=page.uploadedArtworkId||slides[i].imageSourceId||page.artwork?.sourceId;
+        const id=slides[i].imageSourceId||page.artwork?.sourceId;
         return photos.has(id)?{mode:'reuse',sourceId:id}:null;
       });
       const used=new Set(artwork.map(plan=>plan?.sourceId));
