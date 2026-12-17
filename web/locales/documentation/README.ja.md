@@ -6,7 +6,7 @@
 
 アイデアや写真、手元の文章から、編集できる SNS 投稿、ビジュアルガイド、プレゼン資料を作成できます。AI で構成案とレイアウトを作るほか、テンプレートや空白のキャンバスからも始められます。テキスト、画像、レイヤーを調整し、画像・PDF・PowerPoint に書き出せます。
 
-**[公式サイトで Muty Design を試す →](https://www.mutyai.com/)**
+**[公式サイトで Muty Design を試す →](https://www.mutyai.com/)** · [Codex プラグインのインストールガイド](https://www.mutyai.com/codex/ja)
 
 [![ポスターの見出しだけを編集し、他のレイヤーはそのまま保持](../../../docs/editor.gif)](https://www.mutyai.com/)
 

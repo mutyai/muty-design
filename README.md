@@ -6,7 +6,7 @@
 
 Turn an idea, a few photos, or your own copy into an editable social post, visual guide, or slide deck. Let AI draft the outline and design the pages, pick a template, or start with a blank canvas. Edit text, images, and layouts layer by layer, then export images, PDF, or PowerPoint.
 
-**[Try Muty Design by Muty AI →](https://www.mutyai.com/)** · [Browse public templates](https://www.mutyai.com/design/templates)
+**[Try Muty Design by Muty AI →](https://www.mutyai.com/)** · [Codex installation guide](https://www.mutyai.com/codex) · [Browse public templates](https://www.mutyai.com/design/templates)
 
 [![Editing a poster headline without moving the artwork](docs/editor.gif)](https://www.mutyai.com/)
 

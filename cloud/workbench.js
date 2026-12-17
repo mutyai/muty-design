@@ -85,6 +85,11 @@ const popKey='muty-sign-in-popup';
 let stopPopupWatch=()=>{};
 const auth = {
   reportPageView,
+  reportCodex(event){
+    if(!branded||state.features?.analytics===false)return;
+    void fetch(mount+'/api/remote',{method:'POST',credentials:'omit',keepalive:true,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'codex_funnel',payload:event})}).catch(()=>{});
+  },
   user:()=>state.user,
   async require(reason){
     if(state.user)return true;
