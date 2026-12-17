@@ -2013,7 +2013,9 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
 #creation-modes svg,.mobile-create-toggle svg { width:18px; height:18px; }
 .mobile-language .mobile-create-toggle { display:inline-flex; align-items:center; gap:6px; margin-inline-end:auto; }
 
-.home-github-link {
+#use-codex { padding: 0; border: 0; background: transparent; cursor: pointer; }
+#use-codex svg { width: 24px; height: 24px; }
+#use-codex, .home-github-link {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -2022,19 +2024,13 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
   border-radius: 8px;
   color: inherit;
 }
-.home-github-link:hover { background: var(--ui-accent-soft); }
-.home-github-link:focus-visible { outline: 2px solid var(--ui-focus-line); outline-offset: 2px; }
+#use-codex:hover, .home-github-link:hover { background: var(--ui-accent-soft); }
+#use-codex:focus-visible, .home-github-link:focus-visible { outline: 2px solid var(--ui-focus-line); outline-offset: 2px; }
 @media (min-width: 741px) {
   .main > .home-actions { display: flex; align-items:center; gap:8px; position: absolute; top: 16px; inset-inline-end: 24px; }
   .home-actions > :not(.home-github-link):not(#use-codex) { display: none; }
 }
 
-.home-actions #use-codex {
-  display:inline-flex; align-items:center; gap:6px; flex:none;
-  min-height:36px; padding:6px 12px; border:1px solid var(--ui-focus-line,#e4dfe2);
-  border-radius:10px; background:transparent; color:inherit; font-size:14px; font-weight:550;
-}
-.home-actions #use-codex:hover {background:var(--ui-accent-soft)}
 .codex-choice {width:min(610px,94vw);max-height:90dvh;padding:26px;border:none;border-radius:20px;background:Canvas;color:CanvasText;box-shadow:0 22px 100px #39233236}
 .codex-choice::backdrop {background:#26141f55;backdrop-filter:blur(4px)}
 .codex-choice header,.codex-options strong {display:flex;align-items:center;gap:9px}
@@ -2052,5 +2048,4 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
  .codex-options {grid-template-columns:1fr}
  .codex-choice {padding:18px}
  .mobile-language.home-actions {flex-wrap:wrap;row-gap:6px}
- .home-actions #use-codex {padding:5px 8px;font-size:13px}
 }

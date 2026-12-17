@@ -270,11 +270,12 @@ function sidebarIcon(name){
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
 }
 function codexIcon(kind){
- const path=kind==='cloud'?'M6 18a4.5 4.5 0 0 1-1-8.9A7 7 0 0 1 18.6 10 4 4 0 0 1 18 18Z':kind==='local'?'M3 4h18v12H3zM12 16v4M8 20h8':'M5 7l5 5-5 5m8 0h6';
+ const path=kind==='cloud'?'M6 18a4.5 4.5 0 0 1-1-8.9A7 7 0 0 1 18.6 10 4 4 0 0 1 18 18Z':kind==='local'?'M3 4h18v12H3zM12 16v4M8 20h8':'M4 5h4a3 3 0 1 1 6 0h4a1 1 0 0 1 1 1v4a3 3 0 1 1 0 6v4a1 1 0 0 1-1 1h-4a3 3 0 1 0-6 0H4a1 1 0 0 1-1-1v-4a3 3 0 1 0 0-6V6a1 1 0 0 1 1-1Z';
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`;
 }
 function codexLauncher(){
- return `<button id="use-codex" aria-haspopup="dialog">${codexIcon()}${studioHtml("codex_use")}</button>`;
+ const label=studioHtml("codex_use");
+ return `<button type="button" id="use-codex" aria-haspopup="dialog" aria-label="${label}" title="${label}">${codexIcon()}</button>`;
 }
 function showCodexChoice(){
  const lang=studioLanguage();
