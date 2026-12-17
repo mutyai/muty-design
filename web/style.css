@@ -2031,21 +2031,6 @@ body .ai-setup-choices button:hover, .ai-setup-dialog header button:hover {
   .home-actions > :not(.home-github-link):not(#use-codex) { display: none; }
 }
 
-.codex-choice {width:min(610px,94vw);max-height:90dvh;padding:26px;border:none;border-radius:20px;background:Canvas;color:CanvasText;box-shadow:0 22px 100px #39233236}
-.codex-choice::backdrop {background:#26141f55;backdrop-filter:blur(4px)}
-.codex-choice header,.codex-options strong {display:flex;align-items:center;gap:9px}
-.codex-choice header {justify-content:space-between}
-.codex-choice header button {font-size:22px;background:none;border:none;color:inherit}
-.codex-choice h2 {margin:0;font-size:22px}
-.codex-choice p {margin:4px 0 20px;opacity:.72}
-.codex-options {display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.codex-options a {display:flex;flex-direction:column;gap:13px;padding:19px;border:1px solid #96838e50;border-radius:14px;text-decoration:none;color:inherit}
-.codex-options a:hover,.codex-options a:focus-visible {border-color:#ef4567;background:#ef456709}
-.codex-options strong {font-size:17px}
-.codex-options span {flex:1;font-size:14px;line-height:1.65;opacity:.77}
-.codex-options b,.codex-options svg {color:#d92350;font-size:14px}
 @media(max-width:600px){
- .codex-options {grid-template-columns:1fr}
- .codex-choice {padding:18px}
  .mobile-language.home-actions {flex-wrap:wrap;row-gap:6px}
 }
