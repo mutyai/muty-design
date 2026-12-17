@@ -50,3 +50,29 @@ test('Repeated staged files merge by content while different files sharing a nam
  await stage([{},{}]);
  assert.deepEqual(state.imports.map(x=>x.contentHash),['one','two']);
 });
+
+test('Slow legacy checks show one non-removable chip from first paint until verified',async()=>{
+ const sources=['a','b','c'].map(id=>({id,title:'logo.png',images:[0]}));
+ const project={sources,selectedSourceIds:sources.map(s=>s.id)};
+ const pending=new Map();
+ const ctx=vm.createContext({...chineseUI,state:{project,imports:[]},escape:String,refreshCreationAttachments(){},
+   window:{mutyRemote:{attachmentHash:id=>new Promise(resolve=>pending.set(id,resolve))}}});
+ const view=vm.runInContext(src.slice(src.indexOf('function activeSources()'),src.indexOf('function currentAnalysisPlan()'))+
+   src.slice(src.indexOf('function creationAttachments()'),src.indexOf('async function previewSelectedReference'))+
+   ';({creationAttachments,checkLegacyAttachments})',ctx);
+ const render=()=>parseHTML('<html><body>'+view.creationAttachments()+'</body></html>').document;
+ const loading=()=>{
+   const doc=render();
+   assert.equal(doc.querySelectorAll('.attachment-chip').length,1);
+   assert.ok(doc.querySelector('[aria-busy=true]'));
+   assert.equal(doc.querySelector('[data-idea-remove]'),null);
+ };
+ loading();
+ const task=view.checkLegacyAttachments();
+ for(const id of ['c','a']){pending.get(id)('same');await Promise.resolve();loading();}
+ pending.get('b')('same');await task;
+ const doc=render();
+ assert.equal(doc.querySelectorAll('.attachment-chip').length,1);
+ assert.ok(doc.querySelector('[data-idea-remove]'));
+ assert.equal(doc.querySelector('[aria-busy]'),null);
+});

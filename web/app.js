@@ -495,13 +495,26 @@ function activeSources() {
 // Legacy cloud uploads have random IDs. Compare bytes only for possible duplicates.
 const attachmentHashes=new Map();
 const checkingAttachments=new WeakSet();
+const checkedAttachments=new WeakSet();
+function pendingAttachmentNames(sources){
+  const names=new Set(),seen=new Set();
+  if(!window.mutyRemote?.attachmentHash||checkedAttachments.has(state.project))return names;
+  const duplicates=new Set();
+  for(const s of sources)if(s.images?.length){
+    if(seen.has(s.title))duplicates.add(s.title);
+    seen.add(s.title);
+  }
+  for(const s of sources)if(s.images?.length&&duplicates.has(s.title)&&!inputHash(s))names.add(s.title);
+  return names;
+}
 function inputHash(source){return source.contentHash||attachmentHashes.get(source.id);}
 async function checkLegacyAttachments(){
   const project=state.project;
   if(!project||!window.mutyRemote?.attachmentHash||checkingAttachments.has(project))return;
   checkingAttachments.add(project);
   const photos=activeSources().filter(s=>s.images?.length);
-  const pending=photos.filter(s=>!inputHash(s)&&photos.some(other=>other!==s&&other.title===s.title));
+  const names=pendingAttachmentNames(photos);
+  const pending=photos.filter(s=>!inputHash(s)&&names.has(s.title));
   if(!pending.length)return;
   async function check(){
     while(pending.length&&state.project===project){
@@ -511,16 +524,19 @@ async function checkLegacyAttachments(){
     }
   }
   await Promise.all([check(),check(),check()]);
-  if(state.project===project)refreshCreationAttachments();
+  checkingAttachments.delete(project);
+  if(state.project===project){checkedAttachments.add(project);refreshCreationAttachments();}
 }
 function materialGroups() {
   const groups = new Map();
-  for (const source of activeSources()) {
+  const sources=activeSources(),names=pendingAttachmentNames(sources);
+  for (const source of sources) {
+    const pending=!!source.images?.length&&names.has(source.title);
     const hash=inputHash(source);
-    const key = hash ? 'sha256:'+hash : source.origin?.url || source.origin?.path || source.id;
+    const key = pending ? 'checking:'+source.title : hash ? 'sha256:'+hash : source.origin?.url || source.origin?.path || source.id;
     if (!groups.has(key)) {
       const title = source.origin?.url ? source.origin.title || source.title.replace(/ · \u7b2c \d+ \u6bb5$/, "") : source.origin?.packageName || source.origin?.path?.split(/[\\/]/).pop() || source.title;
-      groups.set(key, { key: encodeURIComponent(key), title, sources: [], origin: source.origin || {} });
+      groups.set(key, { key: encodeURIComponent(key), title, pending, sources: [], origin: source.origin || {} });
     }
     groups.get(key).sources.push(source);
   }
@@ -793,7 +809,7 @@ function productLinks(){
 }
 function creationAttachments(){
  const chosen=state.referenceTemplate??state.project?.creation?.templateId;
- return `${chosen?`<div class="attachment-chip template-chip"><button id="preview-idea-template" title="${studioHtml("preview_selected_template")}">▧ ${escape(state.referenceTemplateName||studioText("selected_reference_template"))}</button><button id="remove-idea-template" aria-label="${studioHtml("remove_reference_template")}">×</button></div>`:''}${materialGroups().map(g=>`<div class="attachment-chip"><span>${escape(g.title)}</span><button data-idea-remove="${escape(g.key)}" aria-label="${studioHtml("remove_source")}">×</button></div>`).join('')}${state.imports.filter(x=>x.status!=='done').map(x=>`<div class="attachment-chip ${x.status==='failed'?'attachment-error':''}">${x.thumbnail?`<img src="${escape(x.thumbnail)}" alt="${escape(x.label)}">`:'<span aria-hidden="true">▤</span>'}<span title="${escape(x.label)}">${escape(x.label)}</span>${x.status==='failed'?`<span title="${escape(x.error)}">${studioHtml("couldn_t_read_file_2")}</span>`:''}${x.status==='staging'?`<span>${studioHtml("adding")}</span>`:`<button data-import-dismiss="${x.id}" aria-label="${studioHtml("remove_name",{name:x.label})}">×</button>`}</div>`).join('')}`;
+ return `${chosen?`<div class="attachment-chip template-chip"><button id="preview-idea-template" title="${studioHtml("preview_selected_template")}">▧ ${escape(state.referenceTemplateName||studioText("selected_reference_template"))}</button><button id="remove-idea-template" aria-label="${studioHtml("remove_reference_template")}">×</button></div>`:''}${materialGroups().map(g=>g.pending?`<div class="attachment-chip" aria-busy="true"><span>${escape(g.title)}</span><button disabled aria-hidden="true">…</button></div>`:`<div class="attachment-chip"><span>${escape(g.title)}</span><button data-idea-remove="${escape(g.key)}" aria-label="${studioHtml("remove_source")}">×</button></div>`).join('')}${state.imports.filter(x=>x.status!=='done').map(x=>`<div class="attachment-chip ${x.status==='failed'?'attachment-error':''}">${x.thumbnail?`<img src="${escape(x.thumbnail)}" alt="${escape(x.label)}">`:'<span aria-hidden="true">▤</span>'}<span title="${escape(x.label)}">${escape(x.label)}</span>${x.status==='failed'?`<span title="${escape(x.error)}">${studioHtml("couldn_t_read_file_2")}</span>`:''}${x.status==='staging'?`<span>${studioHtml("adding")}</span>`:`<button data-import-dismiss="${x.id}" aria-label="${studioHtml("remove_name",{name:x.label})}">×</button>`}</div>`).join('')}`;
 }
 async function previewSelectedReference(){
  const id=state.referenceTemplate??state.project?.creation?.templateId;if(!id)return;
@@ -804,7 +820,7 @@ function bindCreationAttachments(){
  on('preview-idea-template','click',()=>previewSelectedReference());
  document.querySelectorAll('[data-import-dismiss]').forEach(b=>b.onclick=()=>{state.imports=state.imports.filter(x=>x.id!==b.dataset.importDismiss);refreshCreationAttachments();});
  on('remove-idea-template','click',()=>{state.referenceTemplate='';state.referenceTemplateName='';refreshCreationAttachments();});
- document.querySelectorAll('[data-idea-remove]').forEach(b=>b.onclick=()=>{const g=materialGroups().find(g=>g.key===b.dataset.ideaRemove);if(g)enqueueMaterials([{action:'remove_sources',label:g.title,args:{sourceIds:g.sources.map(s=>s.id)}}]);});
+ document.querySelectorAll('[data-idea-remove]').forEach(b=>b.onclick=()=>{const g=materialGroups().find(g=>g.key===b.dataset.ideaRemove);if(g&&!g.pending)enqueueMaterials([{action:'remove_sources',label:g.title,args:{sourceIds:g.sources.map(s=>s.id)}}]);});
 }
 async function stageCreationItems(items){
  const queued=items.map(item=>({...item,id:studioObjectId(),status:'staging',error:''}));state.imports.push(...queued);refreshCreationAttachments();
