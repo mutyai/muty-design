@@ -309,14 +309,29 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
     window.mutyMembership?.invalidate();
     return id;
   }
-  async function stageFiles(files){
+  async function attachmentHash(id){
+    const refs=[{kind:'source',sourceId:id,imageIndex:0}];
+    const urls=await api('assets',{refs});
+    const response=await fetch(urls[id].url||urls[id],{signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error('Attachment unavailable');
+    return fileHash(await response.blob());
+  }
+  async function fileHash(file){
+    const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+    return 'sha256:'+Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
+  }
+  async function stageFiles(files,knownHashes=[]){
+    const seen=new Set(knownHashes);
     const attachments=[];
     if(account)await account.workspace.require('upload');
     for(const {file} of files){
+      const contentHash=await fileHash(file).catch(()=>undefined);
+      if(contentHash&&seen.has(contentHash))continue;
+      if(contentHash)seen.add(contentHash);
       const id=await upload(file);
       const image=/^image\/(png|jpeg|webp|gif)$/.test(file.type);
-      const source={id,title:file.name,mime:file.type||'application/octet-stream',content:/^text\//.test(file.type)?(await file.slice(0,56000).text()).slice(0,14000):'',images:image?[0]:[]};
-      fileRefs.set(id,source);attachments.push({id,path:id,label:file.name,directory:false});
+      const source={id,contentHash,title:file.name,mime:file.type||'application/octet-stream',content:/^text\//.test(file.type)?(await file.slice(0,56000).text()).slice(0,14000):'',images:image?[0]:[]};
+      fileRefs.set(id,source);attachments.push({id,contentHash,path:id,label:file.name,directory:false});
     }
     return {attachments};
   }
@@ -473,7 +488,7 @@ export async function startStudio(api,signOut,entry,sendToHost,hostDownload,acco
     toast.id='toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
     document.body.append(toast);
   }
-  window.mutyRemote={voiceInput:browserMode,outlinePreference,mediaEditor:true,defaultFont:systemCanvasFont,account,action,signOut,stageFiles,handoff:resume,isJobActive:jobId=>browserJobs.has(jobId),sendToHost,hostDownload,ensureCanvas,deferProjects,loadWorkCovers,connection,openLink:connection?.openLink,browserMode,browserModels,showSettings};
+  window.mutyRemote={voiceInput:browserMode,outlinePreference,mediaEditor:true,defaultFont:systemCanvasFont,account,action,signOut,stageFiles,attachmentHash,handoff:resume,isJobActive:jobId=>browserJobs.has(jobId),sendToHost,hostDownload,ensureCanvas,deferProjects,loadWorkCovers,connection,openLink:connection?.openLink,browserMode,browserModels,showSettings};
   if(sendToHost)window.mutyStudioHost={entry};
   try { await import('./studio.js'); }
   catch (error) { css.remove(); throw error; }

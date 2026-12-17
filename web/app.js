@@ -178,7 +178,7 @@ function usesCanvasEditor() {
 }
 function setProject(project, step) {
   if(!project?.id||typeof project.name!=="string")throw Error(studioText("the_project_data_is_incomplete_reopen_the_project_2"));
-  if(state.project?.id!==project.id){if(state.project)state.ideaRatio=null;void api('studio_remember',{workId:project.id}).catch(()=>{});state.outlineEditing=false;state.outlineRequest='';state.imports=(project.creation?.attachments||[]).map(a=>({...a,id:a.id,stageId:a.id,status:'attached',args:{paths:[a.path]},error:''}));}
+  if(state.project?.id!==project.id){if(state.project)state.ideaRatio=null;void api('studio_remember',{workId:project.id}).catch(()=>{});state.outlineEditing=false;state.outlineRequest='';state.imports=(project.creation?.attachments||[]).filter(a=>!project.selectedSourceIds?.includes(a.id)).map(a=>({...a,contentHash:a.contentHash||a.source?.contentHash,id:a.id,stageId:a.id,status:'attached',args:{paths:[a.path]},error:''}));}
   if (state.designOptions && (state.project?.id !== project.id || JSON.stringify(state.project?.draft) !== JSON.stringify(project.draft))) state.designOptions = null;
   if (state.project?.id !== project.id) state.designCompare = false;
   state.project = project;
@@ -485,11 +485,39 @@ function originLink(source) {
   return `<div class="source-origin"><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(source.origin.site || new URL(url).hostname)} ↗</a><span class="read-state ${source.origin.readStatus === "partial" ? "partial" : ""}">${status}</span>${source.origin.publishedAt ? `<span>${escape(source.origin.publishedAt)}</span>` : ""}</div>`;
 }
 function collecting() { return state.picking || state.imports.some((item) => ["staging", "queued", "reading"].includes(item.status)); }
-function activeSources() { return (state.project?.sources || []).filter((source) => !source.archived && !source.imageEdit); }
+function activeSources() {
+  const project=state.project;
+  const selected=new Set(project?.selectedSourceIds);
+  return (project?.sources||[]).filter(source=>!source.archived&&!source.imageEdit&&
+    (!source.sourceRole||source.sourceRole==='input')&&
+    (!window.mutyRemote||selected.has(source.id)));
+}
+// Legacy cloud uploads have random IDs. Compare bytes only for possible duplicates.
+const attachmentHashes=new Map();
+const checkingAttachments=new WeakSet();
+function inputHash(source){return source.contentHash||attachmentHashes.get(source.id);}
+async function checkLegacyAttachments(){
+  const project=state.project;
+  if(!project||!window.mutyRemote?.attachmentHash||checkingAttachments.has(project))return;
+  checkingAttachments.add(project);
+  const photos=activeSources().filter(s=>s.images?.length);
+  const pending=photos.filter(s=>!inputHash(s)&&photos.some(other=>other!==s&&other.title===s.title));
+  if(!pending.length)return;
+  async function check(){
+    while(pending.length&&state.project===project){
+      const source=pending.shift();
+      try{attachmentHashes.set(source.id,await window.mutyRemote.attachmentHash(source.id));}
+      catch{} // Keep distinct chips when equality cannot be established.
+    }
+  }
+  await Promise.all([check(),check(),check()]);
+  if(state.project===project)refreshCreationAttachments();
+}
 function materialGroups() {
   const groups = new Map();
   for (const source of activeSources()) {
-    const key = source.origin?.url || source.origin?.path || source.id;
+    const hash=inputHash(source);
+    const key = hash ? 'sha256:'+hash : source.origin?.url || source.origin?.path || source.id;
     if (!groups.has(key)) {
       const title = source.origin?.url ? source.origin.title || source.title.replace(/ · \u7b2c \d+ \u6bb5$/, "") : source.origin?.packageName || source.origin?.path?.split(/[\\/]/).pop() || source.title;
       groups.set(key, { key: encodeURIComponent(key), title, sources: [], origin: source.origin || {} });
@@ -772,6 +800,7 @@ async function previewSelectedReference(){
  try{const result=await api('template_list',{tab:id.startsWith('tpl-')?'mine':id.startsWith('cloud-')?'recommended':'all'});const item=result.templates.find(t=>t.id===id);if(!item)throw Error(studioText("this_template_is_unavailable"));await openGalleryPreview(item);}catch(e){toast(e.message);}
 }
 function bindCreationAttachments(){
+ if(state.project&&window.mutyRemote)void checkLegacyAttachments();
  on('preview-idea-template','click',()=>previewSelectedReference());
  document.querySelectorAll('[data-import-dismiss]').forEach(b=>b.onclick=()=>{state.imports=state.imports.filter(x=>x.id!==b.dataset.importDismiss);refreshCreationAttachments();});
  on('remove-idea-template','click',()=>{state.referenceTemplate='';state.referenceTemplateName='';refreshCreationAttachments();});
@@ -779,7 +808,30 @@ function bindCreationAttachments(){
 }
 async function stageCreationItems(items){
  const queued=items.map(item=>({...item,id:studioObjectId(),status:'staging',error:''}));state.imports.push(...queued);refreshCreationAttachments();
- state.stagingPromise=state.stagingPromise.then(async()=>{for(const item of queued){try{const uploaded=item.files&&!window.mutyRemote?await receiveDroppedFiles(item):null;const paths=uploaded?uploaded.flatMap(root=>[...new Set(item.files.map(f=>f.path.split('/')[0]))].map(name=>root+'/'+name)):item.args?.paths;const result=item.files&&window.mutyRemote?await window.mutyRemote.stageFiles(item.files):await api('attachment_stage',{paths});const index=state.imports.indexOf(item);state.imports.splice(index,1,...result.attachments.map(a=>({...a,stageId:a.id,status:'attached',args:{paths:[a.path]},error:''})));}catch(e){if(e.code==='AUTH_CANCELLED')state.imports=state.imports.filter(x=>x!==item);else{item.status='failed';item.error=e.message;}}refreshCreationAttachments();}});
+ state.stagingPromise=state.stagingPromise.then(async()=>{
+   for(const item of queued){
+     try{
+       const seen=new Set(state.imports.filter(x=>x.status==='attached'&&x.contentHash).map(x=>x.contentHash));
+       if(state.project)for(const source of activeSources())if(inputHash(source))seen.add(inputHash(source));
+       const uploaded=item.files&&!window.mutyRemote?await receiveDroppedFiles(item):null;
+       const paths=uploaded?uploaded.flatMap(root=>[...new Set(item.files.map(f=>f.path.split('/')[0]))].map(name=>root+'/'+name)):item.args?.paths;
+       const result=item.files&&window.mutyRemote?await window.mutyRemote.stageFiles(item.files,[...seen]):await api('attachment_stage',{paths});
+       const index=state.imports.indexOf(item);
+       if(index<0)continue;
+       const unique=result.attachments.filter(a=>{
+         if(!a.contentHash)return true;
+         if(seen.has(a.contentHash))return false;
+         seen.add(a.contentHash);
+         return true;
+       });
+       state.imports.splice(index,1,...unique.map(a=>({...a,stageId:a.id,status:'attached',args:{paths:[a.path]},error:''})));
+     }catch(e){
+       if(e.code==='AUTH_CANCELLED')state.imports=state.imports.filter(x=>x!==item);
+       else{item.status='failed';item.error=e.message;}
+     }
+     refreshCreationAttachments();
+   }
+ });
  await state.stagingPromise;
 }
 function refreshCreationAttachments(){const el=document.querySelector('#creation-attachments');if(el){el.innerHTML=creationAttachments();bindCreationAttachments();const b=document.querySelector('#creation-generate');if(b)b.disabled=state.busy||running()||collecting();}}
@@ -825,7 +877,7 @@ function bindCreation(){
      if(!models.selected?.ready&&!await chooseCreationAI(trigger))return;
    }catch(error){toast(error.message);return;}
  }
- const selection=creationPageSelection();const pageCountPreference=selection==='auto'?null:selection;return perform(async()=>{if(window.mutyRemote?.account&&!await window.mutyRemote.account.require('generate'))return;await state.stagingPromise;const pending=state.imports.filter(x=>['attached','failed'].includes(x.status));if(pending.some(x=>!x.stageId))throw Error(studioText("remove_failed_attachments_and_try_again"));for(const x of pending){x.status='queued';x.currentBatch=true;}await processMaterialQueue();if(state.imports.some(x=>x.status==='failed'))throw Error(studioText("couldn_t_read_an_attachment_remove_it_or"));if(!state.project)setProject(await api('creation_new'));setProject(await api('creation_save',{id:state.project.id,revision:state.project.revision,prompt,attachments:[],ratio:ideaCanvasRatio(),pageCountPreference,templateId:state.referenceTemplate??state.project.creation?.templateId??''}));setProject(await api('outline_generate',{id:state.project.id,revision:state.project.revision}),1);state.ideaRatio=null;await refreshList();});});
+ const selection=creationPageSelection();const pageCountPreference=selection==='auto'?null:selection;return perform(async()=>{if(window.mutyRemote?.account&&!await window.mutyRemote.account.require('generate'))return;await state.stagingPromise;const pending=state.imports.filter(x=>['attached','failed'].includes(x.status));if(pending.some(x=>!x.stageId))throw Error(studioText("remove_failed_attachments_and_try_again"));for(const x of pending){x.status='queued';x.currentBatch=true;}await processMaterialQueue();if(state.imports.some(x=>x.status==='failed'))throw Error(studioText("couldn_t_read_an_attachment_remove_it_or"));if(!state.project)setProject(await api('creation_new'));setProject(await api('creation_save',{id:state.project.id,revision:state.project.revision,prompt,attachments:[],inputHashes:Object.fromEntries(activeSources().filter(s=>attachmentHashes.has(s.id)).map(s=>[s.id,inputHash(s)])),ratio:ideaCanvasRatio(),pageCountPreference,templateId:state.referenceTemplate??state.project.creation?.templateId??''}));setProject(await api('outline_generate',{id:state.project.id,revision:state.project.revision}),1);state.ideaRatio=null;await refreshList();});});
 }
 async function startCreationVoice(){
   if(state.voiceActive||state.busy||running())return;
